@@ -175,15 +175,16 @@ main.shell {
   flex-wrap: wrap;
   margin-bottom: 18px;
 }
-.hero-copy { max-width: 760px; }
+.hero-copy { max-width: 820px; }
 .hero-copy h1 {
   margin: 0 0 6px;
   font-family: var(--serif);
   font-weight: 600;
-  font-size: clamp(26px, 3vw, 34px);
+  font-size: clamp(25px, 2.7vw, 32px);
   line-height: 1.15;
   letter-spacing: -0.02em;
   color: var(--ink);
+  text-wrap: balance;
 }
 .hero-copy p {
   margin: 0;
@@ -520,9 +521,19 @@ main.shell {
 }
 .basis-flow {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
   margin-top: 10px;
+}
+.basis-feeds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.basis-step.basis-feed-step {
+  background: #fdfefe;
+  border-color: var(--line-strong);
 }
 .basis-step {
   background: var(--surface);
@@ -822,7 +833,7 @@ footer.site-footer {
 @media (max-width: 600px) {
   main.shell { padding: 14px 14px 48px; }
   .topbar-inner { padding: 10px 14px; }
-  .metrics-grid { grid-template-columns: 1fr; }
+  .metrics-grid, .basis-flow { grid-template-columns: 1fr; }
   .dossier-body { padding: 14px; }
   .nav-links { display: none; }
 }

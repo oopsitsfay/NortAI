@@ -259,28 +259,29 @@ function renderBasisCard(pkg) {
   const spread = drv("drv_rhj_spread_bps");
   const clObs = pkg.observations.filter((o) => o.type === "chainlink_price_feed");
 
-  const steps = [];
+  const normSteps = [];
   if (rhRaw && rhRaw.value) {
-    steps.push(
+    normSteps.push(
       '<div class="basis-step"><div class="basis-step-tag">1. Raw Underlying Mid (RHJ)</div><div class="basis-step-val">$' +
       esc(rhRaw.value) + '</div><div class="basis-step-sub">Unadjusted share basis' +
       (spread && spread.value !== null ? " · spread " + esc(spread.value) + " bps" : "") + "</div></div>"
     );
   }
   if (multDrv && multDrv.value) {
-    steps.push(
+    normSteps.push(
       '<div class="basis-step"><div class="basis-step-tag">2. × ERC-8056 uiMultiplier()</div><div class="basis-step-val">' +
       esc(Number(multDrv.value).toFixed(6)) + '×</div><div class="basis-step-sub">Exact 1e18 shares-per-token</div></div>'
     );
   }
   if (rhNorm && rhNorm.value) {
-    steps.push(
+    normSteps.push(
       '<div class="basis-step"><div class="basis-step-tag">3. Normalised Token Mid</div><div class="basis-step-val">$' +
       esc(rhNorm.value) + '</div><div class="basis-step-sub">Comparable token basis (USD)</div></div>'
     );
   }
 
   let hasUnverified = false;
+  const feedSteps = [];
   clObs.forEach((o) => {
     const suffix = o.id.replace(/^obs_/, "");
     const pDrv = drv("drv_" + suffix + "_price");
@@ -289,19 +290,20 @@ function renderBasisCard(pkg) {
     const meta = o.metadata || {};
     if (meta.multiplier_adjusted !== true) hasUnverified = true;
     const tag = meta.schedule === "tokenized_equity_24_7_smoothed" ? "Chainlink 24/7 Smoothed" : meta.multiplier_adjusted === true ? "Chainlink 24/5 TRV" : "Chainlink Equity (Unverified Basis)";
-    steps.push(
-      '<div class="basis-step"><div class="basis-step-tag">' + esc(tag) + '</div><div class="basis-step-val">' +
+    feedSteps.push(
+      '<div class="basis-step basis-feed-step"><div class="basis-step-tag">' + esc(tag) + '</div><div class="basis-step-val">' +
       (pDrv && pDrv.value ? "$" + esc(pDrv.value) : "—") + '</div><div class="basis-step-sub">' +
       (cmp && cmp.value !== null ? "Δ " + esc(cmp.value) + " bps vs RHJ" : (meta.multiplier_adjusted !== true ? "Basis comparison skipped" : "No comparison")) +
       (fSig && fSig.details && fSig.details.age_sec != null ? " · age " + esc(fSig.details.age_sec) + "s" : "") + "</div></div>"
     );
   });
 
-  if (steps.length === 0) return "";
+  if (normSteps.length === 0 && feedSteps.length === 0) return "";
   return (
     '<div class="basis-card">' +
       '<div class="sec-title" style="margin-bottom:2px"><span>Price Basis Reconciliation</span><span class="mono" style="font-weight:400">Exact 1e18 BigInt Normalisation</span></div>' +
-      '<div class="basis-flow">' + steps.join("") + "</div>" +
+      (normSteps.length ? '<div class="basis-flow">' + normSteps.join("") + "</div>" : "") +
+      (feedSteps.length ? '<div class="basis-feeds">' + feedSteps.join("") + "</div>" : "") +
       (hasUnverified
         ? '<div class="basis-warn-banner"><strong>Unverified Feed Basis:</strong> This Chainlink equity feed is not explicitly labelled as a Robinhood multiplier-adjusted Tokenized Equity feed. Cross-basis price comparison is deliberately skipped to prevent false discrepancies.</div>'
         : "") +
