@@ -270,6 +270,9 @@ describe("Non-Custodial Token Gating, Bulk Caps & Explorer UI", () => {
     const html = await uiRes.text();
     expect(html).toContain("Evidence Layer");
     expect(html).toContain("Verify Proof (Offline)");
-    expect(html).toContain("Run Tamper Test");
+    expect(html).toContain("Tamper Test");
+    expect(html).toContain("Verify Any Proof");
+    expect(html).toContain("Price Basis Reconciliation");
+    expect(html).toContain("24-Hour US Eastern Session Map");
   });
 });
