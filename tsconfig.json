@@ -13,6 +13,7 @@
     "rootDir": ".",
     "declaration": true,
     "sourceMap": true,
+    "typeRoots": ["./node_modules/@types"],
     "types": ["node"]
   },
   "include": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts", "evals/**/*.ts"],
