@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { NortAIMark } from "./brand-mark";
 
 export function Footer() {
   return (
@@ -9,10 +9,8 @@ export function Footer() {
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5 space-y-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-7 items-center justify-center rounded-md bg-foreground text-background">
-                <Check className="size-3.5 stroke-[2.8] text-emerald-accent" />
-              </span>
-              <span className="text-[15px] font-semibold tracking-[-0.02em]">
+              <NortAIMark size="sm" />
+              <span className="text-[15.5px] font-semibold tracking-[-0.025em]">
                 NortAI
               </span>
               <span className="font-mono text-[11px] text-muted-foreground">
@@ -20,18 +18,19 @@ export function Footer() {
               </span>
             </div>
             <p className="max-w-sm text-[13.5px] leading-relaxed text-muted-foreground">
-              Read-only, session-aware proof and signal infrastructure for Stock
-              Tokens on Robinhood Chain. Every package is canonicalised (RFC
-              8785), EIP-712 signed, and re-verifiable on-chain.
+              Session-aware market intelligence and cryptographic proof
+              infrastructure for Stock Tokens on Robinhood Chain. Every package
+              is canonicalised (RFC 8785), EIP-712 signed, and re-verifiable
+              on-chain.
             </p>
             <p className="font-mono text-[11px] text-muted-foreground">
-              Strictly read-only · Zero custody · Not financial advice
+              Non-custodial &amp; read-only · Not financial advice
             </p>
           </div>
 
           <div className="md:col-span-2 space-y-2.5">
             <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              Application
+              Platform
             </div>
             <ul className="space-y-2 text-[13.5px] text-muted-foreground">
               <li>
@@ -59,27 +58,27 @@ export function Footer() {
 
           <div className="md:col-span-2 space-y-2.5">
             <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-              Machine Discovery
+              API &amp; Agent Docs
             </div>
-            <ul className="space-y-2 font-mono text-[12.5px] text-muted-foreground">
+            <ul className="space-y-2 text-[13px] text-muted-foreground">
               <li>
                 <a href="/openapi.json" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">
-                  /openapi.json
+                  OpenAPI 3.1 Spec
                 </a>
               </li>
               <li>
                 <a href="/llms.txt" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">
-                  /llms.txt
+                  AI Agent Manifest
                 </a>
               </li>
               <li>
                 <a href="/v1/health" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">
-                  /v1/health
+                  Live System Status
                 </a>
               </li>
               <li>
                 <a href="/v1/session" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">
-                  /v1/session
+                  Session Clock JSON
                 </a>
               </li>
             </ul>
@@ -91,7 +90,10 @@ export function Footer() {
             </div>
             <ul className="space-y-2 text-[13px] text-muted-foreground">
               <li>RFC 8785 deterministic JSON hash</li>
-              <li>EIP-712 typed signature domain: <span className="font-mono text-foreground">NortAI</span></li>
+              <li>
+                EIP-712 domain:{" "}
+                <span className="font-mono text-foreground">NortAI</span>
+              </li>
               <li>Block-pinned Multicall3 state anchor</li>
               <li>Exact 18-decimal BigInt normalisation</li>
             </ul>
@@ -99,7 +101,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between font-mono text-[11.5px] text-muted-foreground">
-          <span>NortAI · Agent-Readable Financial Infrastructure</span>
+          <span>© {new Date().getFullYear()} NortAI · Verifiable Financial Infrastructure</span>
           <span>Schema: agent-evidence/asset-state@0.1</span>
         </div>
       </div>

@@ -227,7 +227,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                   Chain ID{" "}
                   <strong className="font-semibold text-foreground">4663</strong>
                 </div>
-                <div>Read-Only</div>
+                <div>EIP-712 Signed</div>
               </div>
             </div>
 
@@ -794,6 +794,49 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                     <ArrowRight className="size-3.5" />
                   </Link>
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================
+          BAND 5B: CLICK-TO-PLAY 1080P PRODUCT FILM SHOWCASE
+         ================================================================ */}
+      <section className="band-pure border-t border-border py-14 sm:py-16">
+        <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
+          <div className="grid gap-8 lg:grid-cols-12 items-center">
+            <div className="lg:col-span-5 min-w-0 space-y-3">
+              <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-emerald-accent">
+                06 · Product Walkthrough (20s)
+              </div>
+              <h2 className="text-[24px] font-semibold tracking-[-0.025em] text-foreground sm:text-[28px]">
+                See live clocks, basis math, and tamper rejection in motion.
+              </h2>
+              <p className="text-[14px] leading-relaxed text-muted-foreground">
+                Rendered directly from live Robinhood Chain mainnet data — watch
+                how NortAI detects the{" "}
+                <span className="font-mono text-foreground">04:00–07:00 ET</span>{" "}
+                clock divergence, normalises{" "}
+                <span className="font-mono text-foreground">uiMultiplier()</span>,
+                and rejects a mutated quote in real time.
+              </p>
+            </div>
+
+            <div className="lg:col-span-7 min-w-0">
+              <div className="card-elevated rounded-xl overflow-hidden bg-[#090B0E]">
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  poster="/opengraph-image"
+                  className="w-full aspect-video block bg-[#090B0E]"
+                >
+                  <source
+                    src="/media/nortai-launch-promo.mp4"
+                    type="video/mp4"
+                  />
+                </video>
               </div>
             </div>
           </div>

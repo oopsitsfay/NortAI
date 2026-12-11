@@ -26,17 +26,25 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://nortai.vercel.app"),
   title: {
     default: "NortAI — Verifiable Market State for Stock Tokens",
     template: "%s · NortAI",
   },
   description:
-    "Read-only, session-aware proof and signal infrastructure for Stock Tokens on Robinhood Chain (chain ID 4663). Exact 18-decimal corporate-action normalisation, three independent market clocks, and block-pinned EIP-712 proofs.",
+    "Session-aware market intelligence, exact 18-decimal corporate-action normalisation, and block-pinned EIP-712 proofs for Stock Tokens on Robinhood Chain (chain ID 4663).",
   openGraph: {
     title: "NortAI — Verifiable Market State for Stock Tokens",
     description:
-      "Session-aware market clocks, exact multiplier normalisation, and verifiable EIP-712 proofs for Stock Tokens on Robinhood Chain (4663).",
+      "Three independent market clocks, exact multiplier normalisation, and verifiable EIP-712 proofs for Stock Tokens on Robinhood Chain (4663).",
     type: "website",
+    siteName: "NortAI",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "NortAI — Verifiable Market State for Stock Tokens",
+    description:
+      "Session-aware market clocks, exact 18-decimal normalisation, and block-pinned EIP-712 proofs on Robinhood Chain (4663).",
   },
 };
 
@@ -63,7 +71,7 @@ export default function RootLayout({
       <head>
         <link
           rel="icon"
-          href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230B0F17'/%3E%3Cpath d='M9 16.5l4.8 4.8L23 11' stroke='%2310B981' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+          href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0F17'/%3E%3Cpath d='M7.5 24.5V8.25L21.5 23.75V14.25' stroke='%23FFFFFF' stroke-width='3.1' fill='none' stroke-linecap='square'/%3E%3Cpath d='M21.5 5.5L23.15 9.35L27 11L23.15 12.65L21.5 16.5L19.85 12.65L16 11L19.85 9.35L21.5 5.5Z' fill='%2310B981'/%3E%3C/svg%3E"
         />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

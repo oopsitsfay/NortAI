@@ -24,8 +24,9 @@ export const TopChrome: React.FC<{ stepLabel: string; dark?: boolean }> = ({ ste
           justifyContent: "center",
         }}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={dark ? COLORS.navy : COLORS.okBright} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-          <polyline points="20 6 9 17 4 12" />
+        <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
+          <path d="M7.5 24.5V8.25L21.5 23.75V14.25" stroke={dark ? COLORS.navy : "#FFFFFF"} strokeWidth="3.2" strokeLinecap="square" />
+          <path d="M21.5 5.5L23.15 9.35L27 11L23.15 12.65L21.5 16.5L19.85 12.65L16 11L19.85 9.35L21.5 5.5Z" fill={COLORS.okBright} />
         </svg>
       </div>
       <div>

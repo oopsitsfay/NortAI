@@ -3,8 +3,9 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Check, Menu, Moon, Sun, X } from "lucide-react";
+import { ArrowUpRight, Menu, Moon, Sun, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { NortAIMark } from "./brand-mark";
 import { useTheme } from "./theme-provider";
 
 const NAV_ITEMS = [
@@ -43,11 +44,12 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-5 sm:px-8">
         {/* Left Brand Lockup */}
         <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-foreground text-background transition-transform group-hover:scale-[1.03]">
-            <Check className="size-4 stroke-[2.8] text-emerald-accent" />
-          </span>
+          <NortAIMark
+            size="md"
+            className="transition-transform group-hover:scale-[1.04]"
+          />
           <span className="flex items-center gap-2">
-            <span className="text-[16px] font-semibold tracking-[-0.02em] text-foreground">
+            <span className="text-[16.5px] font-semibold tracking-[-0.025em] text-foreground">
               NortAI
             </span>
             <span className="hidden sm:inline-block rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-wider text-muted-foreground">

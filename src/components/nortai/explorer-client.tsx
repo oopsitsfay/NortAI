@@ -10,15 +10,19 @@ import {
   ChevronRight,
   Copy,
   Download,
+  Link2,
   Loader2,
   RefreshCw,
   Search,
+  Share2,
   ShieldAlert,
   ShieldCheck,
+  Star,
   XCircle,
 } from "lucide-react";
 import type { VerificationReport } from "@/core/proof";
 import type { AssetStateEvidence } from "@/schema/types";
+import { useWatchlist } from "@/hooks/use-watchlist";
 import {
   type AssetDirectoryItem,
   extractAssetSummary,
@@ -36,11 +40,12 @@ import { StockTokenAvatar } from "./token-avatar";
 export function ExplorerClient() {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get("symbol")?.trim().toUpperCase() || "GOOGL";
+  const watchlist = useWatchlist();
 
   const [assets, setAssets] = useState<AssetDirectoryItem[]>([]);
   const [totalAssets, setTotalAssets] = useState<number>(212);
   const [withFeedsCount, setWithFeedsCount] = useState<number>(36);
-  const [onlyFeeds, setOnlyFeeds] = useState<boolean>(true);
+  const [dirMode, setDirMode] = useState<"feeds" | "all" | "watchlist">("feeds");
   const [filterText, setFilterText] = useState<string>("");
   const [lookupInput, setLookupInput] = useState<string>(initialQuery);
 
@@ -96,7 +101,8 @@ export function ExplorerClient() {
   const filteredAssets = useMemo(() => {
     const q = filterText.trim().toLowerCase();
     return assets.filter((a) => {
-      if (onlyFeeds && a.chainlink_feeds.length === 0) return false;
+      if (dirMode === "feeds" && a.chainlink_feeds.length === 0) return false;
+      if (dirMode === "watchlist" && !watchlist.isPinned(a.symbol)) return false;
       if (!q) return true;
       return (
         a.symbol.toLowerCase().includes(q) ||
@@ -104,7 +110,7 @@ export function ExplorerClient() {
         a.contract.toLowerCase().includes(q)
       );
     });
-  }, [assets, onlyFeeds, filterText]);
+  }, [assets, dirMode, filterText, watchlist]);
 
   const runVerification = async (mode: "offline" | "onchain" | "tamper") => {
     if (!pkg) return;
@@ -204,30 +210,42 @@ export function ExplorerClient() {
         {/* Left Directory Ledger */}
         <aside className="lg:col-span-4 xl:col-span-3 min-w-0 card-elevated rounded-xl overflow-hidden lg:sticky lg:top-20">
           <div className="border-b border-border bg-surface p-3.5 space-y-2.5">
-            <div className="grid grid-cols-2 rounded-lg border border-border bg-card p-0.5 font-mono text-[11.5px]">
+            <div className="grid grid-cols-3 rounded-lg border border-border bg-card p-0.5 font-mono text-[11px]">
               <button
                 type="button"
-                onClick={() => setOnlyFeeds(true)}
+                onClick={() => setDirMode("feeds")}
                 className={cn(
                   "rounded-md py-1.5 font-medium transition-colors cursor-pointer",
-                  onlyFeeds
+                  dirMode === "feeds"
                     ? "bg-foreground text-background"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                With Feeds ({withFeedsCount})
+                Feeds ({withFeedsCount})
               </button>
               <button
                 type="button"
-                onClick={() => setOnlyFeeds(false)}
+                onClick={() => setDirMode("all")}
                 className={cn(
                   "rounded-md py-1.5 font-medium transition-colors cursor-pointer",
-                  !onlyFeeds
+                  dirMode === "all"
                     ? "bg-foreground text-background"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 All ({totalAssets})
+              </button>
+              <button
+                type="button"
+                onClick={() => setDirMode("watchlist")}
+                className={cn(
+                  "rounded-md py-1.5 font-medium transition-colors cursor-pointer",
+                  dirMode === "watchlist"
+                    ? "bg-foreground text-background"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                ★ {watchlist.symbols.length}
               </button>
             </div>
 
@@ -246,13 +264,18 @@ export function ExplorerClient() {
           <div className="max-h-[540px] overflow-y-auto divide-y divide-border">
             {filteredAssets.length === 0 ? (
               <div className="p-6 text-center font-mono text-xs text-muted-foreground">
-                {assets.length === 0 ? "Loading Stock Tokens…" : "No matching tokens"}
+                {assets.length === 0
+                  ? "Loading Stock Tokens…"
+                  : dirMode === "watchlist"
+                    ? "No pinned tokens yet — click ★ on any asset."
+                    : "No matching tokens"}
               </div>
             ) : (
               filteredAssets.map((a) => {
                 const isSelected =
                   a.symbol.toUpperCase() === selectedSymbol.toUpperCase();
                 const brand = getTokenBrand(a.symbol);
+                const pinned = watchlist.isPinned(a.symbol);
                 return (
                   <button
                     key={a.contract}
@@ -281,6 +304,9 @@ export function ExplorerClient() {
                             className="size-1.5 rounded-full shrink-0"
                             style={{ backgroundColor: brand.color }}
                           />
+                          {pinned && (
+                            <Star className="size-3 fill-amber-accent text-amber-accent shrink-0" />
+                          )}
                           {a.chainlink_feeds.length > 0 && (
                             <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
                               {a.chainlink_feeds.length}f
@@ -350,27 +376,27 @@ export function ExplorerClient() {
                             {summary.availabilityStatus}
                           </StatusBadge>
                         </div>
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12px] text-muted-foreground">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            summary.contract && copyValue("contract", summary.contract)
-                          }
-                          className="inline-flex items-center gap-1.5 hover:text-foreground cursor-pointer"
-                        >
-                          Contract: {shortHash(summary.contract, 10, 8)}
-                          {copied === "contract" ? (
-                            <Check className="size-3 text-emerald-accent" />
-                          ) : (
-                            <Copy className="size-3" />
-                          )}
-                        </button>
-                        <span>
-                          Block:{" "}
-                          <strong className="text-foreground">
-                            {summary.blockNumber ? `#${summary.blockNumber}` : "—"}
-                          </strong>
-                        </span>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12px] text-muted-foreground">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              summary.contract && copyValue("contract", summary.contract)
+                            }
+                            className="inline-flex items-center gap-1.5 hover:text-foreground cursor-pointer"
+                          >
+                            Contract: {shortHash(summary.contract, 10, 8)}
+                            {copied === "contract" ? (
+                              <Check className="size-3 text-emerald-accent" />
+                            ) : (
+                              <Copy className="size-3" />
+                            )}
+                          </button>
+                          <span>
+                            Block:{" "}
+                            <strong className="text-foreground">
+                              {summary.blockNumber ? `#${summary.blockNumber}` : "—"}
+                            </strong>
+                          </span>
                           <span>
                             Checked:{" "}
                             {new Date(pkg.query.requested_at).toLocaleTimeString()}
@@ -379,17 +405,75 @@ export function ExplorerClient() {
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => loadAsset(selectedSymbol)}
-                      disabled={loadingAsset}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 font-mono text-[12px] text-foreground hover:bg-muted transition-colors cursor-pointer"
-                    >
-                      <RefreshCw
-                        className={cn("size-3.5", loadingAsset && "animate-spin")}
-                      />
-                      Refresh
-                    </button>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => summary.symbol && watchlist.toggle(summary.symbol)}
+                        title={
+                          watchlist.isPinned(summary.symbol)
+                            ? "Remove from Watchlist"
+                            : "Pin to Watchlist"
+                        }
+                        className={cn(
+                          "inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 font-mono text-[12px] transition-colors cursor-pointer",
+                          watchlist.isPinned(summary.symbol)
+                            ? "border-amber-border bg-amber-soft text-amber-accent"
+                            : "border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted",
+                        )}
+                      >
+                        <Star
+                          className={cn(
+                            "size-3.5",
+                            watchlist.isPinned(summary.symbol) && "fill-current",
+                          )}
+                        />
+                        {watchlist.isPinned(summary.symbol) ? "Pinned" : "Pin"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const shareUrl = `${window.location.origin}/explorer?symbol=${encodeURIComponent(summary.symbol ?? selectedSymbol)}`;
+                          copyValue("share-link", shareUrl);
+                        }}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 font-mono text-[12px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                        title="Copy direct link to this verified asset dossier"
+                      >
+                        {copied === "share-link" ? (
+                          <Check className="size-3.5 text-emerald-accent" />
+                        ) : (
+                          <Link2 className="size-3.5" />
+                        )}
+                        {copied === "share-link" ? "Copied" : "Link"}
+                      </button>
+
+                      <a
+                        href={`https://x.com/intent/tweet?text=${encodeURIComponent(
+                          `$${summary.symbol} Stock Token on Robinhood Chain: ${formatUsd(summary.normalisedMid)} (${summary.multiplier ?? "1"}x uiMultiplier) verified at block #${summary.blockNumber ?? "live"} via NortAI — proof: ${shortHash(summary.contentHash, 10, 4)}`,
+                        )}&url=${encodeURIComponent(
+                          `https://nortai.vercel.app/explorer?symbol=${encodeURIComponent(summary.symbol ?? selectedSymbol)}`,
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 font-mono text-[12px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                        title="Share verified proof snapshot on X"
+                      >
+                        <Share2 className="size-3.5" />
+                        Share
+                      </a>
+
+                      <button
+                        type="button"
+                        onClick={() => loadAsset(selectedSymbol)}
+                        disabled={loadingAsset}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 font-mono text-[12px] text-foreground hover:bg-muted transition-colors cursor-pointer"
+                      >
+                        <RefreshCw
+                          className={cn("size-3.5", loadingAsset && "animate-spin")}
+                        />
+                        Refresh
+                      </button>
+                    </div>
                   </div>
 
                   {/* Verification Actions Strip */}

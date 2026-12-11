@@ -198,52 +198,62 @@ console.log(check.valid, pkg.signals);`,
         </div>
       )}
 
-      {/* Machine Discovery Strip */}
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          {
-            path: "/openapi.json",
-            title: "OpenAPI 3.1 Schema",
-            sub: "Typed REST contract for agents & SDKs",
-          },
-          {
-            path: "/llms.txt",
-            title: "Agent llms.txt",
-            sub: "Concise LLM discovery manifest",
-          },
-          {
-            path: "/v1/health",
-            title: "Service Health & Signer",
-            sub: `EIP-712: ${signer ? `${signer.slice(0, 10)}…${signer.slice(-4)}` : "live"}`,
-          },
-          {
-            path: "/v1/session",
-            title: "Live Session Clocks",
-            sub: "Robinhood + Chainlink + CET/CEST",
-          },
-        ].map((item) => (
-          <a
-            key={item.path}
-            href={item.path}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="card-elevated rounded-xl p-4 hover:border-border-strong transition-colors group"
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[12.5px] font-semibold text-emerald-accent">
-                {item.path}
-              </span>
-              <ArrowUpRight className="size-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />
-            </div>
-            <div className="mt-2 text-[14px] font-semibold text-foreground">
-              {item.title}
-            </div>
-            <div className="mt-0.5 text-[12px] text-muted-foreground">
-              {item.sub}
-            </div>
-          </a>
-        ))}
-      </div>
+      {/* Agent & Protocol Endpoints */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-[16px] font-semibold tracking-tight text-foreground">
+            Agent &amp; Protocol Endpoints
+          </h2>
+          <span className="text-[12.5px] text-muted-foreground">
+            Structured endpoints read automatically by AI agents, SDKs, and trading bots.
+          </span>
+        </div>
+        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            {
+              path: "/openapi.json",
+              title: "OpenAPI 3.1 Schema",
+              sub: "Typed REST contract for SDKs & agents",
+            },
+            {
+              path: "/llms.txt",
+              title: "AI Agent Manifest",
+              sub: "Auto-discovery guide for Claude / GPT",
+            },
+            {
+              path: "/v1/health",
+              title: "Live Signer & Status",
+              sub: `EIP-712: ${signer ? `${signer.slice(0, 10)}…${signer.slice(-4)}` : "live"}`,
+            },
+            {
+              path: "/v1/session",
+              title: "Live Session Clocks",
+              sub: "Robinhood + Chainlink + CET/CEST",
+            },
+          ].map((item) => (
+            <a
+              key={item.path}
+              href={item.path}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="card-elevated rounded-xl p-4 hover:border-border-strong transition-colors group"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[12.5px] font-semibold text-emerald-accent">
+                  {item.path}
+                </span>
+                <ArrowUpRight className="size-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />
+              </div>
+              <div className="mt-2 text-[14px] font-semibold text-foreground">
+                {item.title}
+              </div>
+              <div className="mt-0.5 text-[12px] text-muted-foreground">
+                {item.sub}
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
 
       {/* Code Quickstarts */}
       <section className="space-y-4">
@@ -297,12 +307,16 @@ console.log(check.valid, pkg.signals);`,
             </h2>
             <p className="mt-0.5 text-[12.5px] text-muted-foreground">
               {tiers
-                ? `Current mode: ${tiers.mode} · Active caller tier: ${(tiers.caller?.tier ?? "free").toUpperCase()}`
+                ? tiers.mode === "active"
+                  ? `Active caller tier: ${(tiers.caller?.tier ?? "free").toUpperCase()} · Verified via live ERC-20 balanceOf()`
+                  : `Public access open today · Active caller tier: ${(tiers.caller?.tier ?? "free").toUpperCase()} · $NORT contract activation ready`
                 : "Loading live tier policy…"}
             </p>
           </div>
-          <StatusBadge tone={tiers?.mode === "active" ? "emerald" : "neutral"} dot>
-            {tiers?.mode === "active" ? "LIVE ON-CHAIN GATING" : "PRE-LAUNCH MODE"}
+          <StatusBadge tone="emerald" dot>
+            {tiers?.mode === "active"
+              ? "LIVE ON-CHAIN GATING"
+              : "OPEN ACCESS · $NORT READY"}
           </StatusBadge>
         </div>
 
