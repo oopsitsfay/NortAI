@@ -1,5 +1,5 @@
 {
-  "name": "evidence-layer",
+  "name": "nortai",
   "version": "0.1.0",
   "description": "Session-aware, agent-readable proof and signal layer for tokenized assets (starting with Robinhood Chain Stock Tokens).",
   "scripts": {

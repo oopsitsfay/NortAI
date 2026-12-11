@@ -35,7 +35,7 @@ describe("Vercel Hono Entrypoint & Alert Bot Dispatcher", () => {
   it("exports a working default Hono app at src/index.ts with CORS on /v1/*", async () => {
     const ui = await vercelApp.request("/");
     expect(ui.status).toBe(200);
-    expect(await ui.text()).toContain("Evidence Layer");
+    expect(await ui.text()).toContain("NortAI");
 
     const health = await vercelApp.request("/v1/health", {
       headers: { Origin: "https://example.com" },

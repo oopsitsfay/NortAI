@@ -1,4 +1,4 @@
-# Evidence Layer (`evidence-layer`)
+# NortAI (`nortai`)
 
 A **read-only, session-aware, agent-readable proof and signal layer** for tokenized financial assets, starting with **Stock Tokens on Robinhood Chain (chain ID 4663)** and optional **OffRouter** confidential inference (`locksley-27b`).
 
@@ -87,7 +87,7 @@ npm run verify -- package.json --onchain --expected-signer 0x...
 | `ROBINHOOD_RPC_URL` | No | `https://rpc.mainnet.chain.robinhood.com` | Robinhood Chain (4663) JSON-RPC (use an archive RPC like Alchemy for production) |
 | `EVIDENCE_SIGNER_KEY` | No | Ephemeral dev key | `0x`-prefixed 32-byte private key for EIP-712 attestations |
 | `UTILITY_TOKEN_ADDRESS` | No | Pre-launch (`null`) | ERC-20 utility token contract on Robinhood Chain (4663) to activate hold-to-access `Holder` / `Builder` tiers |
-| `UTILITY_TOKEN_SYMBOL` | No | `TOKEN` | Display symbol for the utility token in `/v1/tiers` and the Explorer |
+| `UTILITY_TOKEN_SYMBOL` | No | `NORT` | Display symbol for the utility token in `/v1/tiers` and the Explorer |
 | `HOLDER_TIER_MIN_TOKENS` | No | `10000` | Minimum whole-token balance for `Holder` tier |
 | `BUILDER_TIER_MIN_TOKENS` | No | `100000` | Minimum whole-token balance for `Builder` tier |
 | `AUTH_SECRET` | No | Random per boot | HMAC-SHA256 secret for signing wallet auth bearer tokens |
@@ -95,7 +95,7 @@ npm run verify -- package.json --onchain --expected-signer 0x...
 | `OFFROUTER_API_KEY` | No | Disabled | Enables `?explain=true` / `include_interpretation` via OffRouter |
 | `OFFROUTER_MODEL` | No | `locksley-27b` | OffRouter model ID |
 
-See [Evidence_Layer_Architecture_Utility_and_OffRouter_Roadmap.docx](docs/Evidence_Layer_Architecture_Utility_and_OffRouter_Roadmap.docx) for the full architecture, user adoption, utility token design, and 4-stage OffRouter integration roadmap.
+See [NortAI_Architecture_Utility_and_OffRouter_Roadmap.docx](docs/NortAI_Architecture_Utility_and_OffRouter_Roadmap.docx) for the full architecture, user adoption, utility token design, and 4-stage OffRouter integration roadmap.
 
 ---
 

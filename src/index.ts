@@ -12,7 +12,7 @@ const signerPrivateKey = envKey ?? generatePrivateKey();
 
 if (!envKey) {
   console.warn(
-    "[evidence-layer] EVIDENCE_SIGNER_KEY not set — using ephemeral EIP-712 key. Set a persistent EVIDENCE_SIGNER_KEY in Vercel Environment Variables for production.",
+    "[nortai] EVIDENCE_SIGNER_KEY not set — using ephemeral EIP-712 key. Set a persistent EVIDENCE_SIGNER_KEY in Vercel Environment Variables for production.",
   );
 }
 

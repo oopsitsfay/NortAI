@@ -1,0 +1,24 @@
+{
+  "name": "nortai-video",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fetch-data": "node scripts/fetch-live-data.mjs",
+    "studio": "remotion studio",
+    "render": "remotion render NortAIPromo out/NortAI_Launch_Promo.mp4 --codec=h264 --crf=18",
+    "frames": "remotion render NortAIPromo out/frames --frames=50,210,335,401,415,565 --image-format=png"
+  },
+  "dependencies": {
+    "@remotion/cli": "latest",
+    "@remotion/google-fonts": "latest",
+    "@remotion/transitions": "latest",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "latest"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "^5.8.0"
+  }
+}

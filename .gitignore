@@ -6,3 +6,5 @@ dist/
 *.sqlite
 *.db
 .env*
+video/node_modules/
+video/out/

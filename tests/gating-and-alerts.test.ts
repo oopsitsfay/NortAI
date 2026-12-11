@@ -268,7 +268,7 @@ describe("Non-Custodial Token Gating, Bulk Caps & Explorer UI", () => {
     const uiRes = await app.request("/");
     expect(uiRes.status).toBe(200);
     const html = await uiRes.text();
-    expect(html).toContain("Evidence Layer");
+    expect(html).toContain("NortAI");
     expect(html).toContain("Verify Proof (Offline)");
     expect(html).toContain("Tamper Test");
     expect(html).toContain("Verify Any Proof");

@@ -56,14 +56,14 @@ function buildFormatted(
 ): { x_post: string; telegram_markdown: string } {
   const tag = severity === "critical" ? "[ALERT]" : severity === "warning" ? "[NOTICE]" : "[STATE]";
   const blockPart = blockNumber ? ` | blk #${blockNumber}` : "";
-  const rawX = `${tag} $${symbol} (Robinhood Chain): ${title}. ${summary} Proof: ${shortHash(contentHash)}${blockPart} (read-only, not financial advice)`;
+  const rawX = `${tag} $${symbol} via NortAI (Robinhood Chain): ${title}. ${summary} Proof: ${shortHash(contentHash)}${blockPart} (read-only, NFA)`;
   const x_post = rawX.length <= 280 ? rawX : `${rawX.slice(0, 277)}...`;
   const telegram_markdown = [
     `*${tag} ${symbol} — ${title}*`,
     summary,
     `• Chain: Robinhood Chain (4663)${blockNumber ? ` · Block \`${blockNumber}\`` : ""}`,
     `• Proof hash: \`${contentHash}\``,
-    `_Read-only evidence signal · Not financial advice_`,
+    `_NortAI read-only proof signal · Not financial advice_`,
   ].join("\n");
   return { x_post, telegram_markdown };
 }

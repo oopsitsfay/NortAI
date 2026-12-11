@@ -20,7 +20,7 @@ function buildOpenApiSpec() {
   return {
     openapi: "3.1.0",
     info: {
-      title: "Evidence Layer — Robinhood Chain Stock Tokens",
+      title: "NortAI — Robinhood Chain Stock Tokens",
       version: ENGINE_VERSION,
       description:
         "Read-only, session-aware, agent-readable proof and signal layer for Stock Tokens on Robinhood Chain (chain ID 4663). Separates raw observations, deterministic derivations/signals, and optional OffRouter model interpretation.",
@@ -98,7 +98,7 @@ function buildOpenApiSpec() {
 
 function buildLlmsTxt(service: EvidenceService) {
   const tiers = service.tokenGate.describePublicTiers();
-  return `# Evidence Layer — Agent-Readable Financial Infrastructure
+  return `# NortAI — Agent-Readable Financial Infrastructure
 
 Read-only, session-aware proof and signal layer for Stock Tokens on Robinhood Chain (chain ID ${ROBINHOOD_CHAIN_ID}).
 

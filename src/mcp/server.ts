@@ -1,4 +1,4 @@
-// Read-only MCP stdio server exposing Evidence Layer tools directly to coding and financial agents.
+// Read-only MCP stdio server exposing NortAI tools directly to coding and financial agents.
 // Tools:
 //   - get_market_session
 //   - list_stock_tokens
@@ -15,7 +15,7 @@ import { EvidenceService } from "../service.js";
 
 export function createMcpServer(service: EvidenceService): McpServer {
   const server = new McpServer({
-    name: "evidence-layer",
+    name: "nortai",
     version: ENGINE_VERSION,
   });
 

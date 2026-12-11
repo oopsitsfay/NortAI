@@ -13,10 +13,10 @@ export function renderExplorerHtml(service: EvidenceService): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Evidence Layer — Verifiable Stock Token Proof Explorer (Robinhood Chain)</title>
-  <meta name="description" content="Read-only, session-aware proof and signal layer for Stock Tokens on Robinhood Chain (chain ID 4663). Inspect exact multiplier normalisation, corporate actions, live session clocks, and verify EIP-712 proofs on-chain." />
-  <meta property="og:title" content="Evidence Layer — Stock Token Proof Explorer" />
-  <meta property="og:description" content="Session-aware, agent-readable proof and signal layer for Stock Tokens on Robinhood Chain (4663)." />
+  <title>NortAI — Verifiable Stock Token Proof Explorer (Robinhood Chain)</title>
+  <meta name="description" content="NortAI: read-only, session-aware proof and signal infrastructure for Stock Tokens on Robinhood Chain (chain ID 4663). Inspect exact multiplier normalisation, corporate actions, live session clocks, and verify EIP-712 proofs on-chain." />
+  <meta property="og:title" content="NortAI — Stock Token Proof Explorer" />
+  <meta property="og:description" content="Session-aware, agent-readable proof and signal infrastructure for Stock Tokens on Robinhood Chain (4663)." />
   <meta property="og:type" content="website" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23162235'/%3E%3Cpath d='M9 16.5l4.8 4.8L23 11' stroke='%230d7a59' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -32,7 +32,7 @@ export function renderExplorerHtml(service: EvidenceService): string {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
         </div>
         <div>
-          <div class="brand-title">Evidence Layer</div>
+          <div class="brand-title">NortAI</div>
           <div class="brand-sub">Robinhood Chain (4663) · v${EXPLORER_CLIENT_VERSION}</div>
         </div>
       </div>
@@ -246,7 +246,7 @@ export function renderExplorerHtml(service: EvidenceService): string {
   </main>
 
   <footer class="site-footer">
-    <div><strong>Evidence Layer</strong> · Read-only Stock Token proof &amp; signal infrastructure on Robinhood Chain (chain ID 4663). Not financial advice.</div>
+    <div><strong>NortAI</strong> · Read-only Stock Token proof &amp; signal infrastructure on Robinhood Chain (chain ID 4663). Not financial advice.</div>
     <div class="mono">Signer: ${signer}</div>
   </footer>
 

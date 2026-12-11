@@ -589,7 +589,7 @@ function renderDevSnippets() {
   const sym = (state.currentPkg && state.currentPkg.asset_identity.symbol) || state.selectedSymbol || "GOOGL";
   const curlCmd = "curl -s " + origin + "/v1/assets/" + encodeURIComponent(sym) + "/state | jq '{identity: .asset_identity.status, session: .session.end_user_clock.name, signals: [.signals[] | {id, status}], hash: .evidence.content_hash}'";
   const verifyCmd = "curl -s " + origin + "/v1/assets/" + encodeURIComponent(sym) + "/state | npm run verify -- - --onchain";
-  const mcpJson = JSON.stringify({ mcpServers: { "evidence-layer": { command: "npx", args: ["tsx", "src/mcp/server.ts"] } } }, null, 2);
+  const mcpJson = JSON.stringify({ mcpServers: { nortai: { command: "npx", args: ["tsx", "src/mcp/server.ts"] } } }, null, 2);
   const tsCode = 'const res = await fetch("' + origin + '/v1/assets/' + sym + '/state");\\nconst pkg = await res.json();\\nconst check = await fetch("' + origin + '/v1/verify", {\\n  method: "POST",\\n  headers: { "content-type": "application/json" },\\n  body: JSON.stringify({ evidence: pkg, onchain: true })\\n}).then(r => r.json());\\nconsole.log(check.valid, pkg.signals);';
 
   $("dev-snippets").innerHTML = [

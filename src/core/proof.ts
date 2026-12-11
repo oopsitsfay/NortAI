@@ -32,7 +32,7 @@ export const SIGNED_FIELDS = [
 ] as const;
 
 export const EIP712_DOMAIN = {
-  name: "EvidenceLayer",
+  name: "NortAI",
   version: "1",
   chainId: ROBINHOOD_CHAIN_ID,
 } as const;

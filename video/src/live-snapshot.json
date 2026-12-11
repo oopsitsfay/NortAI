@@ -1,0 +1,184 @@
+{
+  "fetched_at": "2026-12-11T12:39:48.701Z",
+  "api_url": "https://nortai.vercel.app",
+  "signer": "0xef798856DD386654Ad74181d981FDB644Dc4FE29",
+  "total_official_tokens": 212,
+  "chainlink_fed_tokens": 36,
+  "session": {
+    "end_user": "pre_market",
+    "oracle_24_5": "pre_market",
+    "tokenization_open": true
+  },
+  "googl": {
+    "symbol": "GOOGL",
+    "name": "Alphabet Class A • Robinhood Token",
+    "contract": "0x2e0847E8910a9732eB3fb1bb4b70a580ADAD4FE3",
+    "identity_status": "official",
+    "availability": "tradable",
+    "corporate_action_status": "in_progress_corporate_action",
+    "corporate_actions": [
+      {
+        "id": "0x0000000000000000000000000000000053b69e2076884cc9ae2ada9bc7095df3",
+        "type": "CORPORATE_ACTION_TYPE_CASH_DIVIDEND",
+        "status": "CORPORATE_ACTION_STATUS_IN_PROGRESS",
+        "processDate": {
+          "year": 2026,
+          "month": 12,
+          "day": 14
+        },
+        "exDate": {
+          "year": 2026,
+          "month": 12,
+          "day": 7
+        },
+        "tokenSymbol": "GOOGL",
+        "deployments": [
+          {
+            "contractAddress": "0x2e0847E8910a9732eB3fb1bb4b70a580ADAD4FE3",
+            "chainId": 4663,
+            "networkName": "Robinhood Chain",
+            "transporterEnabled": true,
+            "replicatorEnabled": false
+          }
+        ],
+        "details": {
+          "cashDividend": {
+            "underlyingSymbol": "GOOGL",
+            "rate": "0.22"
+          }
+        }
+      }
+    ],
+    "raw_mid": "267.03",
+    "multiplier": "1.000728137619",
+    "normalised_mid": "267.224435",
+    "spread_bps": 6.74,
+    "feeds": [
+      {
+        "name": "Robinhood GOOGL / USD",
+        "schedule": "tokenized_equity_24_5",
+        "multiplier_adjusted": true,
+        "price": "268.104075",
+        "diff_bps": 32.92,
+        "freshness": "current",
+        "age_sec": 1337
+      },
+      {
+        "name": "Robinhood GOOGL (24/7)",
+        "schedule": "tokenized_equity_24_7_smoothed",
+        "multiplier_adjusted": true,
+        "price": "268.335243",
+        "diff_bps": 41.57,
+        "freshness": "current",
+        "age_sec": 1295
+      }
+    ],
+    "block_number": "135526814",
+    "block_hash": "0x299852e9fc689b3cd4f887be24273b556f0c7bce5af1c5abfa304bcf5585debd",
+    "content_hash": "0xf82dd42616d9db02260cfe4285139fa0aac4c40fd25ed8e6012f9cae169df481",
+    "signer": "0xef798856DD386654Ad74181d981FDB644Dc4FE29",
+    "derivations_count": 13,
+    "signals_count": 11
+  },
+  "nvda": {
+    "symbol": "NVDA",
+    "name": "NVIDIA • Robinhood Token",
+    "contract": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
+    "identity_status": "official",
+    "availability": "tradable",
+    "corporate_action_status": "in_progress_corporate_action",
+    "corporate_actions": [
+      {
+        "id": "0x00000000000000000000000000000000915f477416294f5099a5e0e09f327ce5",
+        "type": "CORPORATE_ACTION_TYPE_CASH_DIVIDEND",
+        "status": "CORPORATE_ACTION_STATUS_IN_PROGRESS",
+        "processDate": {
+          "year": 2026,
+          "month": 12,
+          "day": 23
+        },
+        "exDate": {
+          "year": 2026,
+          "month": 12,
+          "day": 2
+        },
+        "tokenSymbol": "NVDA",
+        "deployments": [
+          {
+            "contractAddress": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
+            "chainId": 4663,
+            "networkName": "Robinhood Chain",
+            "transporterEnabled": true,
+            "replicatorEnabled": false
+          }
+        ],
+        "details": {
+          "cashDividend": {
+            "underlyingSymbol": "NVDA",
+            "rate": "0.25"
+          }
+        }
+      }
+    ],
+    "raw_mid": "126.04",
+    "multiplier": "1.001881931119",
+    "normalised_mid": "126.277199",
+    "spread_bps": 3.17,
+    "feeds": [
+      {
+        "name": "Robinhood NVDA / USD",
+        "schedule": "tokenized_equity_24_5",
+        "multiplier_adjusted": true,
+        "price": "126.322283",
+        "diff_bps": 3.57,
+        "freshness": "current",
+        "age_sec": 1156
+      },
+      {
+        "name": "Robinhood NVDA (24/7)",
+        "schedule": "tokenized_equity_24_7_smoothed",
+        "multiplier_adjusted": true,
+        "price": "126.26217",
+        "diff_bps": -1.19,
+        "freshness": "current",
+        "age_sec": 1146
+      }
+    ],
+    "block_number": "135526815",
+    "block_hash": "0x41b1e14eb25df3d02d9ee7675c1953e282a5d2ba78ca568f9ae744544a941fc3",
+    "content_hash": "0xa413336623696e9f6e2e56386bb505903a98cee7b9efd3a7c868969b9d92edcc",
+    "signer": "0xef798856DD386654Ad74181d981FDB644Dc4FE29",
+    "derivations_count": 13,
+    "signals_count": 11
+  },
+  "ant": {
+    "symbol": "ANT",
+    "name": "Anthropic, PBC Class A Common Stock • Robinhood Token",
+    "contract": "0xbbB6c29bCc3a1028A2B54310DF73F4F7A3bcB373",
+    "identity_status": "official",
+    "availability": "tradable",
+    "corporate_action_status": "none",
+    "corporate_actions": [],
+    "raw_mid": "117.555",
+    "multiplier": "1.000000000000",
+    "normalised_mid": "117.555",
+    "spread_bps": 9.35,
+    "feeds": [
+      {
+        "name": "ANT / USD",
+        "schedule": "equity_unverified_basis",
+        "multiplier_adjusted": "unverified",
+        "price": "117.565",
+        "diff_bps": null,
+        "freshness": "current",
+        "age_sec": 1088
+      }
+    ],
+    "block_number": "135526814",
+    "block_hash": "0x299852e9fc689b3cd4f887be24273b556f0c7bce5af1c5abfa304bcf5585debd",
+    "content_hash": "0xc64135304d5b0733a38645be529fd300aea0442aff37be04d3fb49dcc7a3e4f9",
+    "signer": "0xef798856DD386654Ad74181d981FDB644Dc4FE29",
+    "derivations_count": 8,
+    "signals_count": 9
+  }
+}

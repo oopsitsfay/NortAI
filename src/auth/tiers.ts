@@ -71,7 +71,7 @@ export class TokenGateManager {
   constructor(opts: Partial<TokenGateConfig> = {}) {
     const rawAddr = opts.tokenAddress !== undefined ? opts.tokenAddress : ((process.env.UTILITY_TOKEN_ADDRESS as `0x${string}` | undefined) ?? null);
     this.tokenAddress = rawAddr && /^0x[0-9a-fA-F]{40}$/.test(rawAddr) ? rawAddr : null;
-    this.tokenSymbol = opts.tokenSymbol ?? process.env.UTILITY_TOKEN_SYMBOL ?? "TOKEN";
+    this.tokenSymbol = opts.tokenSymbol ?? process.env.UTILITY_TOKEN_SYMBOL ?? "NORT";
     this.tokenDecimals = opts.tokenDecimals ?? Number(process.env.UTILITY_TOKEN_DECIMALS ?? 18);
     this.authSecret = opts.authSecret ?? process.env.AUTH_SECRET ?? randomBytes(32).toString("hex");
     this.sessionTtlSec = opts.sessionTtlSec ?? 3600;
@@ -151,7 +151,7 @@ export class TokenGateManager {
     const expiresAtMs = nowMs + 5 * 60_000;
     const expiresAt = new Date(expiresAtMs).toISOString();
     const message = [
-      "EvidenceLayer Non-Custodial Access Verification",
+      "NortAI Non-Custodial Access Verification",
       `Chain: Robinhood Chain (${ROBINHOOD_CHAIN_ID})`,
       `Address: ${address}`,
       `Nonce: ${nonce}`,

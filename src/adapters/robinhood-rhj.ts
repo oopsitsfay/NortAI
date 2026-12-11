@@ -138,7 +138,7 @@ export class RobinhoodRhjClient {
     let res: Response;
     try {
       res = await this.fetchImpl(endpoint, {
-        headers: { Accept: "application/json", "User-Agent": "evidence-layer/0.1" },
+        headers: { Accept: "application/json", "User-Agent": "nortai/0.3" },
         signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch (err) {
