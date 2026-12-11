@@ -131,7 +131,7 @@ export function VerifyClient({ defaultSigner }: { defaultSigner: string }) {
 
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         {/* Left JSON Input Column */}
-        <div className="lg:col-span-6 space-y-4">
+        <div className="lg:col-span-6 min-w-0 space-y-4">
           <div className="card-elevated rounded-xl overflow-hidden">
             <div className="flex items-center justify-between border-b border-border bg-surface px-4 py-2.5 font-mono text-[11.5px] text-muted-foreground">
               <span>SIGNED JSON PAYLOAD</span>
@@ -189,7 +189,7 @@ export function VerifyClient({ defaultSigner }: { defaultSigner: string }) {
         </div>
 
         {/* Right Verification Result Column */}
-        <div className="lg:col-span-6 space-y-4">
+        <div className="lg:col-span-6 min-w-0 space-y-4">
           {error && (
             <div className="rounded-xl border border-crimson-border bg-crimson-soft p-4 font-mono text-[12.5px] text-crimson-accent">
               {error}

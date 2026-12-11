@@ -76,7 +76,7 @@ export default function RootLayout({
         </a>
         <ThemeProvider>
           <Navbar />
-          <div id="main-content" className="flex-1">
+          <div id="main-content" className="flex-1 w-full max-w-full overflow-x-clip">
             {children}
           </div>
           <Footer />

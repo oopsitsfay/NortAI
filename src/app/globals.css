@@ -37,7 +37,7 @@
 }
 
 /* ==========================================================================
-   Clean Architectural Light (Default) — Swiss Fintech + WCAG AA (>7:1 body)
+   Clean Architectural Light (Default) — Swiss Fintech + Layered Scroll Bands
    ========================================================================== */
 :root {
   --background: #ffffff;
@@ -68,6 +68,16 @@
   --crimson-accent: #dc2626;
   --crimson-soft: #fef2f2;
   --crimson-border: #fecaca;
+
+  /* Distinct alternating scroll-section surface layers (Light) */
+  --band-hero-bg: radial-gradient(ellipse 85% 55% at 50% -18%, rgba(4, 120, 87, 0.065), transparent 72%), #ffffff;
+  --band-cool-bg: #f3f6fa;
+  --band-pure-bg: #ffffff;
+  --band-emerald-bg: #f1f7f4;
+  --band-warm-bg: #f8f6f1;
+  --band-cta-bg: #0b121e;
+  --band-cta-fg: #f8fafc;
+  --band-cta-muted: #94a3b8;
 
   /* diagram-design semantic tokens (Light) */
   --diag-zone-fill: rgba(11, 15, 23, 0.02);
@@ -111,6 +121,16 @@
   --crimson-soft: rgba(248, 113, 113, 0.12);
   --crimson-border: rgba(248, 113, 113, 0.34);
 
+  /* Distinct alternating scroll-section surface layers (Obsidian Dark) */
+  --band-hero-bg: radial-gradient(ellipse 85% 55% at 50% -18%, rgba(16, 185, 129, 0.09), transparent 72%), #090b0e;
+  --band-cool-bg: #0c1017;
+  --band-pure-bg: #090b0e;
+  --band-emerald-bg: #0a1210;
+  --band-warm-bg: #0e1014;
+  --band-cta-bg: #111824;
+  --band-cta-fg: #f8fafc;
+  --band-cta-muted: #98a2b3;
+
   /* diagram-design semantic tokens (Obsidian Dark) */
   --diag-zone-fill: rgba(244, 246, 249, 0.025);
   --diag-node-fill: #141923;
@@ -128,6 +148,8 @@
   html {
     @apply font-sans antialiased scroll-smooth;
     color-scheme: light;
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   html.dark {
@@ -137,6 +159,7 @@
   body {
     @apply bg-background text-foreground selection:bg-emerald-accent/20 selection:text-foreground;
     overflow-x: clip;
+    max-width: 100%;
   }
 
   a:focus-visible,
@@ -167,6 +190,32 @@
   font-family: var(--font-serif);
   font-style: italic;
   font-weight: 400;
+}
+
+/* Layered scroll-cadence section backgrounds */
+.band-hero {
+  background: var(--band-hero-bg);
+}
+
+.band-cool {
+  background-color: var(--band-cool-bg);
+}
+
+.band-pure {
+  background-color: var(--band-pure-bg);
+}
+
+.band-emerald {
+  background-color: var(--band-emerald-bg);
+}
+
+.band-warm {
+  background-color: var(--band-warm-bg);
+}
+
+.band-cta {
+  background-color: var(--band-cta-bg);
+  color: var(--band-cta-fg);
 }
 
 @media (prefers-reduced-motion: reduce) {

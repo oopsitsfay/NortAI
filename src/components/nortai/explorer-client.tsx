@@ -27,9 +27,11 @@ import {
   nortaiApi,
   shortHash,
 } from "@/lib/nortai-client";
+import { getTokenBrand } from "@/lib/token-branding";
 import { cn } from "@/lib/utils";
 import { SessionTimeline } from "./session-timeline";
 import { StatusBadge, signalToTone } from "./status-badge";
+import { StockTokenAvatar } from "./token-avatar";
 
 export function ExplorerClient() {
   const searchParams = useSearchParams();
@@ -200,7 +202,7 @@ export function ExplorerClient() {
       {/* Master-Detail Explorer Workbench */}
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         {/* Left Directory Ledger */}
-        <aside className="lg:col-span-4 xl:col-span-3 card-elevated rounded-xl overflow-hidden lg:sticky lg:top-20">
+        <aside className="lg:col-span-4 xl:col-span-3 min-w-0 card-elevated rounded-xl overflow-hidden lg:sticky lg:top-20">
           <div className="border-b border-border bg-surface p-3.5 space-y-2.5">
             <div className="grid grid-cols-2 rounded-lg border border-border bg-card p-0.5 font-mono text-[11.5px]">
               <button
@@ -250,32 +252,44 @@ export function ExplorerClient() {
               filteredAssets.map((a) => {
                 const isSelected =
                   a.symbol.toUpperCase() === selectedSymbol.toUpperCase();
+                const brand = getTokenBrand(a.symbol);
                 return (
                   <button
                     key={a.contract}
                     type="button"
                     onClick={() => loadAsset(a.symbol)}
                     className={cn(
-                      "w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors cursor-pointer",
+                      "w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-left transition-colors cursor-pointer",
                       isSelected
                         ? "bg-emerald-soft/70 border-l-2 border-l-emerald-accent"
                         : "hover:bg-surface",
                     )}
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-[13px] font-semibold text-foreground">
-                          {a.symbol}
-                        </span>
-                        {a.chainlink_feeds.length > 0 && (
-                          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                            {a.chainlink_feeds.length} feed
-                            {a.chainlink_feeds.length > 1 ? "s" : ""}
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <StockTokenAvatar
+                        symbol={a.symbol}
+                        contract={a.contract}
+                        logoUrl={a.logo_url}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-[13px] font-semibold text-foreground">
+                            {a.symbol}
                           </span>
-                        )}
-                      </div>
-                      <div className="truncate text-[12px] text-muted-foreground">
-                        {a.name}
+                          <span
+                            className="size-1.5 rounded-full shrink-0"
+                            style={{ backgroundColor: brand.color }}
+                          />
+                          {a.chainlink_feeds.length > 0 && (
+                            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                              {a.chainlink_feeds.length}f
+                            </span>
+                          )}
+                        </div>
+                        <div className="truncate text-[12px] text-muted-foreground">
+                          {a.name}
+                        </div>
                       </div>
                     </div>
                     <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
@@ -287,7 +301,7 @@ export function ExplorerClient() {
         </aside>
 
         {/* Right Full Asset Dossier */}
-        <section className="lg:col-span-8 xl:col-span-9 space-y-5 min-w-0">
+        <section className="lg:col-span-8 xl:col-span-9 space-y-5 min-w-0 max-w-full">
           {assetError && (
             <div className="rounded-xl border border-crimson-border bg-crimson-soft p-4 text-[13.5px] text-crimson-accent">
               {assetError}
@@ -307,22 +321,35 @@ export function ExplorerClient() {
               <>
                 {/* Dossier Masthead Card */}
                 <div className="card-elevated rounded-xl overflow-hidden">
+                  <div
+                    className="h-[3px] w-full"
+                    style={{
+                      backgroundColor: getTokenBrand(summary.symbol).color,
+                    }}
+                  />
                   <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border bg-surface p-5 sm:p-6">
-                    <div className="space-y-1.5 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <h2 className="text-[24px] font-semibold tracking-tight text-foreground">
-                          {summary.symbol}
-                        </h2>
-                        <span className="text-[15px] text-muted-foreground">
-                          {summary.name}
-                        </span>
-                        <StatusBadge tone={signalToTone(summary.identityStatus)} dot>
-                          {summary.identityStatus}
-                        </StatusBadge>
-                        <StatusBadge tone={signalToTone(summary.availabilityStatus)}>
-                          {summary.availabilityStatus}
-                        </StatusBadge>
-                      </div>
+                    <div className="flex items-start gap-3.5 min-w-0">
+                      <StockTokenAvatar
+                        symbol={summary.symbol}
+                        contract={summary.contract}
+                        size="lg"
+                        className="mt-0.5"
+                      />
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h2 className="text-[24px] font-semibold tracking-tight text-foreground">
+                            {summary.symbol}
+                          </h2>
+                          <span className="text-[15px] text-muted-foreground">
+                            {summary.name}
+                          </span>
+                          <StatusBadge tone={signalToTone(summary.identityStatus)} dot>
+                            {summary.identityStatus}
+                          </StatusBadge>
+                          <StatusBadge tone={signalToTone(summary.availabilityStatus)}>
+                            {summary.availabilityStatus}
+                          </StatusBadge>
+                        </div>
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12px] text-muted-foreground">
                         <button
                           type="button"
@@ -344,10 +371,11 @@ export function ExplorerClient() {
                             {summary.blockNumber ? `#${summary.blockNumber}` : "—"}
                           </strong>
                         </span>
-                        <span>
-                          Checked:{" "}
-                          {new Date(pkg.query.requested_at).toLocaleTimeString()}
-                        </span>
+                          <span>
+                            Checked:{" "}
+                            {new Date(pkg.query.requested_at).toLocaleTimeString()}
+                          </span>
+                        </div>
                       </div>
                     </div>
 

@@ -254,16 +254,16 @@ console.log(check.valid, pkg.signals);`,
           {snippets.map((s) => (
             <div
               key={s.id}
-              className="card-elevated rounded-xl overflow-hidden flex flex-col"
+              className="card-elevated rounded-xl overflow-hidden flex flex-col min-w-0 max-w-full"
             >
-              <div className="flex items-center justify-between border-b border-border bg-surface px-4 py-2.5">
-                <span className="text-[13px] font-semibold text-foreground">
+              <div className="flex items-center justify-between border-b border-border bg-surface px-4 py-2.5 gap-2">
+                <span className="text-[13px] font-semibold text-foreground truncate">
                   {s.title}
                 </span>
                 <button
                   type="button"
                   onClick={() => copy(s.id, s.code)}
-                  className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2.5 font-mono text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
+                  className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-border bg-card px-2.5 font-mono text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   {copied === s.id ? (
                     <>
@@ -278,9 +278,11 @@ console.log(check.valid, pkg.signals);`,
                   )}
                 </button>
               </div>
-              <pre className="flex-1 overflow-x-auto p-4 font-mono text-[12px] leading-relaxed text-foreground">
-                <code>{s.code}</code>
-              </pre>
+              <div className="w-full max-w-full overflow-x-auto flex-1">
+                <pre className="p-4 font-mono text-[12px] leading-relaxed text-foreground whitespace-pre">
+                  <code>{s.code}</code>
+                </pre>
+              </div>
             </div>
           ))}
         </div>

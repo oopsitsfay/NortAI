@@ -15,6 +15,7 @@ import type { EvidenceAlert } from "@/core/alerts";
 import { nortaiApi, shortHash } from "@/lib/nortai-client";
 import { cn } from "@/lib/utils";
 import { StatusBadge, signalToTone } from "./status-badge";
+import { StockTokenAvatar } from "./token-avatar";
 
 const SEVERITIES = ["all", "critical", "warning", "info"] as const;
 
@@ -167,24 +168,32 @@ export function AlertsClient() {
               className="card-elevated rounded-xl p-5 flex flex-col gap-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <StatusBadge tone={signalToTone(a.severity)} dot>
-                      {a.severity.toUpperCase()}
-                    </StatusBadge>
-                    <span className="font-mono text-[14px] font-semibold text-foreground">
-                      ${a.symbol}
-                    </span>
-                    <span className="rounded border border-border bg-surface px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
-                      {a.kind}
-                    </span>
+                <div className="flex items-start gap-3 min-w-0">
+                  <StockTokenAvatar
+                    symbol={a.symbol}
+                    contract={a.contract}
+                    size="sm"
+                    className="mt-0.5"
+                  />
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusBadge tone={signalToTone(a.severity)} dot>
+                        {a.severity.toUpperCase()}
+                      </StatusBadge>
+                      <span className="font-mono text-[14px] font-semibold text-foreground">
+                        ${a.symbol}
+                      </span>
+                      <span className="rounded border border-border bg-surface px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                        {a.kind}
+                      </span>
+                    </div>
+                    <h2 className="text-[16px] font-semibold text-foreground">
+                      {a.title}
+                    </h2>
+                    <p className="text-[13.5px] leading-relaxed text-muted-foreground">
+                      {a.summary}
+                    </p>
                   </div>
-                  <h2 className="text-[16px] font-semibold text-foreground">
-                    {a.title}
-                  </h2>
-                  <p className="text-[13.5px] leading-relaxed text-muted-foreground">
-                    {a.summary}
-                  </p>
                 </div>
 
                 <Link

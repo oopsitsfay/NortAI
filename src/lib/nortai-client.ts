@@ -30,6 +30,7 @@ export interface AssetDirectoryItem {
   contract: string;
   decimals: number;
   is_active: boolean;
+  logo_url?: string | null;
   chainlink_feeds: {
     feed_name: string;
     proxy_address: string;

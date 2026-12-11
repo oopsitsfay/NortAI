@@ -39,6 +39,7 @@ export interface AssetDirectoryEntry {
   current_multiplier: string;
   pending_multiplier: string | null;
   isin: string | null;
+  logo_url: string | null;
   chainlink_feeds: {
     name: string;
     proxy_address: string;
@@ -107,6 +108,7 @@ export class EvidenceService {
           current_multiplier: a.currentMultiplier,
           pending_multiplier: a.pendingMultiplier || null,
           isin: a.isin ?? null,
+          logo_url: a.logoUrl ?? null,
           chainlink_feeds: feeds.map((f) => ({
             name: f.name,
             proxy_address: f.proxyAddress,
