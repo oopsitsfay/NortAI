@@ -5,3 +5,4 @@ dist/
 .alert-bot-state.json
 *.sqlite
 *.db
+.env*

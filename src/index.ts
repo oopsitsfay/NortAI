@@ -1,5 +1,6 @@
-// Vercel zero-configuration Hono entrypoint (and reusable app factory).
-// Vercel detects `export default app` at src/index.ts and serves all routes on Fluid Compute.
+// Vercel zero-configuration Hono entrypoint.
+// Direct `hono` import + default export lets Vercel's Hono preset serve all routes on Fluid Compute.
+import { Hono } from "hono";
 import type { Hex } from "viem";
 import { generatePrivateKey } from "viem/accounts";
 import { OffRouterInterpreter } from "./adapters/offrouter.js";
@@ -20,7 +21,8 @@ const service = new EvidenceService({
   interpreter: new OffRouterInterpreter(),
 });
 
-const app = createApp(service);
+const app = new Hono();
+app.route("/", createApp(service));
 
 export { app, service };
 export default app;
