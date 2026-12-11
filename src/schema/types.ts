@@ -5,7 +5,7 @@
 //   3. signals      (deterministic rule evaluations over observations + derivations + session)
 //   4. interpretation (optional model output, clearly labelled and never mixed into facts)
 import { z } from "zod";
-import type { MarketSession, TokenizationWindow } from "../core/session.js";
+import type { MarketSession, TokenizationWindow } from "../core/session";
 
 export const SCHEMA_ID = "agent-evidence/asset-state@0.1";
 export const ENGINE_VERSION = "0.1.0";

@@ -2,8 +2,8 @@
 // Evaluates asset identity, session availability, per-source freshness, cross-source agreement,
 // corporate-action context, and infrastructure health without invoking an LLM.
 // Every signal lists its exact input IDs, rule expression, thresholds, and rules version.
-import type { AssetIdentity, AssetSessionContext, Observation, Signal } from "../schema/types.js";
-import type { NormalisationResult } from "./normalize.js";
+import type { AssetIdentity, AssetSessionContext, Observation, Signal } from "../schema/types";
+import type { NormalisationResult } from "./normalize";
 
 export const SIGNALS_RULES_VERSION = "signals-rules@1.0.0";
 

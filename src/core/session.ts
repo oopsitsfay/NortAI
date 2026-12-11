@@ -3,8 +3,8 @@
 //   - robinhood_end_user: when end users can trade the underlying via Robinhood
 //   - chainlink_24_5_feed: when Chainlink's 24/5 tokenized-equity feeds are expected to update
 // plus the Stock Token tokenization (mint/burn) window, which is a third, independent clock.
-import { CALENDAR_SOURCES, CALENDAR_VERSION, dayInfo, isTradingDay, type DayType } from "./calendar.js";
-import { addDays, isoDate, toIso, zonedParts, zonedToEpoch } from "./time.js";
+import { CALENDAR_SOURCES, CALENDAR_VERSION, dayInfo, isTradingDay, type DayType } from "./calendar";
+import { addDays, isoDate, toIso, zonedParts, zonedToEpoch } from "./time";
 
 export const SESSION_RULES_VERSION = "session-rules@1.0.0";
 const ET = "America/New_York";

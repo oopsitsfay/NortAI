@@ -3,10 +3,10 @@
 // Model output is ALWAYS returned inside `interpretation` with `labelled: "model_interpretation"`,
 // accompanied by OffRouter's signed receipt ID, attestation URL, and honest privacy notes
 // (Locksley calls with live tools are not E2EE yet; passing `tools: []` keeps OffRouter out of tool execution).
-import type { UnsignedAssetStateEvidence } from "../core/engine.js";
-import type { Interpretation } from "../schema/types.js";
-import type { InterpreterAdapter } from "../service.js";
-import type { FetchLike } from "./robinhood-rhj.js";
+import type { UnsignedAssetStateEvidence } from "../core/engine";
+import type { Interpretation } from "../schema/types";
+import type { InterpreterAdapter } from "../service";
+import type { FetchLike } from "./robinhood-rhj";
 
 export const DEFAULT_OFFROUTER_BASE_URL = "https://offrouter.org/v1";
 export const DEFAULT_OFFROUTER_MODEL = "locksley-27b";

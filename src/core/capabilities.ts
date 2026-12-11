@@ -6,7 +6,7 @@
 //
 // Core invariant (thesis §10): NEVER guess. Preserve `null_from_source`, `blank_from_source`,
 // `missing`, and `unrecognized` alongside the exact raw value.
-import type { CapabilityValue, ParsedCapabilityField, ParsedTradingCapabilities, SessionCapability } from "../schema/types.js";
+import type { CapabilityValue, ParsedCapabilityField, ParsedTradingCapabilities, SessionCapability } from "../schema/types";
 
 const ENUM_MAP: Record<string, CapabilityValue> = {
   TRADING_STATUS_TRADABLE: "tradable",

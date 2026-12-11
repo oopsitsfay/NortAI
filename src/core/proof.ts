@@ -3,12 +3,12 @@
 import canonicalizeImport from "canonicalize";
 import { keccak256, recoverTypedDataAddress, stringToBytes, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { ROBINHOOD_CHAIN_ID, RobinhoodChainReader } from "../adapters/chain-rpc.js";
-import type { MatchedStockFeed } from "../adapters/chainlink-rdd.js";
-import type { AssetStateEvidence, ProofSignature } from "../schema/types.js";
-import type { UnsignedAssetStateEvidence } from "./engine.js";
-import { runNormalisation } from "./normalize.js";
-import { evaluateSignals } from "./signals.js";
+import { ROBINHOOD_CHAIN_ID, RobinhoodChainReader } from "../adapters/chain-rpc";
+import type { MatchedStockFeed } from "../adapters/chainlink-rdd";
+import type { AssetStateEvidence, ProofSignature } from "../schema/types";
+import type { UnsignedAssetStateEvidence } from "./engine";
+import { runNormalisation } from "./normalize";
+import { evaluateSignals } from "./signals";
 
 // Handle ESM/CJS default interop for `canonicalize`.
 const canonicalize: (input: unknown) => string | undefined =

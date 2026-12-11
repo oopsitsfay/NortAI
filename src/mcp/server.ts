@@ -9,9 +9,9 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import type { Hex } from "viem";
 import { generatePrivateKey } from "viem/accounts";
 import { z } from "zod";
-import { OffRouterInterpreter } from "../adapters/offrouter.js";
-import { ENGINE_VERSION, type AssetStateEvidence } from "../schema/types.js";
-import { EvidenceService } from "../service.js";
+import { OffRouterInterpreter } from "../adapters/offrouter";
+import { ENGINE_VERSION, type AssetStateEvidence } from "../schema/types";
+import { EvidenceService } from "../service";
 
 export function createMcpServer(service: EvidenceService): McpServer {
   const server = new McpServer({

@@ -1,0 +1,138 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-emerald-accent: var(--emerald-accent);
+  --color-emerald-soft: var(--emerald-soft);
+  --color-emerald-border: var(--emerald-border);
+  --color-amber-accent: var(--amber-accent);
+  --color-amber-soft: var(--amber-soft);
+  --color-amber-border: var(--amber-border);
+  --color-crimson-accent: var(--crimson-accent);
+  --color-crimson-soft: var(--crimson-soft);
+  --color-crimson-border: var(--crimson-border);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* ==========================================================================
+   Clean Architectural Light (Default) — Vercel / Ramp / Swiss Fintech Grade
+   ========================================================================== */
+:root {
+  --background: #ffffff;
+  --foreground: #0b0f17;
+  --surface: #f7f8fa;
+  --card: #ffffff;
+  --card-foreground: #0b0f17;
+  --primary: #0b0f17;
+  --primary-foreground: #ffffff;
+  --secondary: #f2f4f7;
+  --secondary-foreground: #1d2433;
+  --muted: #f2f4f7;
+  --muted-foreground: #525c6a;
+  --accent: #f2f4f7;
+  --accent-foreground: #0b0f17;
+  --destructive: #dc2626;
+  --border: #e4e7ec;
+  --border-strong: #cbd2dc;
+  --input: #d0d7e2;
+  --ring: #059669;
+
+  --emerald-accent: #059669;
+  --emerald-soft: #ecfdf5;
+  --emerald-border: #a7f3d0;
+  --amber-accent: #b45309;
+  --amber-soft: #fffbeb;
+  --amber-border: #fde68a;
+  --crimson-accent: #dc2626;
+  --crimson-soft: #fef2f2;
+  --crimson-border: #fecaca;
+}
+
+/* ==========================================================================
+   Pitch-Black Obsidian Dark — Linear / Robinhood Legend Institutional Grade
+   ========================================================================== */
+.dark {
+  --background: #090b0e;
+  --foreground: #f4f6f9;
+  --surface: #0e1117;
+  --card: #11151c;
+  --card-foreground: #f4f6f9;
+  --primary: #f4f6f9;
+  --primary-foreground: #090b0e;
+  --secondary: #171c26;
+  --secondary-foreground: #e5eaf2;
+  --muted: #161b24;
+  --muted-foreground: #8b95a5;
+  --accent: #1a202c;
+  --accent-foreground: #f4f6f9;
+  --destructive: #f87171;
+  --border: #1e242e;
+  --border-strong: #2d3646;
+  --input: #27303f;
+  --ring: #10b981;
+
+  --emerald-accent: #10b981;
+  --emerald-soft: rgba(16, 185, 129, 0.12);
+  --emerald-border: rgba(16, 185, 129, 0.3);
+  --amber-accent: #f59e0b;
+  --amber-soft: rgba(245, 158, 11, 0.12);
+  --amber-border: rgba(245, 158, 11, 0.32);
+  --crimson-accent: #f87171;
+  --crimson-soft: rgba(248, 113, 113, 0.12);
+  --crimson-border: rgba(248, 113, 113, 0.32);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply font-sans antialiased scroll-smooth;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-background text-foreground selection:bg-emerald-accent/20 selection:text-foreground;
+    overflow-x: clip;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.card-elevated {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(11, 15, 23, 0.04);
+}
+
+.dark .card-elevated {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}

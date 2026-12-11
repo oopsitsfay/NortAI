@@ -1,8 +1,8 @@
 // Normalisation layer: converts raw observations into comparable bases using exact BigInt arithmetic.
 // Every derivation explicitly lists the input observation IDs and formula so another agent can
 // recompute every figure from scratch.
-import type { Derivation, Observation } from "../schema/types.js";
-import { diffBps, divScaled, formatScaled, intWithDecimalsToScaled, midScaled, mulScaled, parseDecimalToScaled } from "./decimal.js";
+import type { Derivation, Observation } from "../schema/types";
+import { diffBps, divScaled, formatScaled, intWithDecimalsToScaled, midScaled, mulScaled, parseDecimalToScaled } from "./decimal";
 
 export interface NormalisationResult {
   derivations: Derivation[];

@@ -2,8 +2,8 @@
 // dispatcher with JSON deduplication state for proof-linked Stock Token alerts.
 import { createHmac, randomBytes } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import type { FetchLike } from "../adapters/robinhood-rhj.js";
-import type { EvidenceAlert } from "../core/alerts.js";
+import type { FetchLike } from "../adapters/robinhood-rhj";
+import type { EvidenceAlert } from "../core/alerts";
 
 export type MinSeverity = "info" | "warning" | "critical";
 const SEV_RANK: Record<MinSeverity, number> = { info: 0, warning: 1, critical: 2 };

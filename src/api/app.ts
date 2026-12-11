@@ -2,12 +2,12 @@
 // non-custodial wallet token-gating, verification, OpenAPI 3.1, llms.txt, and the Live Proof Explorer UI.
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { ROBINHOOD_CHAIN_ID } from "../adapters/chain-rpc.js";
-import type { AuthSessionPayload, TierId } from "../auth/tiers.js";
-import type { AlertKind } from "../core/alerts.js";
-import { ENGINE_VERSION, SCHEMA_ID, type AssetStateEvidence } from "../schema/types.js";
-import type { EvidenceService } from "../service.js";
-import { renderExplorerHtml } from "../ui/explorer.js";
+import { ROBINHOOD_CHAIN_ID } from "../adapters/chain-rpc";
+import type { AuthSessionPayload, TierId } from "../auth/tiers";
+import type { AlertKind } from "../core/alerts";
+import { ENGINE_VERSION, SCHEMA_ID, type AssetStateEvidence } from "../schema/types";
+import type { EvidenceService } from "../service";
+import { renderExplorerHtml } from "../ui/explorer";
 
 type AppEnv = {
   Variables: {

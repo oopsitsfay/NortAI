@@ -2,8 +2,8 @@
 // Pins a single block (number + hash + timestamp) and reads token state, all matched Chainlink feeds,
 // and an optional L2 Sequencer Uptime Feed via Multicall3 at that exact block.
 import { createPublicClient, defineChain, http, parseAbi, type Chain, type PublicClient } from "viem";
-import type { BlockRef } from "../schema/types.js";
-import type { MatchedStockFeed } from "./chainlink-rdd.js";
+import type { BlockRef } from "../schema/types";
+import type { MatchedStockFeed } from "./chainlink-rdd";
 
 export const ROBINHOOD_CHAIN_ID = 4663;
 export const DEFAULT_ROBINHOOD_RPC_URL = "https://rpc.mainnet.chain.robinhood.com";

@@ -1,8 +1,8 @@
 // Semantic HTML5 shell for the Live Stock Token Proof Explorer served at GET /.
-import type { EvidenceService } from "../service.js";
-import { EXPLORER_CLIENT_VERSION } from "./version.js";
-import { EXPLORER_JS } from "./client.js";
-import { EXPLORER_CSS } from "./styles.js";
+import type { EvidenceService } from "../service";
+import { EXPLORER_CLIENT_VERSION } from "./version";
+import { EXPLORER_JS } from "./client";
+import { EXPLORER_CSS } from "./styles";
 
 export function renderExplorerHtml(service: EvidenceService): string {
   const signer = service.signerAddress ?? "unsigned";

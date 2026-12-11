@@ -3,7 +3,7 @@
 // typed errors rather than crashing on 429s, timeouts, or malformed payloads.
 import { keccak256, stringToBytes } from "viem";
 import { z } from "zod";
-import { TtlCache } from "./cache.js";
+import { TtlCache } from "./cache";
 
 export const RHJ_BASE_URL = "https://api.robinhood.com/rhj";
 export const RHJ_PRICES_CACHE_SEC = 15;

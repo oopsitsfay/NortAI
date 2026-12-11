@@ -3,9 +3,9 @@
 import { Hono } from "hono";
 import type { Hex } from "viem";
 import { generatePrivateKey } from "viem/accounts";
-import { OffRouterInterpreter } from "./adapters/offrouter.js";
-import { createApp } from "./api/app.js";
-import { EvidenceService } from "./service.js";
+import { OffRouterInterpreter } from "./adapters/offrouter";
+import { createApp } from "./api/app";
+import { EvidenceService } from "./service";
 
 const envKey = process.env.EVIDENCE_SIGNER_KEY as Hex | undefined;
 const signerPrivateKey = envKey ?? generatePrivateKey();

@@ -6,8 +6,8 @@
 //   - Refuses to match crypto feeds (e.g. GLD / USD with assetClass "Crypto") to Stock Tokens.
 import { keccak256, stringToBytes } from "viem";
 import { z } from "zod";
-import { TtlCache } from "./cache.js";
-import type { FetchLike, FetchOutcome } from "./robinhood-rhj.js";
+import { TtlCache } from "./cache";
+import type { FetchLike, FetchOutcome } from "./robinhood-rhj";
 
 export const CHAINLINK_RDD_URL = "https://reference-data-directory.vercel.app/feeds-robinhood-mainnet.json";
 export const CHAINLINK_RDD_CACHE_SEC = 600;

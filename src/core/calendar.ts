@@ -1,6 +1,6 @@
 // US equity trading calendar, taken from documented sources only.
 // Dates outside the covered years resolve to "unknown" rather than being guessed.
-import { weekdayOf } from "./time.js";
+import { weekdayOf } from "./time";
 
 export const CALENDAR_VERSION = "nyse-2026-2027@1";
 

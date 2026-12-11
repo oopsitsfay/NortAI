@@ -1,17 +1,17 @@
 // Service orchestrator wiring live adapters, pure evidence engine, proof signer, and optional OffRouter interpreter.
 import type { Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { ROBINHOOD_CHAIN_ID, RobinhoodChainReader } from "./adapters/chain-rpc.js";
-import { ChainlinkRddClient, type MatchedStockFeed } from "./adapters/chainlink-rdd.js";
-import { RobinhoodRhjClient } from "./adapters/robinhood-rhj.js";
-import { TokenGateManager } from "./auth/tiers.js";
-import { AlertMonitor } from "./core/alerts.js";
-import { buildUnsignedEvidence, resolveAssetIdentity, type UnsignedAssetStateEvidence } from "./core/engine.js";
-import { runNormalisation } from "./core/normalize.js";
-import { sealEvidence, verifyEvidenceOffline, verifyOnchainAnchor, type VerificationReport } from "./core/proof.js";
-import { resolveMarketSession, resolveTokenizationWindow } from "./core/session.js";
-import { evaluateSignals, type SignalThresholds } from "./core/signals.js";
-import type { AssetStateEvidence, Interpretation } from "./schema/types.js";
+import { ROBINHOOD_CHAIN_ID, RobinhoodChainReader } from "./adapters/chain-rpc";
+import { ChainlinkRddClient, type MatchedStockFeed } from "./adapters/chainlink-rdd";
+import { RobinhoodRhjClient } from "./adapters/robinhood-rhj";
+import { TokenGateManager } from "./auth/tiers";
+import { AlertMonitor } from "./core/alerts";
+import { buildUnsignedEvidence, resolveAssetIdentity, type UnsignedAssetStateEvidence } from "./core/engine";
+import { runNormalisation } from "./core/normalize";
+import { sealEvidence, verifyEvidenceOffline, verifyOnchainAnchor, type VerificationReport } from "./core/proof";
+import { resolveMarketSession, resolveTokenizationWindow } from "./core/session";
+import { evaluateSignals, type SignalThresholds } from "./core/signals";
+import type { AssetStateEvidence, Interpretation } from "./schema/types";
 
 export interface InterpreterAdapter {
   readonly enabled: boolean;

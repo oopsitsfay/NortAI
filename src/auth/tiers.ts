@@ -7,7 +7,7 @@
 //      OffRouter explanation allowances without requiring staking, lockups, or custody.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { createPublicClient, http, parseAbi, verifyMessage, type PublicClient } from "viem";
-import { DEFAULT_ROBINHOOD_RPC_URL, ROBINHOOD_CHAIN_ID, robinhoodChain } from "../adapters/chain-rpc.js";
+import { DEFAULT_ROBINHOOD_RPC_URL, ROBINHOOD_CHAIN_ID, robinhoodChain } from "../adapters/chain-rpc";
 
 export type TierId = "free" | "holder" | "builder";
 

@@ -1,10 +1,10 @@
 // Pure Evidence Engine assembly: converts raw adapter outcomes into a complete, deterministic
 // (unsigned) AssetStateEvidence package. Performs zero network I/O so it is trivially testable
 // under arbitrary fixtures and fault injection.
-import type { OnchainReadOutcome } from "../adapters/chain-rpc.js";
-import { ROBINHOOD_CHAIN_ID } from "../adapters/chain-rpc.js";
-import type { MatchedStockFeed } from "../adapters/chainlink-rdd.js";
-import type { FetchOutcome, RhjAsset, RhjCorporateAction, RhjPriceQuote } from "../adapters/robinhood-rhj.js";
+import type { OnchainReadOutcome } from "../adapters/chain-rpc";
+import { ROBINHOOD_CHAIN_ID } from "../adapters/chain-rpc";
+import type { MatchedStockFeed } from "../adapters/chainlink-rdd";
+import type { FetchOutcome, RhjAsset, RhjCorporateAction, RhjPriceQuote } from "../adapters/robinhood-rhj";
 import {
   ENGINE_VERSION,
   SCHEMA_ID,
@@ -15,11 +15,11 @@ import {
   type Observation,
   type ProofBoundaries,
   type SourceRef,
-} from "../schema/types.js";
-import { parseTradingCapabilities } from "./capabilities.js";
-import { runNormalisation } from "./normalize.js";
-import { resolveMarketSession, resolveTokenizationWindow } from "./session.js";
-import { evaluateSignals, type SignalThresholds } from "./signals.js";
+} from "../schema/types";
+import { parseTradingCapabilities } from "./capabilities";
+import { runNormalisation } from "./normalize";
+import { resolveMarketSession, resolveTokenizationWindow } from "./session";
+import { evaluateSignals, type SignalThresholds } from "./signals";
 
 const LEGAL_NOTE =
   "Robinhood Stock Tokens are tokenised debt securities issued by Robinhood Assets (Jersey) Limited (RHJ) providing economic exposure to underlying equities/ETFs, not legal or beneficial ownership of the underlying shares. Not available in the US or other restricted jurisdictions.";

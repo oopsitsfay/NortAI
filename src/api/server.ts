@@ -2,9 +2,9 @@
 import { serve } from "@hono/node-server";
 import type { Hex } from "viem";
 import { generatePrivateKey } from "viem/accounts";
-import { createApp } from "./app.js";
-import { OffRouterInterpreter } from "../adapters/offrouter.js";
-import { EvidenceService } from "../service.js";
+import { createApp } from "./app";
+import { OffRouterInterpreter } from "../adapters/offrouter";
+import { EvidenceService } from "../service";
 
 const port = Number(process.env.PORT ?? 3000);
 const envKey = process.env.EVIDENCE_SIGNER_KEY as Hex | undefined;

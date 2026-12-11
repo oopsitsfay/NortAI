@@ -3,7 +3,7 @@
 // feed divergences, zero-price anomalies) and state transitions between scans, attaching the
 // exact content_hash + block reference and X/Telegram-ready bot copy.
 import { createHash } from "node:crypto";
-import type { AssetStateEvidence, Signal } from "../schema/types.js";
+import type { AssetStateEvidence, Signal } from "../schema/types";
 
 export type AlertKind =
   | "session_transition"
