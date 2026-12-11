@@ -1,0 +1,31 @@
+{
+  "name": "evidence-layer",
+  "version": "0.1.0",
+  "description": "Session-aware, agent-readable proof and signal layer for tokenized assets (starting with Robinhood Chain Stock Tokens).",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "dev": "tsx src/api/server.ts",
+    "mcp": "tsx src/mcp/server.ts",
+    "verify": "tsx scripts/verify.ts",
+    "smoke": "tsx scripts/smoke-live.ts",
+    "alert-bot": "tsx scripts/alert-bot.ts"
+  },
+  "keywords": ["robinhood-chain", "stock-tokens", "agents", "evidence", "mcp", "offrouter"],
+  "type": "module",
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "canonicalize": "^5.1.0",
+    "hono": "^5.0.1",
+    "viem": "^2.58.13",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

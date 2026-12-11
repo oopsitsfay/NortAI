@@ -1,0 +1,253 @@
+// Service orchestrator wiring live adapters, pure evidence engine, proof signer, and optional OffRouter interpreter.
+import type { Hex } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { ROBINHOOD_CHAIN_ID, RobinhoodChainReader } from "./adapters/chain-rpc.js";
+import { ChainlinkRddClient, type MatchedStockFeed } from "./adapters/chainlink-rdd.js";
+import { RobinhoodRhjClient } from "./adapters/robinhood-rhj.js";
+import { TokenGateManager } from "./auth/tiers.js";
+import { AlertMonitor } from "./core/alerts.js";
+import { buildUnsignedEvidence, resolveAssetIdentity, type UnsignedAssetStateEvidence } from "./core/engine.js";
+import { runNormalisation } from "./core/normalize.js";
+import { sealEvidence, verifyEvidenceOffline, verifyOnchainAnchor, type VerificationReport } from "./core/proof.js";
+import { resolveMarketSession, resolveTokenizationWindow } from "./core/session.js";
+import { evaluateSignals, type SignalThresholds } from "./core/signals.js";
+import type { AssetStateEvidence, Interpretation } from "./schema/types.js";
+
+export interface InterpreterAdapter {
+  readonly enabled: boolean;
+  readonly model: string;
+  explain(evidence: UnsignedAssetStateEvidence): Promise<Interpretation>;
+}
+
+export interface EvidenceServiceOptions {
+  rhj?: RobinhoodRhjClient;
+  rdd?: ChainlinkRddClient;
+  rpc?: RobinhoodChainReader;
+  signerPrivateKey?: Hex;
+  interpreter?: InterpreterAdapter;
+  thresholds?: Partial<SignalThresholds>;
+  tokenGate?: TokenGateManager;
+  alertMonitor?: AlertMonitor;
+}
+
+export interface AssetDirectoryEntry {
+  symbol: string;
+  name: string;
+  contract: string | null;
+  chain_id: number;
+  status: string;
+  current_multiplier: string;
+  pending_multiplier: string | null;
+  isin: string | null;
+  chainlink_feeds: {
+    name: string;
+    proxy_address: string;
+    schedule: MatchedStockFeed["schedule"];
+    multiplier_adjusted: true | "unverified";
+    heartbeat_sec: number | null;
+    deviation_threshold_pct: number | null;
+  }[];
+}
+
+export class EvidenceService {
+  readonly rhj: RobinhoodRhjClient;
+  readonly rdd: ChainlinkRddClient;
+  readonly rpc: RobinhoodChainReader;
+  readonly signerPrivateKey?: Hex;
+  readonly signerAddress: string | null;
+  readonly interpreter?: InterpreterAdapter;
+  readonly thresholds?: Partial<SignalThresholds>;
+  readonly tokenGate: TokenGateManager;
+  readonly alertMonitor: AlertMonitor;
+
+  constructor(opts: EvidenceServiceOptions = {}) {
+    this.rhj = opts.rhj ?? new RobinhoodRhjClient();
+    this.rdd = opts.rdd ?? new ChainlinkRddClient();
+    this.rpc = opts.rpc ?? new RobinhoodChainReader();
+    this.signerPrivateKey = opts.signerPrivateKey;
+    this.signerAddress = opts.signerPrivateKey ? privateKeyToAccount(opts.signerPrivateKey).address : null;
+    this.interpreter = opts.interpreter;
+    this.thresholds = opts.thresholds;
+    this.tokenGate = opts.tokenGate ?? new TokenGateManager();
+    this.alertMonitor = opts.alertMonitor ?? new AlertMonitor();
+  }
+
+  getMarketSession(nowMs = Date.now()) {
+    return {
+      checked_at: new Date(nowMs).toISOString(),
+      end_user_clock: resolveMarketSession(nowMs, "robinhood_end_user"),
+      oracle_24_5_clock: resolveMarketSession(nowMs, "chainlink_24_5_feed"),
+      tokenization_window: resolveTokenizationWindow(nowMs),
+    };
+  }
+
+  async listAssets(opts: { onlyWithFeeds?: boolean } = {}): Promise<{
+    ok: true;
+    total: number;
+    with_chainlink_feeds: number;
+    assets: AssetDirectoryEntry[];
+  } | { ok: false; error: string }> {
+    const assetsRes = await this.rhj.getAssets();
+    if (!assetsRes.ok) return { ok: false, error: assetsRes.error };
+
+    const symSet = new Set(assetsRes.data.map((a) => a.tokenSymbol.toUpperCase()));
+    const feedsRes = await this.rdd.getStockFeedsBySymbol(symSet);
+    const feedMap = feedsRes.ok ? feedsRes.data : new Map<string, MatchedStockFeed[]>();
+
+    const entries: AssetDirectoryEntry[] = assetsRes.data
+      .map((a) => {
+        const dep = a.deployments.find((d) => d.chainId === ROBINHOOD_CHAIN_ID);
+        const feeds = feedMap.get(a.tokenSymbol.toUpperCase()) ?? [];
+        return {
+          symbol: a.tokenSymbol,
+          name: a.tokenName,
+          contract: dep?.contractAddress ?? null,
+          chain_id: ROBINHOOD_CHAIN_ID,
+          status: a.status,
+          current_multiplier: a.currentMultiplier,
+          pending_multiplier: a.pendingMultiplier || null,
+          isin: a.isin ?? null,
+          chainlink_feeds: feeds.map((f) => ({
+            name: f.name,
+            proxy_address: f.proxyAddress,
+            schedule: f.schedule,
+            multiplier_adjusted: f.multiplierAdjusted,
+            heartbeat_sec: f.heartbeatSec,
+            deviation_threshold_pct: f.deviationThresholdPct,
+          })),
+        };
+      })
+      .sort((a, b) => a.symbol.localeCompare(b.symbol));
+
+    const withFeedsCount = entries.filter((e) => e.chainlink_feeds.length > 0).length;
+    const filtered = opts.onlyWithFeeds ? entries.filter((e) => e.chainlink_feeds.length > 0) : entries;
+
+    return {
+      ok: true,
+      total: entries.length,
+      with_chainlink_feeds: withFeedsCount,
+      assets: filtered,
+    };
+  }
+
+  async getAssetState(
+    symbolOrAddress: string,
+    opts: { includeInterpretation?: boolean; nowMs?: number } = {},
+  ): Promise<AssetStateEvidence> {
+    const nowMs = opts.nowMs ?? Date.now();
+    const assetsOutcome = await this.rhj.getAssets();
+    const knownSymbols = assetsOutcome.ok ? new Set(assetsOutcome.data.map((a) => a.tokenSymbol.toUpperCase())) : undefined;
+    const feedsOutcome = await this.rdd.getStockFeedsBySymbol(knownSymbols);
+
+    const { identity, contractAddress } = resolveAssetIdentity(symbolOrAddress, assetsOutcome);
+
+    const matchedSymbol = identity.symbol;
+    const matchedFeeds =
+      feedsOutcome.ok && matchedSymbol ? feedsOutcome.data.get(matchedSymbol.toUpperCase()) ?? [] : [];
+
+    // Fetch price, corporate actions, and single-block on-chain state concurrently when asset is resolved.
+    const [priceOutcome, corpActionsOutcome, onchainOutcome] = await Promise.all([
+      matchedSymbol && identity.status === "matched_to_official_asset_record" ? this.rhj.getPrice(matchedSymbol) : Promise.resolve(null),
+      identity.status === "matched_to_official_asset_record" ? this.rhj.getCorporateActions() : Promise.resolve(null),
+      contractAddress && identity.status === "matched_to_official_asset_record"
+        ? this.rpc.readAssetState(contractAddress, matchedFeeds)
+        : Promise.resolve(null),
+    ]);
+
+    const unsigned = buildUnsignedEvidence({
+      query: symbolOrAddress,
+      nowMs,
+      assetsOutcome,
+      priceOutcome,
+      corpActionsOutcome,
+      feedsOutcome,
+      onchainOutcome,
+      includeInterpretation: Boolean(opts.includeInterpretation),
+      thresholds: this.thresholds,
+    });
+
+    if (opts.includeInterpretation && this.interpreter?.enabled) {
+      try {
+        const interpretation = await this.interpreter.explain(unsigned);
+        unsigned.interpretation = interpretation;
+        unsigned.sources.push({
+          id: "src_offrouter_inference",
+          kind: "inference_gateway",
+          name: `OffRouter (${interpretation.model})`,
+          endpoint: "https://offrouter.org/v1/chat/completions",
+          observed_at: interpretation.generated_at,
+        });
+      } catch (err) {
+        const failedAt = new Date().toISOString();
+        unsigned.sources.push({
+          id: "src_offrouter_inference",
+          kind: "inference_gateway",
+          name: `OffRouter (${this.interpreter.model})`,
+          endpoint: "https://offrouter.org/v1/chat/completions",
+          observed_at: failedAt,
+        });
+        unsigned.observations.push({
+          id: "obs_offrouter_interpretation",
+          type: "model_interpretation_attempt",
+          status: "error",
+          source_id: "src_offrouter_inference",
+          value: null,
+          observed_at: failedAt,
+          error: err instanceof Error ? err.message : String(err),
+        });
+        const norm = runNormalisation(unsigned.observations);
+        unsigned.derivations = norm.derivations;
+        unsigned.signals = evaluateSignals({
+          nowMs,
+          identity: unsigned.asset_identity,
+          session: unsigned.session,
+          observations: unsigned.observations,
+          normalisation: norm,
+          thresholds: this.thresholds,
+        });
+      }
+    }
+
+    const sealed = await sealEvidence(unsigned, this.signerPrivateKey);
+    this.alertMonitor.ingest(sealed);
+    return sealed;
+  }
+
+  /** Batched bulk state fetch for multiple Stock Tokens, sharing registry/feed/corp-action lookups. */
+  async getAssetStates(
+    symbolsOrAddresses: string[],
+    opts: { nowMs?: number; concurrency?: number } = {},
+  ): Promise<{ checked_at: string; requested: number; returned: number; items: AssetStateEvidence[] }> {
+    const nowMs = opts.nowMs ?? Date.now();
+    const concurrency = Math.max(1, Math.min(8, opts.concurrency ?? 4));
+    // Pre-warm shared cached endpoints once before running per-asset calls.
+    await Promise.all([this.rhj.getAssets(), this.rhj.getCorporateActions(), this.rdd.getFeeds()]);
+
+    const items: AssetStateEvidence[] = [];
+    for (let i = 0; i < symbolsOrAddresses.length; i += concurrency) {
+      const batch = symbolsOrAddresses.slice(i, i + concurrency);
+      const batchRes = await Promise.all(batch.map((q) => this.getAssetState(q, { nowMs, includeInterpretation: false })));
+      items.push(...batchRes);
+    }
+
+    return {
+      checked_at: new Date(nowMs).toISOString(),
+      requested: symbolsOrAddresses.length,
+      returned: items.length,
+      items,
+    };
+  }
+
+  async verify(
+    pkg: AssetStateEvidence,
+    opts: { expectedSigner?: string; onchain?: boolean } = {},
+  ): Promise<VerificationReport> {
+    const report = await verifyEvidenceOffline(pkg, { expectedSigner: opts.expectedSigner });
+    if (opts.onchain) {
+      const chainChecks = await verifyOnchainAnchor(pkg, this.rpc);
+      report.checks.push(...chainChecks);
+      report.valid = report.checks.every((c) => c.passed);
+    }
+    return report;
+  }
+}
