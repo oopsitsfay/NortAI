@@ -23,6 +23,7 @@ import {
   type SessionResponse,
 } from "@/lib/nortai-client";
 import { cn } from "@/lib/utils";
+import { NortAIProofPipelineDiagram } from "./diagrams";
 import { SessionTimeline } from "./session-timeline";
 import { StatusBadge, signalToTone } from "./status-badge";
 
@@ -173,8 +174,11 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
           {/* Left Column */}
           <div className="lg:col-span-6 space-y-6">
-            <h1 className="text-[40px] leading-[1.06] font-semibold tracking-[-0.035em] text-foreground sm:text-[52px] lg:text-[56px]">
-              Verifiable market state for Stock Tokens.
+            <h1 className="text-[42px] leading-[1.06] font-semibold tracking-[-0.035em] text-foreground sm:text-[54px] lg:text-[58px] text-balance">
+              <span className="font-editorial font-normal tracking-[-0.015em] text-emerald-accent">
+                Verifiable
+              </span>{" "}
+              market state for Stock Tokens.
             </h1>
 
             <p className="max-w-[520px] text-[16.5px] leading-[1.65] text-muted-foreground sm:text-[17.5px]">
@@ -543,7 +547,11 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
             </p>
           </div>
 
-          <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-8">
+            <NortAIProofPipelineDiagram />
+          </div>
+
+          <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             {[
               {
                 step: "01",
@@ -572,7 +580,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
             ].map((item) => (
               <div
                 key={item.step}
-                className="card-elevated rounded-xl p-5 flex flex-col justify-between"
+                className="card-elevated rounded-xl p-5 flex flex-col justify-between hover:border-border-strong"
               >
                 <div>
                   <div className="flex items-center justify-between">
@@ -720,7 +728,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                   className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-foreground hover:text-emerald-accent transition-colors"
                 >
                   <Terminal className="size-4" />
-                  Connect Wallet &amp; API Docs
+                  Connect Wallet &amp; View Fee Flywheel
                   <ArrowRight className="size-3.5" />
                 </Link>
               </div>
@@ -735,8 +743,11 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
       <section className="border-t border-border bg-surface py-14 sm:py-16">
         <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-6 px-5 sm:px-8 md:flex-row md:items-center">
           <div>
-            <h2 className="text-[24px] font-semibold tracking-[-0.025em] text-foreground sm:text-[28px]">
-              Don’t trust a paragraph. Verify the proof.
+            <h2 className="text-[26px] font-semibold tracking-[-0.025em] text-foreground sm:text-[32px]">
+              Don’t trust a paragraph.{" "}
+              <span className="font-editorial font-normal text-emerald-accent">
+                Verify the proof.
+              </span>
             </h2>
             <p className="mt-1.5 text-[14.5px] text-muted-foreground">
               Inspect live Robinhood Chain Stock Tokens, trigger a tamper test,
@@ -760,6 +771,18 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
           </div>
         </div>
       </section>
+
+      {/* Screen-reader & subtle visual copy confirmation */}
+      <div
+        role="status"
+        aria-live="polite"
+        className={cn(
+          "fixed bottom-5 right-5 z-50 rounded-lg border border-border-strong bg-foreground px-3.5 py-2 font-mono text-[12px] text-background shadow-md transition-opacity duration-200",
+          copiedId ? "opacity-100" : "pointer-events-none opacity-0",
+        )}
+      >
+        Copied to clipboard
+      </div>
     </main>
   );
 }

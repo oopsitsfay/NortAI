@@ -31,12 +31,13 @@
   --color-crimson-accent: var(--crimson-accent);
   --color-crimson-soft: var(--crimson-soft);
   --color-crimson-border: var(--crimson-border);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-serif: var(--font-instrument-serif), Georgia, serif;
 }
 
 /* ==========================================================================
-   Clean Architectural Light (Default) — Vercel / Ramp / Swiss Fintech Grade
+   Clean Architectural Light (Default) — Swiss Fintech + WCAG AA (>7:1 body)
    ========================================================================== */
 :root {
   --background: #ffffff;
@@ -49,7 +50,7 @@
   --secondary: #f2f4f7;
   --secondary-foreground: #1d2433;
   --muted: #f2f4f7;
-  --muted-foreground: #525c6a;
+  --muted-foreground: #475467;
   --accent: #f2f4f7;
   --accent-foreground: #0b0f17;
   --destructive: #dc2626;
@@ -58,7 +59,7 @@
   --input: #d0d7e2;
   --ring: #059669;
 
-  --emerald-accent: #059669;
+  --emerald-accent: #047857;
   --emerald-soft: #ecfdf5;
   --emerald-border: #a7f3d0;
   --amber-accent: #b45309;
@@ -67,6 +68,14 @@
   --crimson-accent: #dc2626;
   --crimson-soft: #fef2f2;
   --crimson-border: #fecaca;
+
+  /* diagram-design semantic tokens (Light) */
+  --diag-zone-fill: rgba(11, 15, 23, 0.02);
+  --diag-node-fill: #ffffff;
+  --diag-rule: #d0d7e2;
+  --diag-muted: #667085;
+  --diag-soft: #475467;
+  --diag-link: #1d4ed8;
 }
 
 /* ==========================================================================
@@ -83,24 +92,32 @@
   --secondary: #171c26;
   --secondary-foreground: #e5eaf2;
   --muted: #161b24;
-  --muted-foreground: #8b95a5;
+  --muted-foreground: #98a2b3;
   --accent: #1a202c;
   --accent-foreground: #f4f6f9;
   --destructive: #f87171;
   --border: #1e242e;
-  --border-strong: #2d3646;
+  --border-strong: #2f394a;
   --input: #27303f;
   --ring: #10b981;
 
   --emerald-accent: #10b981;
   --emerald-soft: rgba(16, 185, 129, 0.12);
-  --emerald-border: rgba(16, 185, 129, 0.3);
+  --emerald-border: rgba(16, 185, 129, 0.32);
   --amber-accent: #f59e0b;
   --amber-soft: rgba(245, 158, 11, 0.12);
-  --amber-border: rgba(245, 158, 11, 0.32);
+  --amber-border: rgba(245, 158, 11, 0.34);
   --crimson-accent: #f87171;
   --crimson-soft: rgba(248, 113, 113, 0.12);
-  --crimson-border: rgba(248, 113, 113, 0.32);
+  --crimson-border: rgba(248, 113, 113, 0.34);
+
+  /* diagram-design semantic tokens (Obsidian Dark) */
+  --diag-zone-fill: rgba(244, 246, 249, 0.025);
+  --diag-node-fill: #141923;
+  --diag-rule: #263040;
+  --diag-muted: #7c8799;
+  --diag-soft: #98a2b3;
+  --diag-link: #60a5fa;
 }
 
 @layer base {
@@ -121,6 +138,14 @@
     @apply bg-background text-foreground selection:bg-emerald-accent/20 selection:text-foreground;
     overflow-x: clip;
   }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 }
 
 .tabular-nums {
@@ -131,8 +156,26 @@
   background: var(--card);
   border: 1px solid var(--border);
   box-shadow: 0 1px 2px rgba(11, 15, 23, 0.04);
+  transition: border-color 180ms ease, background-color 180ms ease;
 }
 
 .dark .card-elevated {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

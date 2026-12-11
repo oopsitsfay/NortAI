@@ -17,6 +17,7 @@ import {
   type TiersResponse,
 } from "@/lib/nortai-client";
 import { cn } from "@/lib/utils";
+import { NortAIFeeLoopDiagram } from "./diagrams";
 import { StatusBadge } from "./status-badge";
 
 declare global {
@@ -357,6 +358,19 @@ console.log(check.valid, pkg.signals);`,
             as yield or dividends.
           </div>
         </div>
+      </section>
+
+      {/* Non-Custodial Fee-to-Infrastructure Schematic */}
+      <section className="space-y-3">
+        <div>
+          <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            Economic &amp; Compute Flywheel
+          </div>
+          <h2 className="mt-1 text-[20px] font-semibold tracking-tight text-foreground">
+            How $NORT Utility Funds Verifiable Compute
+          </h2>
+        </div>
+        <NortAIFeeLoopDiagram />
       </section>
     </main>
   );

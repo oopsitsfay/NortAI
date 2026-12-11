@@ -13,6 +13,7 @@ import type { VerificationReport } from "@/core/proof";
 import type { AssetStateEvidence } from "@/schema/types";
 import { nortaiApi, shortHash } from "@/lib/nortai-client";
 import { cn } from "@/lib/utils";
+import { NortAIProofPipelineDiagram } from "./diagrams";
 
 export function VerifyClient({ defaultSigner }: { defaultSigner: string }) {
   const [jsonInput, setJsonInput] = useState("");
@@ -290,6 +291,18 @@ export function VerifyClient({ defaultSigner }: { defaultSigner: string }) {
           )}
         </div>
       </div>
+
+      <section className="pt-2 space-y-3">
+        <div>
+          <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            Verification Topology
+          </div>
+          <h2 className="mt-1 text-[18px] font-semibold tracking-tight text-foreground">
+            End-to-End Provenance &amp; Recomputation Flow
+          </h2>
+        </div>
+        <NortAIProofPipelineDiagram />
+      </section>
     </main>
   );
 }
