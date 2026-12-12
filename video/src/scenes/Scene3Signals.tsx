@@ -1,127 +1,246 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame } from "remotion";
-import snapshot from "../live-snapshot.json";
+import { useCurrentFrame } from "remotion";
+import { GlassStage, VideoMacWindow, VideoPillBar } from "../GlassStage";
 import { COLORS, fadeUp, FONTS } from "../theme";
-import { TopChrome } from "./Scene1Clocks";
 
 export const Scene3Signals: React.FC = () => {
   const frame = useCurrentFrame();
 
-  const rows = [
+  const models = [
     {
-      sym: "GOOGL",
-      tag: "OFFICIAL · DUAL 24/5 + 24/7",
-      status: "in_progress_corporate_action",
-      tone: "warn" as const,
-      detail: `Reconciles $${snapshot.googl.raw_mid} raw × ${Number(snapshot.googl.multiplier).toFixed(6)}× against 2 Chainlink feeds & surfaces $0.22 cash dividend.`,
-      delay: 18,
+      name: "Deterministic Proof Engine",
+      id: "nortai-engine@0.1 · BigInt + Rules",
+      status: "LIVE NOW",
+      bg: COLORS.emeraldSoft,
+      border: COLORS.emeraldBorder,
+      color: COLORS.emerald,
     },
     {
-      sym: "NVDA",
-      tag: "OFFICIAL · DUAL 24/5 + 24/7",
-      status: "in_progress_corporate_action",
-      tone: "warn" as const,
-      detail: `Normalised $${snapshot.nvda.normalised_mid} (multiplier ${Number(snapshot.nvda.multiplier).toFixed(6)}×) · $0.25 dividend tracked with ex-date & process date.`,
-      delay: 32,
+      name: "OffRouter Confidential Reasoning",
+      id: "locksley-27b · ?explain=true",
+      status: "READY",
+      bg: COLORS.amberSoft,
+      border: COLORS.amberBorder,
+      color: COLORS.amber,
     },
     {
-      sym: "ANT",
-      tag: "ANTHROPIC STOCK TOKEN",
-      status: "unverified_basis",
-      tone: "warn" as const,
-      detail: `Chainlink ANT / USD is not explicitly labelled multiplier-adjusted — cross-basis comparison refused instead of fabricating a discrepancy.`,
-      delay: 46,
-    },
-    {
-      sym: "GLD",
-      tag: "SPDR GOLD TRUST TOKEN",
-      status: "crypto_feed_excluded",
-      tone: "ok" as const,
-      detail: `Unrelated Crypto-class GLD / USD feed excluded from Stock Token GLD — zero silent symbol collisions.`,
-      delay: 60,
+      name: "Multi-Model & TEE Enclaves",
+      id: "anomaly & risk routers · $NORT funded",
+      status: "NEXT",
+      bg: "rgba(10,35,28,0.06)",
+      border: COLORS.glassBorder,
+      color: COLORS.inkSecondary,
     },
   ];
 
   return (
-    <AbsoluteFill style={{ backgroundColor: COLORS.bg, padding: "56px 88px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-      <TopChrome stepLabel="03 / DETERMINISTIC SIGNALS & HONEST UNCERTAINTY" />
-
-      <div style={{ display: "grid", gridTemplateColumns: "0.85fr 1.35fr", gap: 44, alignItems: "center", flex: 1, marginTop: 28 }}>
-        {/* Left: Coverage Headline & Tallies */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 26, ...fadeUp(frame, 4, 20, 24) }}>
-          <div style={{ fontFamily: FONTS.serif, fontSize: 64, fontWeight: 600, lineHeight: 1.08, letterSpacing: "-0.025em", color: COLORS.ink }}>
-            Deterministic signals.
-            <br />
-            <span style={{ color: COLORS.ok }}>Honest uncertainty.</span>
-          </div>
-          <div style={{ fontFamily: FONTS.sans, fontSize: 22, color: COLORS.inkSecondary, lineHeight: 1.48 }}>
-            Every missing field, schema drift, paused oracle, and unverified basis is preserved explicitly — never patched over with an LLM guess.
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginTop: 8 }}>
-            {[
-              { num: String(snapshot.total_official_tokens), label: "OFFICIAL STOCK TOKENS", sub: "Live /rhj/assets registry" },
-              { num: String(snapshot.chainlink_fed_tokens), label: "CHAINLINK-FED TOKENS", sub: "40 feeds (24/5 & 24/7)" },
-              { num: "38/38", label: "FAULT & UNIT TESTS", sub: "Stale, 429, zero-price, reorg" },
-              { num: "0", label: "GUESSED STATES", sub: "Null & unknown preserved" },
-            ].map((m, i) => (
-              <div
-                key={m.label}
-                style={{
-                  backgroundColor: COLORS.surface,
-                  border: `1.5px solid ${COLORS.line}`,
-                  borderRadius: 12,
-                  padding: "18px 20px",
-                  ...fadeUp(frame, 14 + i * 8, 16, 18),
-                }}
-              >
-                <div style={{ fontFamily: FONTS.mono, fontSize: 38, fontWeight: 600, color: COLORS.navy }}>{m.num}</div>
-                <div style={{ fontFamily: FONTS.mono, fontSize: 12, fontWeight: 600, color: COLORS.ok, letterSpacing: "0.06em", marginTop: 4 }}>{m.label}</div>
-                <div style={{ fontFamily: FONTS.sans, fontSize: 14, color: COLORS.inkMuted, marginTop: 2 }}>{m.sub}</div>
-              </div>
-            ))}
-          </div>
+    <GlassStage index="03 / 05" label="AI AGENTS & MODELS" phaseOffset={240}>
+      {/* Headline */}
+      <div style={{ ...fadeUp(frame, 2, 18, 20) }}>
+        <div
+          style={{
+            fontFamily: FONTS.sans,
+            fontSize: 58,
+            fontWeight: 600,
+            lineHeight: 1.05,
+            letterSpacing: "-0.035em",
+            color: COLORS.ink,
+          }}
+        >
+          Built for{" "}
+          <span
+            style={{
+              fontFamily: FONTS.serif,
+              fontStyle: "italic",
+              fontWeight: 400,
+              color: COLORS.emerald,
+            }}
+          >
+            AI agents
+          </span>
+          . Deterministic math before models
+          <span style={{ color: COLORS.emerald }}>.</span>
         </div>
-
-        {/* Right: Staggered Signal Ledger */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          {rows.map((r) => (
-            <div
-              key={r.sym}
-              style={{
-                backgroundColor: COLORS.surface,
-                border: `1.5px solid ${r.sym === "ANT" ? COLORS.warnLine : COLORS.lineStrong}`,
-                borderRadius: 14,
-                padding: "22px 26px",
-                boxShadow: "0 8px 22px rgba(17,19,22,0.045)",
-                ...fadeUp(frame, r.delay, 18, 22),
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
-                  <span style={{ fontFamily: FONTS.mono, fontSize: 26, fontWeight: 700, color: COLORS.ink }}>{r.sym}</span>
-                  <span style={{ fontFamily: FONTS.mono, fontSize: 13, color: COLORS.inkMuted }}>{r.tag}</span>
-                </div>
-                <span
-                  style={{
-                    fontFamily: FONTS.mono,
-                    fontSize: 14,
-                    fontWeight: 600,
-                    padding: "5px 12px",
-                    borderRadius: 6,
-                    backgroundColor: r.tone === "warn" ? COLORS.warnBg : COLORS.okBg,
-                    color: r.tone === "warn" ? COLORS.warn : COLORS.ok,
-                    border: `1px solid ${r.tone === "warn" ? COLORS.warnLine : COLORS.okLine}`,
-                  }}
-                >
-                  {r.status}
-                </span>
-              </div>
-              <div style={{ fontFamily: FONTS.sans, fontSize: 18, color: COLORS.inkSecondary, lineHeight: 1.42 }}>{r.detail}</div>
-            </div>
-          ))}
+        <div
+          style={{
+            fontFamily: FONTS.sans,
+            fontSize: 21,
+            color: COLORS.inkSecondary,
+            marginTop: 12,
+          }}
+        >
+          Native MCP tools, /llms.txt auto-discovery, and strict isolation between verifiable market math and AI model commentary.
         </div>
       </div>
-    </AbsoluteFill>
+
+      {/* Side-by-Side Mac Windows: Dark MCP Terminal + Light Model Stack */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1fr 1.1fr",
+          gap: 28,
+          alignItems: "stretch",
+        }}
+      >
+        {/* Left: Dark macOS Terminal showing MCP & Agent Tools */}
+        <VideoMacWindow
+          url="claude_desktop_config.json — nortai mcp"
+          dark
+          style={{ ...fadeUp(frame, 12, 20, 22) }}
+        >
+          <div style={{ padding: "24px 28px", fontFamily: FONTS.mono, fontSize: 16.5, lineHeight: 1.65, color: "#e6f0ee" }}>
+            <div style={{ color: "#72e7be", marginBottom: 10 }}>
+              {"// Auto-discovered via /llms.txt & /openapi.json"}
+            </div>
+            <div>{"{"}</div>
+            <div style={{ paddingLeft: 20 }}>
+              <span style={{ color: "#8bc6ff" }}>&quot;mcpServers&quot;</span>: {"{"}
+            </div>
+            <div style={{ paddingLeft: 40 }}>
+              <span style={{ color: "#8bc6ff" }}>&quot;nortai&quot;</span>: {"{"}
+            </div>
+            <div style={{ paddingLeft: 60 }}>
+              <span style={{ color: "#ffcaa8" }}>&quot;command&quot;</span>: &quot;npx&quot;,
+            </div>
+            <div style={{ paddingLeft: 60 }}>
+              <span style={{ color: "#ffcaa8" }}>&quot;args&quot;</span>: [&quot;tsx&quot;, &quot;src/mcp/server.ts&quot;]
+            </div>
+            <div style={{ paddingLeft: 40 }}>{"}"}</div>
+            <div style={{ paddingLeft: 20 }}>{"}"}</div>
+            <div>{"}"}</div>
+
+            <div
+              style={{
+                marginTop: 22,
+                paddingTop: 16,
+                borderTop: "1px solid rgba(255,255,255,0.12)",
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 8,
+              }}
+            >
+              {[
+                "get_market_session",
+                "get_asset_state",
+                "verify_evidence",
+                "get_alerts",
+              ].map((tool) => (
+                <span
+                  key={tool}
+                  style={{
+                    fontSize: 12.5,
+                    padding: "4px 10px",
+                    borderRadius: 9999,
+                    backgroundColor: "rgba(114,231,190,0.14)",
+                    border: "1px solid rgba(114,231,190,0.34)",
+                    color: "#72e7be",
+                  }}
+                >
+                  {tool}()
+                </span>
+              ))}
+            </div>
+          </div>
+        </VideoMacWindow>
+
+        {/* Right: Light macOS Model Stack & Guardrail Window */}
+        <VideoMacWindow
+          url="nortai.vercel.app/architecture/models"
+          accentColor={COLORS.emeraldBright}
+          style={{ ...fadeUp(frame, 20, 20, 22) }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-between" }}>
+            <div>
+              {models.map((m, idx) => (
+                <div
+                  key={m.name}
+                  style={{
+                    padding: "20px 26px",
+                    borderTop: idx > 0 ? `1px solid ${COLORS.glassBorder}` : "none",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 16,
+                    ...fadeUp(frame, 28 + idx * 10, 16, 14),
+                  }}
+                >
+                  <div>
+                    <div style={{ fontFamily: FONTS.sans, fontSize: 19, fontWeight: 600, color: COLORS.ink }}>
+                      {m.name}
+                    </div>
+                    <div style={{ fontFamily: FONTS.mono, fontSize: 13.5, color: COLORS.inkMuted, marginTop: 4 }}>
+                      {m.id}
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      fontFamily: FONTS.mono,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      padding: "5px 12px",
+                      borderRadius: 9999,
+                      backgroundColor: m.bg,
+                      border: `1px solid ${m.border}`,
+                      color: m.color,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {m.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Live Unverified Feed Guardrail Callout */}
+            <div
+              style={{
+                margin: "0 22px 22px",
+                padding: "16px 20px",
+                borderRadius: 14,
+                backgroundColor: COLORS.amberSoft,
+                border: `1px solid ${COLORS.amberBorder}`,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+                ...fadeUp(frame, 62, 16, 12),
+              }}
+            >
+              <div>
+                <div style={{ fontFamily: FONTS.mono, fontSize: 12.5, fontWeight: 700, color: COLORS.amber }}>
+                  AGENT GUARDRAIL · ANT / USD
+                </div>
+                <div style={{ fontFamily: FONTS.sans, fontSize: 14.5, color: COLORS.ink, marginTop: 3 }}>
+                  Unverified oracle basis flagged before execution — zero silent assumptions.
+                </div>
+              </div>
+              <span
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 9,
+                  backgroundColor: COLORS.anthropicCoral,
+                  color: "#fff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontFamily: FONTS.mono,
+                  fontWeight: 700,
+                  fontSize: 15,
+                  flexShrink: 0,
+                }}
+              >
+                A
+              </span>
+            </div>
+          </div>
+        </VideoMacWindow>
+      </div>
+
+      <VideoPillBar
+        left="the core rule · never let an llm invent a price — models read signed proofs only"
+        right="MCP + /llms.txt + OffRouter"
+      />
+    </GlassStage>
   );
 };

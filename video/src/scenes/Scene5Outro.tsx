@@ -1,94 +1,136 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame } from "remotion";
+import { useCurrentFrame } from "remotion";
 import snapshot from "../live-snapshot.json";
+import { GlassStage, NortAIMarkSvg, VideoPillBar } from "../GlassStage";
 import { COLORS, fadeUp, FONTS } from "../theme";
-import { TopChrome } from "./Scene1Clocks";
 
 export const Scene5Outro: React.FC = () => {
   const frame = useCurrentFrame();
 
-  const pillars = [
-    { title: "Live Proof Explorer", sub: "36 Chainlink-fed + 212 official tokens" },
-    { title: "REST API & MCP Server", sub: "OpenAPI 3.1, /llms.txt & agent tools" },
-    { title: "Proof-Linked Alerts", sub: "X & Telegram ready with block anchors" },
-    { title: "OffRouter-Ready", sub: "Confidential Locksley enclave receipts" },
-  ];
-
   return (
-    <AbsoluteFill style={{ backgroundColor: COLORS.navy, padding: "56px 88px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-      <TopChrome stepLabel="LIVE ON ROBINHOOD CHAIN MAINNET" dark />
-
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 22, ...fadeUp(frame, 6, 22, 26) }}>
+    <GlassStage index="05 / 05" label="LIVE ON MAINNET" phaseOffset={480}>
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          textAlign: "center",
+          gap: 28,
+        }}
+      >
+        {/* Centered Brand Emblem */}
         <div
           style={{
-            fontFamily: FONTS.mono,
-            fontSize: 16,
-            fontWeight: 600,
-            letterSpacing: "0.18em",
-            color: COLORS.okBright,
-            textTransform: "uppercase",
+            display: "flex",
+            alignItems: "center",
+            gap: 20,
+            ...fadeUp(frame, 4, 18, 18),
           }}
         >
-          NORTAI · ROBINHOOD CHAIN STOCK TOKENS
-        </div>
-        <div
-          style={{
-            fontFamily: FONTS.serif,
-            fontSize: 80,
-            fontWeight: 600,
-            lineHeight: 1.08,
-            letterSpacing: "-0.025em",
-            color: "#ffffff",
-            maxWidth: 1400,
-          }}
-        >
-          Verify every signal first.
-          <br />
-          <span style={{ color: COLORS.okBright }}>Let agents build on top.</span>
-        </div>
-
-        <div
-          style={{
-            marginTop: 10,
-            padding: "16px 38px",
-            borderRadius: 12,
-            backgroundColor: COLORS.ok,
-            color: "#ffffff",
-            fontFamily: FONTS.mono,
-            fontSize: 32,
-            fontWeight: 600,
-            letterSpacing: "-0.01em",
-            boxShadow: "0 14px 36px rgba(13, 122, 89, 0.35)",
-            ...fadeUp(frame, 20, 18, 18),
-          }}
-        >
-          {snapshot.api_url.replace(/^https?:\/\//, "")}
-        </div>
-      </div>
-
-      {/* Four Architecture Pillars */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 18 }}>
-        {pillars.map((p, i) => (
+          <NortAIMarkSvg size={76} />
           <div
-            key={p.title}
             style={{
-              backgroundColor: COLORS.navySoft,
-              border: "1px solid rgba(255,255,255,0.14)",
-              borderRadius: 12,
-              padding: "22px 24px",
-              ...fadeUp(frame, 28 + i * 7, 16, 18),
+              fontFamily: FONTS.sans,
+              fontSize: 62,
+              fontWeight: 700,
+              letterSpacing: "-0.04em",
+              color: COLORS.ink,
             }}
           >
-            <div style={{ fontFamily: FONTS.sans, fontSize: 20, fontWeight: 700, color: "#ffffff" }}>{p.title}</div>
-            <div style={{ fontFamily: FONTS.mono, fontSize: 14, color: "#a7b8ce", marginTop: 6, lineHeight: 1.4 }}>{p.sub}</div>
+            NortAI<span style={{ color: COLORS.emerald }}>.</span>
           </div>
-        ))}
+        </div>
+
+        {/* Tagline */}
+        <div
+          style={{
+            fontFamily: FONTS.sans,
+            fontSize: 54,
+            fontWeight: 600,
+            letterSpacing: "-0.035em",
+            lineHeight: 1.08,
+            color: COLORS.ink,
+            maxWidth: 1180,
+            ...fadeUp(frame, 14, 18, 18),
+          }}
+        >
+          <span
+            style={{
+              fontFamily: FONTS.serif,
+              fontStyle: "italic",
+              fontWeight: 400,
+              color: COLORS.emerald,
+            }}
+          >
+            Verifiable
+          </span>{" "}
+          financial truth for AI agents — live on Robinhood Chain
+          <span style={{ color: COLORS.emerald }}>.</span>
+        </div>
+
+        {/* 4 Compact Frosted Spec Pills */}
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "center",
+            gap: 14,
+            ...fadeUp(frame, 26, 18, 14),
+          }}
+        >
+          {[
+            `${snapshot.chainlink_fed_tokens} Chainlink Feeds`,
+            `${snapshot.total_official_tokens} Official Stock Tokens`,
+            "MCP · /llms.txt · EIP-712",
+            "Open Access · $NORT Ready",
+          ].map((item) => (
+            <div
+              key={item}
+              style={{
+                fontFamily: FONTS.mono,
+                fontSize: 16,
+                fontWeight: 500,
+                color: COLORS.ink,
+                padding: "11px 22px",
+                borderRadius: 9999,
+                backgroundColor: COLORS.glassStrong,
+                border: `1px solid ${COLORS.glassBorderStrong}`,
+              }}
+            >
+              {item}
+            </div>
+          ))}
+        </div>
+
+        {/* Primary CTA Pill */}
+        <div
+          style={{
+            marginTop: 8,
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 12,
+            padding: "16px 36px",
+            borderRadius: 9999,
+            backgroundColor: COLORS.primary,
+            color: "#ffffff",
+            fontFamily: FONTS.mono,
+            fontSize: 22,
+            fontWeight: 600,
+            boxShadow: "0 20px 44px -18px rgba(10,25,21,0.5)",
+            ...fadeUp(frame, 36, 18, 14),
+          }}
+        >
+          <span>nortai.vercel.app</span>
+          <span style={{ color: COLORS.emeraldBright }}>↗</span>
+        </div>
       </div>
 
-      <div style={{ display: "flex", justifyContent: "space-between", fontFamily: FONTS.mono, fontSize: 14, color: "#8fa2bc" }}>
-        <span>NORTAI · READ-ONLY PROOF &amp; SIGNAL INFRASTRUCTURE · NOT FINANCIAL ADVICE</span>
-        <span>EIP-712 SIGNER: {snapshot.signer}</span>
-      </div>
-    </AbsoluteFill>
+      <VideoPillBar
+        left="non-custodial · read-only · robinhood chain (4663) · rfc 8785 + eip-712"
+        right="Explore · Verify · Connect Agent"
+      />
+    </GlassStage>
   );
 };

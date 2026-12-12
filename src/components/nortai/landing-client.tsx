@@ -1127,46 +1127,55 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
       </GlassPanel>
 
       {/* ================================================================
-          PANEL 06 · PRODUCT FILM IN DARK SMOKED GLASS MAC WINDOW
+          PANEL 06 · PRODUCT FILM IN MINT & PRISM LIGHT MAC WINDOW
          ================================================================ */}
-      <GlassPanel index="06 / 07" label="PRODUCT FILM · 1080P" dark>
+      <GlassPanel index="06 / 07" label="PRODUCT FILM · 1080P">
         <div className="grid gap-8 lg:grid-cols-12 items-center">
           <div className="lg:col-span-5 min-w-0 space-y-3.5">
-            <h2 className="text-[28px] font-semibold tracking-[-0.03em] text-white sm:text-[34px] leading-[1.12]">
+            <MicroLabel>20-Second Walkthrough</MicroLabel>
+            <h2 className="text-[28px] font-semibold tracking-[-0.03em] text-foreground sm:text-[34px] leading-[1.12]">
               See NortAI running live in 20 seconds
-              <span className="text-[#34d399]">.</span>
+              <AccentDot />
             </h2>
-            <p className="text-[14.5px] leading-relaxed text-[#a6bfba]">
-              Captured directly from Robinhood Chain mainnet data — watch NortAI
+            <p className="text-[14.5px] leading-relaxed text-muted-foreground">
+              Rendered from live Robinhood Chain mainnet data — watch NortAI
               catch the{" "}
-              <span className="font-mono text-white">04:00–07:00 ET</span> clock
-              divergence, normalise{" "}
-              <span className="font-mono text-white">uiMultiplier()</span>, and
-              reject a tampered quote in real time.
+              <span className="font-mono text-foreground">04:00–07:00 ET</span>{" "}
+              clock divergence, normalise{" "}
+              <span className="font-mono text-foreground">uiMultiplier()</span>,
+              connect AI agents via MCP, and reject a mutated quote in real
+              time.
             </p>
           </div>
 
           <div className="lg:col-span-7 min-w-0">
             <MacWindow
               url="nortai.vercel.app/media/nortai-launch-promo.mp4"
-              caption="1080p walkthrough · rendered from live chain 4663 evidence"
-              dark
+              caption="1080p walkthrough · live chain 4663 evidence · click play to watch"
+              rightSlot={
+                <span className="size-2 rounded-full bg-emerald-accent" />
+              }
             >
               <video
                 controls
                 playsInline
                 preload="metadata"
                 poster="/opengraph-image"
-                className="w-full aspect-video block bg-[#050a09]"
+                className="w-full aspect-video block bg-[#eef4f3]"
               >
                 <source
-                  src="/media/nortai-launch-promo.mp4"
+                  src="/media/nortai-launch-promo.mp4?v=2"
                   type="video/mp4"
                 />
               </video>
             </MacWindow>
           </div>
         </div>
+
+        <PillBar
+          left="1920×1080 · 30fps · rendered from live robinhood chain mainnet snapshots"
+          right="00:20 walkthrough"
+        />
       </GlassPanel>
 
       {/* ================================================================
