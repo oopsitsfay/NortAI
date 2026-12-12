@@ -53,6 +53,8 @@ const THEME_INIT_SCRIPT = `
   try {
     var t = localStorage.getItem('nortai-theme');
     if (t === 'dark') document.documentElement.classList.add('dark');
+    var p = localStorage.getItem('nortai-palette');
+    document.documentElement.setAttribute('data-palette', p || 'prism');
   } catch (e) {}
 })();
 `;
@@ -84,7 +86,7 @@ export default function RootLayout({
         </a>
         <ThemeProvider>
           <Navbar />
-          <div id="main-content" className="flex-1 w-full max-w-full overflow-x-clip">
+          <div id="main-content" className="band-hero flex-1 w-full max-w-full overflow-x-clip">
             {children}
           </div>
           <Footer />

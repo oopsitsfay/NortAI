@@ -193,14 +193,14 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href="/explorer"
-                  className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-[14.5px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-[14.5px] font-medium text-primary-foreground shadow-sm hover:bg-primary/90 transition-all"
                 >
                   Open Live Explorer
                   <ArrowRight className="size-4" />
                 </Link>
                 <Link
                   href="/verify"
-                  className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-card px-5 text-[14.5px] font-medium text-foreground hover:bg-muted/70 hover:border-border-strong transition-colors"
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card/85 backdrop-blur-md px-6 text-[14.5px] font-medium text-foreground hover:bg-muted/70 hover:border-border-strong transition-all"
                 >
                   Verify a Proof
                 </Link>
@@ -231,17 +231,24 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
               </div>
             </div>
 
-            {/* Right Column: Live Mainnet Proof Card */}
-            <div className="lg:col-span-6 min-w-0">
-              <div className="card-elevated rounded-xl overflow-hidden">
-                {/* Brand Color Hairline Top Strip */}
+            {/* Right Column: Live Mainnet Proof Card with Dynamic Token Brand Aura */}
+            <div className="lg:col-span-6 min-w-0 relative">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-4 rounded-3xl blur-2xl opacity-75 transition-all duration-500"
+                style={{
+                  background: `radial-gradient(ellipse 72% 72% at 50% 45%, ${activeBrand.color}36, transparent 74%)`,
+                }}
+              />
+              <div className="relative card-elevated rounded-2xl overflow-hidden">
+                {/* Brand Color Top Accent Strip */}
                 <div
-                  className="h-[3px] w-full transition-colors duration-200"
+                  className="h-[4px] w-full transition-colors duration-300"
                   style={{ backgroundColor: activeBrand.color }}
                 />
 
                 {/* Token Selector Header */}
-                <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border bg-surface px-4 py-3 sm:px-5">
+                <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border bg-surface/80 px-4 py-3 sm:px-5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {HERO_SYMBOLS.map((sym) => {
                       const b = getTokenBrand(sym);
@@ -801,36 +808,36 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
       </section>
 
       {/* ================================================================
-          BAND 5B: CLICK-TO-PLAY 1080P PRODUCT FILM SHOWCASE
+          BAND 5B: CINEMATIC DARK STUDIO — 1080P PRODUCT FILM SHOWCASE
          ================================================================ */}
-      <section className="band-pure border-t border-border py-14 sm:py-16">
+      <section className="band-showcase border-t border-white/10 py-16 sm:py-20">
         <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
           <div className="grid gap-8 lg:grid-cols-12 items-center">
-            <div className="lg:col-span-5 min-w-0 space-y-3">
-              <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-emerald-accent">
+            <div className="lg:col-span-5 min-w-0 space-y-3.5">
+              <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#34D399]">
                 06 · Product Walkthrough (20s)
               </div>
-              <h2 className="text-[24px] font-semibold tracking-[-0.025em] text-foreground sm:text-[28px]">
+              <h2 className="text-[24px] font-semibold tracking-[-0.025em] text-[#F8FAFC] sm:text-[30px]">
                 See live clocks, basis math, and tamper rejection in motion.
               </h2>
-              <p className="text-[14px] leading-relaxed text-muted-foreground">
+              <p className="text-[14.5px] leading-relaxed text-[#A6B4CC]">
                 Rendered directly from live Robinhood Chain mainnet data — watch
                 how NortAI detects the{" "}
-                <span className="font-mono text-foreground">04:00–07:00 ET</span>{" "}
+                <span className="font-mono text-[#F8FAFC]">04:00–07:00 ET</span>{" "}
                 clock divergence, normalises{" "}
-                <span className="font-mono text-foreground">uiMultiplier()</span>,
+                <span className="font-mono text-[#F8FAFC]">uiMultiplier()</span>,
                 and rejects a mutated quote in real time.
               </p>
             </div>
 
             <div className="lg:col-span-7 min-w-0">
-              <div className="card-elevated rounded-xl overflow-hidden bg-[#090B0E]">
+              <div className="rounded-2xl overflow-hidden border border-white/15 bg-[#05070D] shadow-[0_24px_64px_-20px_rgba(0,0,0,0.75)]">
                 <video
                   controls
                   playsInline
                   preload="metadata"
                   poster="/opengraph-image"
-                  className="w-full aspect-video block bg-[#090B0E]"
+                  className="w-full aspect-video block bg-[#05070D]"
                 >
                   <source
                     src="/media/nortai-launch-promo.mp4"
@@ -844,9 +851,9 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
       </section>
 
       {/* ================================================================
-          BAND 6: EXECUTIVE MIDNIGHT SLATE — CLOSING CTA FINALE
+          BAND 6: LUMINOUS EMERALD-TO-SAPPHIRE OBSIDIAN — CLOSING CTA FINALE
          ================================================================ */}
-      <section className="band-cta border-t border-border py-14 sm:py-16">
+      <section className="band-cta border-t border-white/10 py-14 sm:py-16">
         <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-6 px-5 sm:px-8 md:flex-row md:items-center">
           <div>
             <h2 className="text-[26px] font-semibold tracking-[-0.025em] text-[#F8FAFC] sm:text-[34px]">
@@ -855,7 +862,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                 Verify the proof.
               </span>
             </h2>
-            <p className="mt-2 text-[14.5px] text-[#94A3B8]">
+            <p className="mt-2 text-[14.5px] text-[#A6B4CC]">
               Inspect live Robinhood Chain Stock Tokens, trigger a tamper test,
               or query <span className="font-mono text-[#E2E8F0]">/llms.txt</span>{" "}
               directly.
@@ -864,14 +871,14 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/explorer"
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-white px-4 text-[13.5px] font-semibold text-[#0B121E] hover:bg-[#E2E8F0] transition-colors"
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[13.5px] font-semibold text-[#0B121E] hover:bg-[#E2E8F0] transition-colors"
             >
               Launch Proof Explorer
               <ArrowRight className="size-4" />
             </Link>
             <Link
               href="/alerts"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-4 text-[13.5px] font-medium text-white hover:bg-white/10 transition-colors"
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-white/10 backdrop-blur-md px-5 text-[13.5px] font-medium text-white hover:bg-white/15 transition-colors"
             >
               View Live Alerts
             </Link>

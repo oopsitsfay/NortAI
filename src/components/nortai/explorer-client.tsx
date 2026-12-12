@@ -346,14 +346,19 @@ export function ExplorerClient() {
             summary && (
               <>
                 {/* Dossier Masthead Card */}
-                <div className="card-elevated rounded-xl overflow-hidden">
+                <div className="card-elevated rounded-2xl overflow-hidden">
                   <div
-                    className="h-[3px] w-full"
+                    className="h-[4px] w-full transition-colors duration-300"
                     style={{
                       backgroundColor: getTokenBrand(summary.symbol).color,
                     }}
                   />
-                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border bg-surface p-5 sm:p-6">
+                  <div
+                    className="flex flex-wrap items-start justify-between gap-4 border-b border-border bg-surface/80 p-5 sm:p-6"
+                    style={{
+                      backgroundImage: `linear-gradient(125deg, ${getTokenBrand(summary.symbol).softBg} 0%, transparent 58%)`,
+                    }}
+                  >
                     <div className="flex items-start gap-3.5 min-w-0">
                       <StockTokenAvatar
                         symbol={summary.symbol}

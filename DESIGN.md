@@ -49,18 +49,23 @@ NortAI uses **Swiss Institutional Fintech** visual precision paired with **crypt
 | **Critical / Rejected** (`crimson`) | `#DC2626` | `#FEF2F2` | `#FECACA` | `#F87171` | `rgba(248, 113, 113, 0.12)` | `rgba(248, 113, 113, 0.34)` | `TAMPER REJECTED`, `HALT`, `PAUSED`, `MISMATCH`, `CRITICAL`, `ERROR` |
 | **Neutral** (`neutral`) | `#475467` | `#F2F4F7` | `#E4E7EC` | `#98A2B3` | `#161B24` | `#1E242E` | Metadata tags, inactive states, unranked labels |
 
-### Alternating Scroll-Section Surface Layers
+### Alternating Scroll-Section Surface Layers & Curated Color Moods
 
-Landing pages alternate deliberately across six subtle background bands so each chapter has clear visual pacing without harsh divider bars:
+NortAI ships with **4 curated, color-matched palettes** switchable live from the Navbar (`data-palette` persisted in `localStorage`, zero-flash `<head>` init) across both Light and Obsidian Dark modes:
+- **`Prism` (Default):** Multi-hue studio flow — Sky-Emerald-Ivory Hero → Glacier Cobalt Clocks → Warm Pearl/Apricot Ledger → Lush Mint-Teal Architecture → Sunset Peach/Terracotta Dev & Utility → Deep Midnight Cobalt Video Showcase → Emerald-Sapphire Obsidian CTA.
+- **`Coral` (`terracotta`):** Warm cream (`#FAF8F4`), burnt coral/terracotta (`#C2593F`), golden amber, espresso dark studio bands.
+- **`Cobalt` (`cobalt`):** Electric sky-blue & Linear indigo (`#1D4ED8` / `#5E6AD2`), glacier surfaces, deep midnight indigo dark bands.
+- **`Mint` (`emerald`):** Fresh botanical mint-white canvas with vibrant signal green (`#047857` / `#1ED760`) and deep forest-black studio bands.
 
-| Band Class | Light Surface | Obsidian Dark Surface | Section Usage |
-|---|---|---|---|
-| `.band-hero` | `radial-gradient(ellipse 85% 55% at 50% -18%, rgba(4,120,87,0.065), transparent 72%), #FFFFFF` | `radial-gradient(ellipse 85% 55% at 50% -18%, rgba(16,185,129,0.09), transparent 72%), #090B0E` | Hero Masthead + Live Proof Card |
-| `.band-cool` | `#F3F6FA` | `#0C1017` | Section 01: Three Independent Market Clocks & Timeline |
-| `.band-pure` | `#FFFFFF` | `#090B0E` | Section 02: Live Stock Token Proof Ledger & Section 05: SDK / Agent Quickstart |
-| `.band-emerald` | `#F1F7F4` | `#0A1210` | Section 03: Architecture Proof Pipeline Schematic (`diagram-design`) |
-| `.band-warm` | `#F8F6F1` | `#0E1014` | Section 04: Corporate Action & Session Guardrails / Section 06: Product Walkthrough Film |
-| `.band-cta` | `#0B121E` (fg `#F8FAFC`, muted `#94A3B8`) | `#111824` (fg `#F8FAFC`, muted `#98A2B3`) | High-contrast dark closing CTA band |
+| Band Class | Visual Atmosphere (Prism Default) | Section Usage |
+|---|---|---|
+| `.band-hero` | Sky-blue + Emerald + Soft Apricot radial studio mesh | Hero Masthead + Live Proof Card (with dynamic active-token ambient aura) |
+| `.band-cool` | Glacier Cobalt & Soft Indigo atmospheric wash | Section 01: Three Independent Market Clocks & Timeline |
+| `.band-pure` | Warm Pearl & Soft Peach-Rose studio glow | Section 02: Live Stock Token Proof Ledger |
+| `.band-emerald` | Lush Mint-Teal & Seafoam gradient wash | Section 03: Architecture Proof Pipeline Schematic (`diagram-design`) |
+| `.band-warm` | Sunset Peach, Warm Terracotta & Golden Sand wash | Section 04 & 05: Agent SDK Quickstart & `$NORT` Utility Loop |
+| `.band-showcase` | Deep Midnight Cobalt + Emerald cinematic dark studio (`#070A14`) | Section 06: 1080p Product Walkthrough Film (20s) |
+| `.band-cta` | Emerald-to-Sapphire Obsidian radial finale | High-contrast dark closing CTA band |
 
 ### Diagram & Stock Token Brand Accents
 

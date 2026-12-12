@@ -37,107 +37,402 @@
 }
 
 /* ==========================================================================
-   Clean Architectural Light (Default) — Swiss Fintech + Layered Scroll Bands
+   DEFAULT PALETTE: PRISM (Luminous Multi-Band Studio Light)
+   Harmonious atmospheric color-graded sections + frosted translucent cards
    ========================================================================== */
-:root {
-  --background: #ffffff;
+:root,
+:root[data-palette="prism"] {
+  --background: #fafcff;
   --foreground: #0b0f17;
-  --surface: #f7f8fa;
+  --surface: #f2f5fa;
   --card: #ffffff;
+  --card-glass: rgba(255, 255, 255, 0.84);
   --card-foreground: #0b0f17;
-  --primary: #0b0f17;
+  --primary: #0b1220;
   --primary-foreground: #ffffff;
-  --secondary: #f2f4f7;
+  --secondary: #edf2f9;
   --secondary-foreground: #1d2433;
-  --muted: #f2f4f7;
+  --muted: #edf2f8;
   --muted-foreground: #475467;
-  --accent: #f2f4f7;
+  --accent: #e6eefb;
   --accent-foreground: #0b0f17;
   --destructive: #dc2626;
-  --border: #e4e7ec;
-  --border-strong: #cbd2dc;
-  --input: #d0d7e2;
+  --border: rgba(15, 23, 42, 0.11);
+  --border-strong: rgba(15, 23, 42, 0.22);
+  --input: #cbd5e1;
   --ring: #059669;
 
   --emerald-accent: #047857;
-  --emerald-soft: #ecfdf5;
-  --emerald-border: #a7f3d0;
+  --emerald-soft: #e6fbf2;
+  --emerald-border: #86efac;
   --amber-accent: #b45309;
-  --amber-soft: #fffbeb;
-  --amber-border: #fde68a;
+  --amber-soft: #fff7e0;
+  --amber-border: #fcd34d;
   --crimson-accent: #dc2626;
-  --crimson-soft: #fef2f2;
-  --crimson-border: #fecaca;
+  --crimson-soft: #fee8e8;
+  --crimson-border: #fca5a5;
 
-  /* Distinct alternating scroll-section surface layers (Light) */
-  --band-hero-bg: radial-gradient(ellipse 85% 55% at 50% -18%, rgba(4, 120, 87, 0.065), transparent 72%), #ffffff;
-  --band-cool-bg: #f3f6fa;
-  --band-pure-bg: #ffffff;
-  --band-emerald-bg: #f1f7f4;
-  --band-warm-bg: #f8f6f1;
-  --band-cta-bg: #0b121e;
+  /* Rich, harmonious multi-hue scroll bands (Light) */
+  --band-hero-bg:
+    radial-gradient(ellipse 68% 58% at 14% -6%, rgba(56, 189, 248, 0.26), transparent 64%),
+    radial-gradient(ellipse 62% 56% at 88% 12%, rgba(16, 185, 129, 0.22), transparent 62%),
+    radial-gradient(ellipse 50% 44% at 54% 100%, rgba(251, 146, 60, 0.14), transparent 66%),
+    linear-gradient(180deg, #f5faff 0%, #fcfdff 100%);
+  --band-cool-bg:
+    radial-gradient(ellipse 62% 72% at 8% 20%, rgba(59, 130, 246, 0.19), transparent 65%),
+    radial-gradient(ellipse 56% 64% at 92% 82%, rgba(99, 102, 241, 0.16), transparent 64%),
+    linear-gradient(180deg, #e7f0ff 0%, #edf4ff 52%, #e9eeff 100%);
+  --band-pure-bg:
+    radial-gradient(ellipse 58% 60% at 90% 14%, rgba(251, 146, 60, 0.16), transparent 64%),
+    radial-gradient(ellipse 54% 58% at 12% 88%, rgba(244, 114, 182, 0.12), transparent 64%),
+    linear-gradient(180deg, #fffcf7 0%, #fffaf4 100%);
+  --band-emerald-bg:
+    radial-gradient(ellipse 64% 66% at 16% 18%, rgba(16, 185, 129, 0.22), transparent 64%),
+    radial-gradient(ellipse 58% 62% at 88% 84%, rgba(6, 182, 212, 0.20), transparent 64%),
+    linear-gradient(135deg, #dff8ee 0%, #e8faf6 52%, #dff4fb 100%);
+  --band-warm-bg:
+    radial-gradient(ellipse 60% 62% at 14% 22%, rgba(234, 88, 12, 0.15), transparent 64%),
+    radial-gradient(ellipse 58% 62% at 88% 76%, rgba(245, 158, 11, 0.17), transparent 64%),
+    linear-gradient(135deg, #fceee3 0%, #faf4ea 52%, #fcede6 100%);
+  --band-showcase-bg:
+    radial-gradient(ellipse 58% 68% at 14% 16%, rgba(94, 106, 210, 0.34), transparent 62%),
+    radial-gradient(ellipse 54% 64% at 88% 82%, rgba(16, 185, 129, 0.26), transparent 62%),
+    linear-gradient(135deg, #070a14 0%, #0b1020 55%, #071319 100%);
+  --band-cta-bg:
+    radial-gradient(ellipse 58% 75% at 18% 12%, rgba(16, 185, 129, 0.30), transparent 62%),
+    radial-gradient(ellipse 54% 72% at 86% 90%, rgba(59, 130, 246, 0.30), transparent 62%),
+    linear-gradient(125deg, #061815 0%, #091529 56%, #13112c 100%);
   --band-cta-fg: #f8fafc;
-  --band-cta-muted: #94a3b8;
+  --band-cta-muted: #a6b4cc;
 
   /* diagram-design semantic tokens (Light) */
-  --diag-zone-fill: rgba(11, 15, 23, 0.02);
+  --diag-zone-fill: rgba(11, 15, 23, 0.03);
   --diag-node-fill: #ffffff;
-  --diag-rule: #d0d7e2;
-  --diag-muted: #667085;
-  --diag-soft: #475467;
+  --diag-rule: #94a3b8;
+  --diag-muted: #475569;
+  --diag-soft: #334155;
   --diag-link: #1d4ed8;
 }
 
 /* ==========================================================================
-   Pitch-Black Obsidian Dark — Linear / Robinhood Legend Institutional Grade
+   PALETTE 2: TERRACOTTA (Warm Editorial Coral & Cream — Claude / OpenAI Mood)
    ========================================================================== */
-.dark {
-  --background: #090b0e;
-  --foreground: #f4f6f9;
-  --surface: #0e1117;
-  --card: #11151c;
-  --card-foreground: #f4f6f9;
-  --primary: #f4f6f9;
-  --primary-foreground: #090b0e;
-  --secondary: #171c26;
+:root[data-palette="terracotta"] {
+  --background: #faf8f4;
+  --foreground: #181411;
+  --surface: #f4eee6;
+  --card: #fffdf9;
+  --card-glass: rgba(255, 253, 249, 0.86);
+  --primary: #181411;
+  --primary-foreground: #faf8f4;
+  --secondary: #efe7dc;
+  --muted: #f1e9df;
+  --muted-foreground: #5c5147;
+  --border: rgba(41, 29, 19, 0.13);
+  --border-strong: rgba(41, 29, 19, 0.25);
+  --ring: #c2593f;
+
+  --emerald-accent: #c2593f;
+  --emerald-soft: #fdece6;
+  --emerald-border: #f3b19c;
+
+  --band-hero-bg:
+    radial-gradient(ellipse 68% 60% at 16% -4%, rgba(204, 120, 92, 0.28), transparent 64%),
+    radial-gradient(ellipse 58% 58% at 88% 18%, rgba(245, 158, 11, 0.22), transparent 62%),
+    linear-gradient(180deg, #fcf5ec 0%, #faf8f4 100%);
+  --band-cool-bg:
+    radial-gradient(ellipse 60% 66% at 10% 24%, rgba(244, 114, 182, 0.16), transparent 65%),
+    radial-gradient(ellipse 56% 64% at 90% 80%, rgba(204, 120, 92, 0.22), transparent 64%),
+    linear-gradient(180deg, #f9ece4 0%, #fbf3eb 100%);
+  --band-pure-bg:
+    radial-gradient(ellipse 55% 58% at 88% 16%, rgba(245, 158, 11, 0.15), transparent 64%),
+    linear-gradient(180deg, #fffdf9 0%, #fcf8f1 100%);
+  --band-emerald-bg:
+    radial-gradient(ellipse 62% 66% at 18% 18%, rgba(217, 119, 87, 0.24), transparent 64%),
+    radial-gradient(ellipse 56% 62% at 88% 82%, rgba(234, 179, 8, 0.20), transparent 64%),
+    linear-gradient(135deg, #f9ebe0 0%, #fcf4e9 55%, #f7e9de 100%);
+  --band-warm-bg:
+    radial-gradient(ellipse 62% 62% at 12% 20%, rgba(16, 185, 129, 0.14), transparent 64%),
+    radial-gradient(ellipse 58% 62% at 88% 80%, rgba(204, 120, 92, 0.22), transparent 64%),
+    linear-gradient(135deg, #f5ece3 0%, #faf5ee 100%);
+  --band-showcase-bg:
+    radial-gradient(ellipse 58% 68% at 16% 18%, rgba(204, 120, 92, 0.34), transparent 62%),
+    radial-gradient(ellipse 54% 64% at 86% 84%, rgba(245, 158, 11, 0.24), transparent 62%),
+    linear-gradient(135deg, #16110e 0%, #201713 55%, #171210 100%);
+  --band-cta-bg:
+    radial-gradient(ellipse 58% 72% at 20% 14%, rgba(217, 119, 87, 0.36), transparent 62%),
+    radial-gradient(ellipse 52% 70% at 85% 88%, rgba(245, 158, 11, 0.24), transparent 62%),
+    linear-gradient(125deg, #1b120e 0%, #271812 58%, #161210 100%);
+}
+
+/* ==========================================================================
+   PALETTE 3: COBALT (Electric Sky & Linear Indigo — Apple / Gemini / Linear Mood)
+   ========================================================================== */
+:root[data-palette="cobalt"] {
+  --background: #f8fbff;
+  --foreground: #090e1a;
+  --surface: #eef4fc;
+  --card: #ffffff;
+  --card-glass: rgba(255, 255, 255, 0.84);
+  --primary: #0a1428;
+  --primary-foreground: #ffffff;
+  --secondary: #e7effc;
+  --muted: #ebf2fc;
+  --muted-foreground: #46546d;
+  --border: rgba(15, 28, 63, 0.12);
+  --border-strong: rgba(15, 28, 63, 0.24);
+  --ring: #2563eb;
+
+  --emerald-accent: #1d4ed8;
+  --emerald-soft: #e8f1ff;
+  --emerald-border: #93c5fd;
+
+  --band-hero-bg:
+    radial-gradient(ellipse 68% 60% at 14% -6%, rgba(37, 99, 235, 0.26), transparent 64%),
+    radial-gradient(ellipse 60% 58% at 88% 16%, rgba(56, 189, 248, 0.26), transparent 62%),
+    linear-gradient(180deg, #edf5ff 0%, #f9fbff 100%);
+  --band-cool-bg:
+    radial-gradient(ellipse 62% 68% at 12% 20%, rgba(94, 106, 210, 0.24), transparent 64%),
+    radial-gradient(ellipse 56% 64% at 88% 82%, rgba(14, 165, 233, 0.20), transparent 64%),
+    linear-gradient(180deg, #e2ecff 0%, #eaefff 100%);
+  --band-pure-bg:
+    radial-gradient(ellipse 56% 58% at 88% 18%, rgba(56, 189, 248, 0.18), transparent 64%),
+    linear-gradient(180deg, #f9fcff 0%, #f3f8ff 100%);
+  --band-emerald-bg:
+    radial-gradient(ellipse 62% 66% at 16% 18%, rgba(37, 99, 235, 0.20), transparent 64%),
+    radial-gradient(ellipse 58% 62% at 88% 82%, rgba(99, 102, 241, 0.22), transparent 64%),
+    linear-gradient(135deg, #dfe9ff 0%, #e8eeff 52%, #dff2ff 100%);
+  --band-warm-bg:
+    radial-gradient(ellipse 62% 62% at 14% 20%, rgba(14, 165, 233, 0.18), transparent 64%),
+    radial-gradient(ellipse 58% 62% at 88% 78%, rgba(129, 140, 248, 0.20), transparent 64%),
+    linear-gradient(135deg, #e8f1ff 0%, #eff2ff 100%);
+  --band-showcase-bg:
+    radial-gradient(ellipse 60% 68% at 16% 18%, rgba(94, 106, 210, 0.42), transparent 62%),
+    radial-gradient(ellipse 54% 64% at 86% 84%, rgba(56, 189, 248, 0.28), transparent 62%),
+    linear-gradient(135deg, #040611 0%, #090e24 55%, #061224 100%);
+  --band-cta-bg:
+    radial-gradient(ellipse 60% 72% at 18% 14%, rgba(59, 130, 246, 0.36), transparent 62%),
+    radial-gradient(ellipse 52% 70% at 86% 88%, rgba(99, 102, 241, 0.34), transparent 62%),
+    linear-gradient(125deg, #050a1e 0%, #0b1636 58%, #121036 100%);
+}
+
+/* ==========================================================================
+   PALETTE 4: EMERALD (Vivid Botanical Mint & Signal Green — Spotify / Mint Mood)
+   ========================================================================== */
+:root[data-palette="emerald"] {
+  --background: #f7fcf9;
+  --foreground: #071611;
+  --surface: #ebf7f1;
+  --card: #ffffff;
+  --card-glass: rgba(255, 255, 255, 0.85);
+  --primary: #062118;
+  --primary-foreground: #ffffff;
+  --secondary: #e2f4eb;
+  --muted: #e6f5ee;
+  --muted-foreground: #3f5d52;
+  --border: rgba(6, 78, 59, 0.13);
+  --border-strong: rgba(6, 78, 59, 0.25);
+  --ring: #059669;
+
+  --emerald-accent: #047857;
+  --emerald-soft: #dcfce7;
+  --emerald-border: #6ee7b7;
+
+  --band-hero-bg:
+    radial-gradient(ellipse 68% 60% at 16% -6%, rgba(16, 185, 129, 0.28), transparent 64%),
+    radial-gradient(ellipse 58% 56% at 88% 16%, rgba(34, 197, 94, 0.22), transparent 62%),
+    linear-gradient(180deg, #e8fbf1 0%, #f8fdfa 100%);
+  --band-cool-bg:
+    radial-gradient(ellipse 62% 68% at 10% 20%, rgba(20, 184, 166, 0.22), transparent 64%),
+    radial-gradient(ellipse 56% 64% at 90% 82%, rgba(16, 185, 129, 0.20), transparent 64%),
+    linear-gradient(180deg, #ddf7ee 0%, #e7f9f2 100%);
+  --band-pure-bg:
+    radial-gradient(ellipse 58% 58% at 88% 16%, rgba(132, 204, 22, 0.16), transparent 64%),
+    linear-gradient(180deg, #f9fefb 0%, #f1fbf6 100%);
+  --band-emerald-bg:
+    radial-gradient(ellipse 62% 66% at 16% 18%, rgba(5, 150, 105, 0.24), transparent 64%),
+    radial-gradient(ellipse 58% 62% at 88% 82%, rgba(6, 182, 212, 0.20), transparent 64%),
+    linear-gradient(135deg, #d3f6e7 0%, #e1f8f0 52%, #d7f5f2 100%);
+  --band-warm-bg:
+    radial-gradient(ellipse 60% 62% at 14% 20%, rgba(16, 185, 129, 0.18), transparent 64%),
+    radial-gradient(ellipse 58% 62% at 88% 78%, rgba(250, 204, 21, 0.18), transparent 64%),
+    linear-gradient(135deg, #eaf9f0 0%, #f3fbee 100%);
+  --band-showcase-bg:
+    radial-gradient(ellipse 60% 68% at 16% 18%, rgba(30, 215, 96, 0.30), transparent 62%),
+    radial-gradient(ellipse 54% 64% at 86% 84%, rgba(20, 184, 166, 0.26), transparent 62%),
+    linear-gradient(135deg, #050d0a 0%, #091a13 55%, #061412 100%);
+  --band-cta-bg:
+    radial-gradient(ellipse 60% 72% at 18% 14%, rgba(30, 215, 96, 0.34), transparent 62%),
+    radial-gradient(ellipse 52% 70% at 86% 88%, rgba(16, 185, 129, 0.28), transparent 62%),
+    linear-gradient(125deg, #04140e 0%, #082319 58%, #061714 100%);
+}
+
+/* ==========================================================================
+   OBSIDIAN DARK MODE (Jewel-Toned Atmospheric Depth + Frosted Dark Glass)
+   ========================================================================== */
+.dark,
+.dark[data-palette="prism"] {
+  --background: #070a10;
+  --foreground: #f4f6fb;
+  --surface: #0e131e;
+  --card: #111725;
+  --card-glass: rgba(17, 23, 37, 0.78);
+  --card-foreground: #f4f6fb;
+  --primary: #f4f6fb;
+  --primary-foreground: #070a10;
+  --secondary: #172033;
   --secondary-foreground: #e5eaf2;
-  --muted: #161b24;
-  --muted-foreground: #98a2b3;
-  --accent: #1a202c;
-  --accent-foreground: #f4f6f9;
+  --muted: #151c2c;
+  --muted-foreground: #9ba7be;
+  --accent: #1b2438;
+  --accent-foreground: #f4f6fb;
   --destructive: #f87171;
-  --border: #1e242e;
-  --border-strong: #2f394a;
-  --input: #27303f;
+  --border: rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --input: #273247;
   --ring: #10b981;
 
-  --emerald-accent: #10b981;
-  --emerald-soft: rgba(16, 185, 129, 0.12);
-  --emerald-border: rgba(16, 185, 129, 0.32);
-  --amber-accent: #f59e0b;
-  --amber-soft: rgba(245, 158, 11, 0.12);
-  --amber-border: rgba(245, 158, 11, 0.34);
+  --emerald-accent: #34d399;
+  --emerald-soft: rgba(16, 185, 129, 0.16);
+  --emerald-border: rgba(52, 211, 153, 0.36);
+  --amber-accent: #fbbf24;
+  --amber-soft: rgba(245, 158, 11, 0.16);
+  --amber-border: rgba(251, 191, 36, 0.36);
   --crimson-accent: #f87171;
-  --crimson-soft: rgba(248, 113, 113, 0.12);
-  --crimson-border: rgba(248, 113, 113, 0.34);
+  --crimson-soft: rgba(248, 113, 113, 0.16);
+  --crimson-border: rgba(248, 113, 113, 0.36);
 
-  /* Distinct alternating scroll-section surface layers (Obsidian Dark) */
-  --band-hero-bg: radial-gradient(ellipse 85% 55% at 50% -18%, rgba(16, 185, 129, 0.09), transparent 72%), #090b0e;
-  --band-cool-bg: #0c1017;
-  --band-pure-bg: #090b0e;
-  --band-emerald-bg: #0a1210;
-  --band-warm-bg: #0e1014;
-  --band-cta-bg: #111824;
+  --band-hero-bg:
+    radial-gradient(ellipse 64% 58% at 14% -4%, rgba(56, 189, 248, 0.22), transparent 62%),
+    radial-gradient(ellipse 58% 56% at 88% 12%, rgba(16, 185, 129, 0.22), transparent 62%),
+    radial-gradient(ellipse 50% 44% at 50% 100%, rgba(94, 106, 210, 0.18), transparent 64%),
+    #070a10;
+  --band-cool-bg:
+    radial-gradient(ellipse 60% 68% at 10% 20%, rgba(59, 130, 246, 0.22), transparent 64%),
+    radial-gradient(ellipse 56% 62% at 90% 82%, rgba(94, 106, 210, 0.22), transparent 64%),
+    #090d1a;
+  --band-pure-bg:
+    radial-gradient(ellipse 58% 58% at 88% 18%, rgba(234, 88, 12, 0.16), transparent 64%),
+    radial-gradient(ellipse 54% 58% at 12% 84%, rgba(16, 185, 129, 0.14), transparent 64%),
+    #080b12;
+  --band-emerald-bg:
+    radial-gradient(ellipse 64% 66% at 16% 18%, rgba(16, 185, 129, 0.24), transparent 64%),
+    radial-gradient(ellipse 56% 62% at 88% 84%, rgba(6, 182, 212, 0.20), transparent 64%),
+    #061210;
+  --band-warm-bg:
+    radial-gradient(ellipse 60% 62% at 14% 20%, rgba(217, 119, 87, 0.20), transparent 64%),
+    radial-gradient(ellipse 56% 62% at 88% 80%, rgba(245, 158, 11, 0.16), transparent 64%),
+    #100c0b;
+  --band-showcase-bg:
+    radial-gradient(ellipse 60% 68% at 14% 16%, rgba(94, 106, 210, 0.36), transparent 62%),
+    radial-gradient(ellipse 54% 64% at 88% 82%, rgba(16, 185, 129, 0.26), transparent 62%),
+    #050710;
+  --band-cta-bg:
+    radial-gradient(ellipse 58% 72% at 18% 12%, rgba(16, 185, 129, 0.30), transparent 62%),
+    radial-gradient(ellipse 54% 70% at 86% 88%, rgba(59, 130, 246, 0.28), transparent 62%),
+    #08121f;
   --band-cta-fg: #f8fafc;
-  --band-cta-muted: #98a2b3;
+  --band-cta-muted: #9ba7be;
 
-  /* diagram-design semantic tokens (Obsidian Dark) */
-  --diag-zone-fill: rgba(244, 246, 249, 0.025);
-  --diag-node-fill: #141923;
-  --diag-rule: #263040;
-  --diag-muted: #7c8799;
-  --diag-soft: #98a2b3;
+  --diag-zone-fill: rgba(244, 246, 251, 0.035);
+  --diag-node-fill: #131a29;
+  --diag-rule: #334155;
+  --diag-muted: #94a3b8;
+  --diag-soft: #cbd5e1;
   --diag-link: #60a5fa;
+}
+
+.dark[data-palette="terracotta"] {
+  --background: #100c0a;
+  --surface: #18120f;
+  --card: #1d1612;
+  --card-glass: rgba(29, 22, 18, 0.80);
+  --ring: #e88b6b;
+  --emerald-accent: #f09475;
+  --emerald-soft: rgba(217, 119, 87, 0.18);
+  --emerald-border: rgba(240, 148, 117, 0.38);
+
+  --band-hero-bg:
+    radial-gradient(ellipse 64% 58% at 16% -4%, rgba(217, 119, 87, 0.28), transparent 62%),
+    radial-gradient(ellipse 58% 56% at 88% 16%, rgba(245, 158, 11, 0.20), transparent 62%),
+    #100c0a;
+  --band-cool-bg:
+    radial-gradient(ellipse 60% 66% at 12% 22%, rgba(220, 38, 38, 0.18), transparent 64%),
+    radial-gradient(ellipse 56% 62% at 88% 82%, rgba(217, 119, 87, 0.22), transparent 64%),
+    #150e0c;
+  --band-pure-bg:
+    radial-gradient(ellipse 58% 58% at 86% 18%, rgba(245, 158, 11, 0.16), transparent 64%),
+    #110d0b;
+  --band-emerald-bg:
+    radial-gradient(ellipse 62% 66% at 16% 18%, rgba(217, 119, 87, 0.24), transparent 64%),
+    radial-gradient(ellipse 56% 62% at 88% 84%, rgba(234, 88, 12, 0.20), transparent 64%),
+    #17100c;
+  --band-warm-bg:
+    radial-gradient(ellipse 60% 62% at 14% 20%, rgba(245, 158, 11, 0.20), transparent 64%),
+    radial-gradient(ellipse 56% 62% at 88% 80%, rgba(217, 119, 87, 0.22), transparent 64%),
+    #140f0c;
+}
+
+.dark[data-palette="cobalt"] {
+  --background: #04060f;
+  --surface: #0b1022;
+  --card: #0f162e;
+  --card-glass: rgba(15, 22, 46, 0.78);
+  --ring: #6366f1;
+  --emerald-accent: #7b8cff;
+  --emerald-soft: rgba(94, 106, 210, 0.20);
+  --emerald-border: rgba(123, 140, 255, 0.40);
+
+  --band-hero-bg:
+    radial-gradient(ellipse 66% 58% at 14% -4%, rgba(94, 106, 210, 0.34), transparent 62%),
+    radial-gradient(ellipse 58% 56% at 88% 16%, rgba(56, 189, 248, 0.24), transparent 62%),
+    #04060f;
+  --band-cool-bg:
+    radial-gradient(ellipse 60% 66% at 12% 22%, rgba(59, 130, 246, 0.26), transparent 64%),
+    radial-gradient(ellipse 56% 62% at 88% 82%, rgba(94, 106, 210, 0.28), transparent 64%),
+    #070b1c;
+  --band-pure-bg:
+    radial-gradient(ellipse 58% 58% at 86% 18%, rgba(56, 189, 248, 0.18), transparent 64%),
+    #050814;
+  --band-emerald-bg:
+    radial-gradient(ellipse 62% 66% at 16% 18%, rgba(94, 106, 210, 0.28), transparent 64%),
+    radial-gradient(ellipse 56% 62% at 88% 84%, rgba(14, 165, 233, 0.22), transparent 64%),
+    #070d20;
+  --band-warm-bg:
+    radial-gradient(ellipse 60% 62% at 14% 20%, rgba(99, 102, 241, 0.22), transparent 64%),
+    radial-gradient(ellipse 56% 62% at 88% 80%, rgba(56, 189, 248, 0.20), transparent 64%),
+    #060a18;
+}
+
+.dark[data-palette="emerald"] {
+  --background: #060c09;
+  --surface: #0b1611;
+  --card: #101e17;
+  --card-glass: rgba(16, 30, 23, 0.78);
+  --ring: #1ed760;
+  --emerald-accent: #1ed760;
+  --emerald-soft: rgba(30, 215, 96, 0.16);
+  --emerald-border: rgba(30, 215, 96, 0.36);
+
+  --band-hero-bg:
+    radial-gradient(ellipse 66% 58% at 14% -4%, rgba(30, 215, 96, 0.28), transparent 62%),
+    radial-gradient(ellipse 58% 56% at 88% 16%, rgba(16, 185, 129, 0.22), transparent 62%),
+    #060c09;
+  --band-cool-bg:
+    radial-gradient(ellipse 60% 66% at 12% 22%, rgba(20, 184, 166, 0.24), transparent 64%),
+    radial-gradient(ellipse 56% 62% at 88% 82%, rgba(30, 215, 96, 0.22), transparent 64%),
+    #081410;
+  --band-pure-bg:
+    radial-gradient(ellipse 58% 58% at 86% 18%, rgba(30, 215, 96, 0.16), transparent 64%),
+    #060d0a;
+  --band-emerald-bg:
+    radial-gradient(ellipse 62% 66% at 16% 18%, rgba(30, 215, 96, 0.26), transparent 64%),
+    radial-gradient(ellipse 56% 62% at 88% 84%, rgba(6, 182, 212, 0.20), transparent 64%),
+    #071711;
+  --band-warm-bg:
+    radial-gradient(ellipse 60% 62% at 14% 20%, rgba(16, 185, 129, 0.20), transparent 64%),
+    radial-gradient(ellipse 56% 62% at 88% 80%, rgba(132, 204, 22, 0.18), transparent 64%),
+    #09130e;
 }
 
 @layer base {
@@ -175,15 +470,24 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Frosted glassmorphic elevated card — lets harmonious band glows breathe softly */
 .card-elevated {
-  background: var(--card);
+  background: var(--card-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border);
-  box-shadow: 0 1px 2px rgba(11, 15, 23, 0.04);
-  transition: border-color 180ms ease, background-color 180ms ease;
+  box-shadow:
+    0 1px 2px rgba(11, 15, 23, 0.05),
+    0 10px 30px -14px rgba(15, 23, 42, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 220ms ease;
 }
 
 .dark .card-elevated {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.42),
+    0 14px 36px -16px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .font-editorial {
@@ -192,29 +496,34 @@
   font-weight: 400;
 }
 
-/* Layered scroll-cadence section backgrounds */
+/* Luminous alternating scroll-section atmospheric backgrounds */
 .band-hero {
   background: var(--band-hero-bg);
 }
 
 .band-cool {
-  background-color: var(--band-cool-bg);
+  background: var(--band-cool-bg);
 }
 
 .band-pure {
-  background-color: var(--band-pure-bg);
+  background: var(--band-pure-bg);
 }
 
 .band-emerald {
-  background-color: var(--band-emerald-bg);
+  background: var(--band-emerald-bg);
 }
 
 .band-warm {
-  background-color: var(--band-warm-bg);
+  background: var(--band-warm-bg);
+}
+
+.band-showcase {
+  background: var(--band-showcase-bg);
+  color: #f8fafc;
 }
 
 .band-cta {
-  background-color: var(--band-cta-bg);
+  background: var(--band-cta-bg);
   color: var(--band-cta-fg);
 }
 

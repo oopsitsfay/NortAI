@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { ArrowUpRight, Menu, Moon, Sun, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NortAIMark } from "./brand-mark";
-import { useTheme } from "./theme-provider";
+import { COLOR_PALETTES, useTheme } from "./theme-provider";
 
 const NAV_ITEMS = [
   { href: "/", label: "Overview" },
@@ -28,9 +28,12 @@ function formatEtTime(now: Date): string {
 
 export function Navbar() {
   const pathname = usePathname();
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, palette, cyclePalette } = useTheme();
   const [etTime, setEtTime] = useState<string>("--:--:--");
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const activePalette =
+    COLOR_PALETTES.find((p) => p.id === palette) ?? COLOR_PALETTES[0]!;
 
   useEffect(() => {
     const update = () => setEtTime(formatEtTime(new Date()));
@@ -40,7 +43,7 @@ export function Navbar() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border bg-background/85 backdrop-blur-md">
+    <header className="sticky top-0 z-40 w-full border-b border-border bg-background/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-5 sm:px-8">
         {/* Left Brand Lockup */}
         <Link href="/" className="flex items-center gap-2.5 group shrink-0">
@@ -51,8 +54,9 @@ export function Navbar() {
           <span className="flex items-center gap-2">
             <span className="text-[16.5px] font-semibold tracking-[-0.025em] text-foreground">
               NortAI
+              <span className="text-emerald-accent">.</span>
             </span>
-            <span className="hidden sm:inline-block rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] font-medium tracking-wider text-muted-foreground">
+            <span className="hidden sm:inline-block rounded-full border border-border bg-card/70 px-2 py-0.5 font-mono text-[10px] font-medium tracking-wider text-muted-foreground">
               ROBINHOOD CHAIN
             </span>
           </span>
@@ -70,10 +74,10 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "relative rounded-md px-3 py-1.5 text-[13.5px] font-medium transition-colors",
+                  "relative rounded-full px-3.5 py-1.5 text-[13.5px] font-medium transition-colors",
                   active
-                    ? "text-foreground bg-muted/80"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                    ? "text-foreground bg-muted/90"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/55",
                 )}
               >
                 {item.label}
@@ -83,15 +87,36 @@ export function Navbar() {
         </nav>
 
         {/* Right Controls */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <div
-            className="hidden lg:flex items-center gap-2 rounded-md border border-border bg-surface px-2.5 py-1.5 font-mono text-[11.5px] text-muted-foreground tabular-nums"
+            className="hidden xl:flex items-center gap-2 rounded-full border border-border bg-card/75 px-3 py-1.5 font-mono text-[11.5px] text-muted-foreground tabular-nums"
             title="Live US Eastern Time (NYSE / Robinhood Session Clock)"
           >
             <span className="size-1.5 rounded-full bg-emerald-accent" />
             <span className="text-foreground font-medium">{etTime}</span>
             <span>ET</span>
           </div>
+
+          <button
+            type="button"
+            onClick={cyclePalette}
+            aria-label={`Switch color palette (current: ${activePalette.label})`}
+            title={`Color Mood: ${activePalette.label} — click to switch`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card/80 px-2.5 text-[12px] font-medium text-foreground hover:border-border-strong hover:bg-muted/70 transition-colors cursor-pointer"
+          >
+            <span className="flex items-center -space-x-1" aria-hidden="true">
+              {activePalette.dots.map((hex, i) => (
+                <span
+                  key={i}
+                  className="size-2.5 rounded-full ring-1 ring-card"
+                  style={{ backgroundColor: hex }}
+                />
+              ))}
+            </span>
+            <span className="hidden sm:inline font-mono text-[11px] text-muted-foreground">
+              {activePalette.label}
+            </span>
+          </button>
 
           <button
             type="button"
@@ -106,7 +131,7 @@ export function Navbar() {
                 ? "Switch to Obsidian Dark"
                 : "Switch to Architectural Light"
             }
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
+            className="inline-flex size-9 items-center justify-center rounded-full border border-border bg-card/80 text-muted-foreground hover:text-foreground hover:border-border-strong hover:bg-muted/70 transition-colors cursor-pointer"
           >
             {theme === "light" ? (
               <Moon className="size-4" />
@@ -117,7 +142,7 @@ export function Navbar() {
 
           <Link
             href="/explorer"
-            className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+            className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
           >
             Launch Explorer
             <ArrowUpRight className="size-3.5" />
@@ -127,7 +152,7 @@ export function Navbar() {
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle navigation menu"
-            className="inline-flex md:hidden size-9 items-center justify-center rounded-lg border border-border bg-card text-foreground cursor-pointer"
+            className="inline-flex md:hidden size-9 items-center justify-center rounded-full border border-border bg-card/80 text-foreground cursor-pointer"
           >
             {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
