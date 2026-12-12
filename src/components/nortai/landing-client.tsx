@@ -553,19 +553,19 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
           caption="click any proof hash to inspect raw observations, derivations & eip-712 signature"
         >
           <div className="w-full overflow-x-auto">
-            <table className="w-full min-w-[740px] border-collapse text-left">
+            <table className="w-full min-w-[700px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-border bg-surface/70 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
-                  <th className="px-5 py-3 font-medium">Token</th>
-                  <th className="px-4 py-3 font-medium">Normalised Mid</th>
-                  <th className="px-4 py-3 font-medium">Multiplier</th>
-                  <th className="px-4 py-3 font-medium">Chainlink 24/5 Diff</th>
-                  <th className="px-4 py-3 font-medium">Corp. Action</th>
-                  <th className="px-4 py-3 font-medium">Anchor Block</th>
-                  <th className="px-5 py-3 font-medium text-right">Proof</th>
+                <tr className="border-b border-border bg-surface/70 font-mono text-[10.5px] uppercase tracking-[0.13em] text-muted-foreground whitespace-nowrap">
+                  <th className="px-4 py-3 font-medium">Token</th>
+                  <th className="px-3.5 py-3 font-medium">Normalised Mid</th>
+                  <th className="px-3.5 py-3 font-medium">Multiplier</th>
+                  <th className="px-3.5 py-3 font-medium">Chainlink Diff</th>
+                  <th className="px-3.5 py-3 font-medium">Corp. Action</th>
+                  <th className="px-3.5 py-3 font-medium">Anchor Block</th>
+                  <th className="px-4 py-3 font-medium text-right">Proof</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border text-[13.5px]">
+              <tbody className="divide-y divide-border text-[13px]">
                 {ledgerLoading && ledgerPkgs.length === 0 ? (
                   <tr>
                     <td
@@ -585,8 +585,8 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                         key={s.symbol}
                         className="hover:bg-muted/40 transition-colors"
                       >
-                        <td className="px-5 py-3.5">
-                          <div className="flex items-center gap-3">
+                        <td className="px-4 py-3.5">
+                          <div className="flex items-center gap-2.5">
                             <StockTokenAvatar
                               symbol={s.symbol}
                               contract={s.contract}
@@ -600,19 +600,19 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                                   style={{ backgroundColor: brand.color }}
                                 />
                               </div>
-                              <div className="text-[12px] text-muted-foreground truncate max-w-[180px]">
+                              <div className="text-[11.5px] text-muted-foreground truncate max-w-[160px]">
                                 {s.name}
                               </div>
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3.5 font-mono font-medium text-foreground tabular-nums">
+                        <td className="px-3.5 py-3.5 font-mono font-medium text-foreground tabular-nums whitespace-nowrap">
                           {formatUsd(s.normalisedMid)}
                         </td>
-                        <td className="px-4 py-3.5 font-mono text-[12.5px] text-muted-foreground tabular-nums">
+                        <td className="px-3.5 py-3.5 font-mono text-[12px] text-muted-foreground tabular-nums whitespace-nowrap">
                           {s.multiplier ? `${s.multiplier}×` : "—"}
                         </td>
-                        <td className="px-4 py-3.5 font-mono text-[12.5px] tabular-nums">
+                        <td className="px-3.5 py-3.5 font-mono text-[12px] tabular-nums whitespace-nowrap">
                           {f ? (
                             <span className="text-emerald-accent font-medium">
                               {formatBps(f.diffBps)}
@@ -621,23 +621,23 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                             <span className="text-muted-foreground">—</span>
                           )}
                         </td>
-                        <td className="px-4 py-3.5">
+                        <td className="px-3.5 py-3.5 whitespace-nowrap">
                           <StatusBadge
                             tone={signalToTone(s.corporateActionStatus)}
                           >
                             {s.corporateActionStatus}
                           </StatusBadge>
                         </td>
-                        <td className="px-4 py-3.5 font-mono text-[12.5px] text-muted-foreground tabular-nums">
+                        <td className="px-3.5 py-3.5 font-mono text-[12px] text-muted-foreground tabular-nums whitespace-nowrap">
                           {s.blockNumber ? `#${s.blockNumber}` : "—"}
                         </td>
-                        <td className="px-5 py-3.5 text-right">
+                        <td className="px-4 py-3.5 text-right whitespace-nowrap">
                           <Link
                             href={`/explorer?symbol=${encodeURIComponent(s.symbol ?? "")}`}
-                            className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 py-1 font-mono text-[11.5px] font-medium text-foreground hover:border-border-strong hover:bg-muted transition-colors"
+                            className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 font-mono text-[11px] font-medium text-foreground whitespace-nowrap hover:border-border-strong hover:bg-muted transition-colors"
                           >
                             {shortHash(s.contentHash, 6, 4)}
-                            <ArrowUpRight className="size-3" />
+                            <ArrowUpRight className="size-3 shrink-0" />
                           </Link>
                         </td>
                       </tr>

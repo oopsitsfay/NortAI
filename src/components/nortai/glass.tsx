@@ -101,7 +101,7 @@ export function GlassPanel({
     >
       {(index || label) && (
         <div className="mb-7 flex items-center justify-between gap-3 font-mono text-[11px] uppercase tracking-[0.16em] sm:mb-9">
-          <span className="flex items-center gap-3">
+          <span className="flex shrink-0 items-center gap-2.5 whitespace-nowrap">
             <span className={cn("font-semibold", dark ? "text-white" : "text-foreground")}>
               NortAI
             </span>
