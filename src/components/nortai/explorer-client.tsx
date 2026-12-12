@@ -164,15 +164,15 @@ export function ExplorerClient() {
   const summary = pkg ? extractAssetSummary(pkg) : null;
 
   return (
-    <main className="mx-auto max-w-[1280px] px-5 py-8 sm:px-8 sm:py-10 space-y-6">
+    <main className="mx-auto max-w-[1220px] px-4 pt-5 pb-12 sm:px-6 lg:px-8 space-y-6">
       {/* Page Header & Direct Lookup */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="glass-panel rounded-[28px] p-5 sm:p-7 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          <div className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
             Proof Explorer · Robinhood Chain (4663)
           </div>
-          <h1 className="mt-1 text-[28px] font-semibold tracking-[-0.03em] text-foreground sm:text-[34px]">
-            Stock Token Proof Explorer
+          <h1 className="mt-1.5 text-[28px] font-semibold tracking-[-0.03em] text-foreground sm:text-[34px]">
+            Stock Token Proof Explorer<span className="text-emerald-accent">.</span>
           </h1>
         </div>
 
@@ -184,18 +184,18 @@ export function ExplorerClient() {
           className="flex w-full max-w-md items-center gap-2"
         >
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               value={lookupInput}
               onChange={(e) => setLookupInput(e.target.value)}
               placeholder="Ticker or 0x contract (e.g. GOOGL, NVDA, ANT)"
-              className="h-10 w-full rounded-lg border border-border bg-card pl-9 pr-3 font-mono text-[13px] text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none"
+              className="h-10 w-full rounded-full border border-border bg-card/85 pl-10 pr-4 font-mono text-[13px] text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none"
             />
           </div>
           <button
             type="submit"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors cursor-pointer"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:opacity-90 transition-opacity cursor-pointer"
           >
             Inspect
           </button>
@@ -208,7 +208,7 @@ export function ExplorerClient() {
       {/* Master-Detail Explorer Workbench */}
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         {/* Left Directory Ledger */}
-        <aside className="lg:col-span-4 xl:col-span-3 min-w-0 card-elevated rounded-xl overflow-hidden lg:sticky lg:top-20">
+        <aside className="lg:col-span-4 xl:col-span-3 min-w-0 card-elevated rounded-2xl overflow-hidden lg:sticky lg:top-20">
           <div className="border-b border-border bg-surface p-3.5 space-y-2.5">
             <div className="grid grid-cols-3 rounded-lg border border-border bg-card p-0.5 font-mono text-[11px]">
               <button

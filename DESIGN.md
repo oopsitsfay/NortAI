@@ -49,23 +49,23 @@ NortAI uses **Swiss Institutional Fintech** visual precision paired with **crypt
 | **Critical / Rejected** (`crimson`) | `#DC2626` | `#FEF2F2` | `#FECACA` | `#F87171` | `rgba(248, 113, 113, 0.12)` | `rgba(248, 113, 113, 0.34)` | `TAMPER REJECTED`, `HALT`, `PAUSED`, `MISMATCH`, `CRITICAL`, `ERROR` |
 | **Neutral** (`neutral`) | `#475467` | `#F2F4F7` | `#E4E7EC` | `#98A2B3` | `#161B24` | `#1E242E` | Metadata tags, inactive states, unranked labels |
 
-### Alternating Scroll-Section Surface Layers & Curated Color Moods
+### Fluid Glass Canvas, Rounded Panels & Curated Color Moods
 
-NortAI ships with **4 curated, color-matched palettes** switchable live from the Navbar (`data-palette` persisted in `localStorage`, zero-flash `<head>` init) across both Light and Obsidian Dark modes:
-- **`Prism` (Default):** Multi-hue studio flow — Sky-Emerald-Ivory Hero → Glacier Cobalt Clocks → Warm Pearl/Apricot Ledger → Lush Mint-Teal Architecture → Sunset Peach/Terracotta Dev & Utility → Deep Midnight Cobalt Video Showcase → Emerald-Sapphire Obsidian CTA.
-- **`Coral` (`terracotta`):** Warm cream (`#FAF8F4`), burnt coral/terracotta (`#C2593F`), golden amber, espresso dark studio bands.
-- **`Cobalt` (`cobalt`):** Electric sky-blue & Linear indigo (`#1D4ED8` / `#5E6AD2`), glacier surfaces, deep midnight indigo dark bands.
-- **`Mint` (`emerald`):** Fresh botanical mint-white canvas with vibrant signal green (`#047857` / `#1ED760`) and deep forest-black studio bands.
+Instead of flat full-bleed horizontal stripes, NortAI renders over one continuous **`FluidBackground`** canvas (four slow-drifting `90px`-blurred colour orbs + subtle analog film grain) behind floating, deeply rounded frosted-glass panels (**`GlassPanel`**, `rounded-[28px]`, specular top rim + hairline ring) and tactile **box-shaped macOS window showcases (`MacWindow`)** with traffic lights (`#ff5f57`, `#febc2e`, `#28c840`), centered lock URL pills, and lowercase monospace captions.
 
-| Band Class | Visual Atmosphere (Prism Default) | Section Usage |
+Four curated matching color moods switch live from the floating glass Navbar (`data-palette`, zero-flash load) in both Light and Obsidian Dark modes:
+- **`Prism` (Default):** Soft neutral ground (`#EEF1F6` Light / `#07080C` Dark) illuminated by drifting sky (`#8EC5FF`), mint (`#7EE8C4`), peach (`#FFC3A0`), and periwinkle (`#B4BCFF`) orbs.
+- **`Coral` (`terracotta`):** Warm cream (`#F5EFE7`) with terracotta, honey, and blush orbs + warm espresso dark mode.
+- **`Cobalt` (`cobalt`):** Glacier mist (`#ECF0F9`) with electric sky, aqua, and indigo orbs + deep sapphire-indigo dark mode.
+- **`Mint` (`emerald`):** Botanical mist (`#ECF3EF`) with mint, lime, and teal orbs + deep forest-black dark mode.
+
+| Primitive | Component / Class | Visual Role |
 |---|---|---|
-| `.band-hero` | Sky-blue + Emerald + Soft Apricot radial studio mesh | Hero Masthead + Live Proof Card (with dynamic active-token ambient aura) |
-| `.band-cool` | Glacier Cobalt & Soft Indigo atmospheric wash | Section 01: Three Independent Market Clocks & Timeline |
-| `.band-pure` | Warm Pearl & Soft Peach-Rose studio glow | Section 02: Live Stock Token Proof Ledger |
-| `.band-emerald` | Lush Mint-Teal & Seafoam gradient wash | Section 03: Architecture Proof Pipeline Schematic (`diagram-design`) |
-| `.band-warm` | Sunset Peach, Warm Terracotta & Golden Sand wash | Section 04 & 05: Agent SDK Quickstart & `$NORT` Utility Loop |
-| `.band-showcase` | Deep Midnight Cobalt + Emerald cinematic dark studio (`#070A14`) | Section 06: 1080p Product Walkthrough Film (20s) |
-| `.band-cta` | Emerald-to-Sapphire Obsidian radial finale | High-contrast dark closing CTA band |
+| Fluid Canvas | `FluidBackground` (`.fluid-canvas`) | Fixed viewport ground with drifting blurred orbs & film grain |
+| Section Frame | `GlassPanel` (`.glass-panel`, `rounded-[28px]`) | Floating frosted-glass gallery card with mono index (`00 / 06`–`06 / 06`) |
+| Dark Stage | `GlassPanel dark` (`.glass-panel-dark`) | Smoked obsidian glass panel for the 1080p Product Film showcase |
+| Product Frame | `MacWindow` (`.mac-window`, `rounded-[16px]`) | Box-shaped macOS browser / dark terminal showcase with traffic lights + URL bar |
+| Section Footer | `PillBar` (`.pill-bar`, `rounded-full`) | Tactile pill strip pairing metadata with live endpoint links |
 
 ### Diagram & Stock Token Brand Accents
 

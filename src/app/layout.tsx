@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/nortai/theme-provider";
+import { FluidBackground } from "@/components/nortai/glass";
 import { Navbar } from "@/components/nortai/navbar";
 import { Footer } from "@/components/nortai/footer";
 
@@ -77,20 +78,23 @@ export default function RootLayout({
         />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-screen flex flex-col bg-background text-foreground font-sans">
+      <body className="min-h-screen text-foreground font-sans relative">
+        <FluidBackground />
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
         >
           Skip to main content
         </a>
-        <ThemeProvider>
-          <Navbar />
-          <div id="main-content" className="band-hero flex-1 w-full max-w-full overflow-x-clip">
-            {children}
-          </div>
-          <Footer />
-        </ThemeProvider>
+        <div className="relative z-10 flex min-h-screen flex-col">
+          <ThemeProvider>
+            <Navbar />
+            <div id="main-content" className="flex-1 w-full max-w-full overflow-x-clip">
+              {children}
+            </div>
+            <Footer />
+          </ThemeProvider>
+        </div>
       </body>
     </html>
   );

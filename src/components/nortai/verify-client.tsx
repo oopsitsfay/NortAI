@@ -87,14 +87,14 @@ export function VerifyClient({ defaultSigner }: { defaultSigner: string }) {
   };
 
   return (
-    <main className="mx-auto max-w-[1280px] px-5 py-8 sm:px-8 sm:py-10 space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <main className="mx-auto max-w-[1220px] px-4 pt-5 pb-12 sm:px-6 lg:px-8 space-y-6">
+      <div className="glass-panel rounded-[28px] p-5 sm:p-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          <div className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
             Zero-Trust Proof Workbench
           </div>
-          <h1 className="mt-1 text-[28px] font-semibold tracking-[-0.03em] text-foreground sm:text-[34px]">
-            Verify Any Proof Package
+          <h1 className="mt-1.5 text-[28px] font-semibold tracking-[-0.03em] text-foreground sm:text-[34px]">
+            Verify Any Proof Package<span className="text-emerald-accent">.</span>
           </h1>
           <p className="mt-1.5 max-w-2xl text-[14.5px] text-muted-foreground">
             Paste any <span className="font-mono text-foreground">AssetStateEvidence</span>{" "}
@@ -108,7 +108,7 @@ export function VerifyClient({ defaultSigner }: { defaultSigner: string }) {
             type="button"
             disabled={loadingSample}
             onClick={() => loadSample(false)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3.5 text-[13px] font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card/85 px-4 text-[13px] font-medium text-foreground hover:border-border-strong hover:bg-card transition-colors cursor-pointer"
           >
             {loadingSample ? (
               <Loader2 className="size-3.5 animate-spin" />
@@ -121,7 +121,7 @@ export function VerifyClient({ defaultSigner }: { defaultSigner: string }) {
             type="button"
             disabled={loadingSample}
             onClick={() => loadSample(true)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-crimson-border bg-crimson-soft px-3.5 text-[13px] font-medium text-crimson-accent hover:bg-crimson-accent/15 transition-colors cursor-pointer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-crimson-border bg-crimson-soft px-4 text-[13px] font-medium text-crimson-accent hover:bg-crimson-accent/15 transition-colors cursor-pointer"
           >
             <ShieldAlert className="size-3.5" />
             Load &amp; Mutate (Tamper Demo)

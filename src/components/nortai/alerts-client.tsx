@@ -70,15 +70,15 @@ export function AlertsClient() {
   };
 
   return (
-    <main className="mx-auto max-w-[1280px] px-5 py-8 sm:px-8 sm:py-10 space-y-6">
+    <main className="mx-auto max-w-[1220px] px-4 pt-5 pb-12 sm:px-6 lg:px-8 space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="glass-panel rounded-[28px] p-5 sm:p-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="font-mono text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          <div className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
             Proof-Linked Feed · X &amp; Telegram Ready
           </div>
-          <h1 className="mt-1 text-[28px] font-semibold tracking-[-0.03em] text-foreground sm:text-[34px]">
-            Live Mainnet Alerts
+          <h1 className="mt-1.5 text-[28px] font-semibold tracking-[-0.03em] text-foreground sm:text-[34px]">
+            Live Mainnet Alerts<span className="text-emerald-accent">.</span>
           </h1>
           <p className="mt-1.5 max-w-2xl text-[14.5px] text-muted-foreground">
             Deterministic alerts for session transitions, in-progress corporate
@@ -92,7 +92,7 @@ export function AlertsClient() {
           type="button"
           onClick={() => loadAlerts(true)}
           disabled={scanning}
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 cursor-pointer"
+          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer"
         >
           {scanning ? (
             <Loader2 className="size-4 animate-spin" />

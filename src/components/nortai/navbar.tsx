@@ -43,27 +43,30 @@ export function Navbar() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border bg-background/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-5 sm:px-8">
+    <header className="sticky top-3 z-40 mx-auto w-full max-w-[1220px] px-4 sm:px-6 lg:px-8">
+      <div className="glass-panel flex h-[58px] items-center justify-between gap-3 rounded-2xl md:rounded-full px-3.5 sm:px-5">
         {/* Left Brand Lockup */}
         <Link href="/" className="flex items-center gap-2.5 group shrink-0">
           <NortAIMark
-            size="md"
+            size="sm"
             className="transition-transform group-hover:scale-[1.04]"
           />
           <span className="flex items-center gap-2">
-            <span className="text-[16.5px] font-semibold tracking-[-0.025em] text-foreground">
+            <span className="text-[16px] font-semibold tracking-[-0.025em] text-foreground">
               NortAI
               <span className="text-emerald-accent">.</span>
             </span>
-            <span className="hidden sm:inline-block rounded-full border border-border bg-card/70 px-2 py-0.5 font-mono text-[10px] font-medium tracking-wider text-muted-foreground">
-              ROBINHOOD CHAIN
+            <span className="hidden lg:inline-block rounded-full border border-border bg-card/70 px-2 py-0.5 font-mono text-[9.5px] font-medium tracking-[0.12em] text-muted-foreground">
+              CHAIN 4663
             </span>
           </span>
         </Link>
 
         {/* Center Navigation Links */}
-        <nav className="hidden md:flex items-center gap-1" aria-label="Primary navigation">
+        <nav
+          className="hidden md:flex items-center gap-0.5 rounded-full border border-border/70 bg-card/45 p-1"
+          aria-label="Primary navigation"
+        >
           {NAV_ITEMS.map((item) => {
             const active =
               item.href === "/"
@@ -74,10 +77,10 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "relative rounded-full px-3.5 py-1.5 text-[13.5px] font-medium transition-colors",
+                  "relative rounded-full px-3.5 py-1 text-[13px] font-medium transition-all",
                   active
-                    ? "text-foreground bg-muted/90"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/55",
+                    ? "bg-foreground text-background shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-card/60",
                 )}
               >
                 {item.label}
@@ -87,9 +90,9 @@ export function Navbar() {
         </nav>
 
         {/* Right Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <div
-            className="hidden xl:flex items-center gap-2 rounded-full border border-border bg-card/75 px-3 py-1.5 font-mono text-[11.5px] text-muted-foreground tabular-nums"
+            className="hidden xl:flex items-center gap-1.5 rounded-full border border-border bg-card/65 px-3 py-1 font-mono text-[11px] text-muted-foreground tabular-nums"
             title="Live US Eastern Time (NYSE / Robinhood Session Clock)"
           >
             <span className="size-1.5 rounded-full bg-emerald-accent" />
@@ -102,7 +105,7 @@ export function Navbar() {
             onClick={cyclePalette}
             aria-label={`Switch color palette (current: ${activePalette.label})`}
             title={`Color Mood: ${activePalette.label} — click to switch`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card/80 px-2.5 text-[12px] font-medium text-foreground hover:border-border-strong hover:bg-muted/70 transition-colors cursor-pointer"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-card/75 px-2.5 text-[11.5px] font-medium text-foreground hover:border-border-strong hover:bg-card transition-colors cursor-pointer"
           >
             <span className="flex items-center -space-x-1" aria-hidden="true">
               {activePalette.dots.map((hex, i) => (
@@ -113,7 +116,7 @@ export function Navbar() {
                 />
               ))}
             </span>
-            <span className="hidden sm:inline font-mono text-[11px] text-muted-foreground">
+            <span className="hidden sm:inline font-mono text-[10.5px] text-muted-foreground">
               {activePalette.label}
             </span>
           </button>
@@ -131,20 +134,20 @@ export function Navbar() {
                 ? "Switch to Obsidian Dark"
                 : "Switch to Architectural Light"
             }
-            className="inline-flex size-9 items-center justify-center rounded-full border border-border bg-card/80 text-muted-foreground hover:text-foreground hover:border-border-strong hover:bg-muted/70 transition-colors cursor-pointer"
+            className="inline-flex size-8 items-center justify-center rounded-full border border-border bg-card/75 text-muted-foreground hover:text-foreground hover:border-border-strong hover:bg-card transition-colors cursor-pointer"
           >
             {theme === "light" ? (
-              <Moon className="size-4" />
+              <Moon className="size-3.5" />
             ) : (
-              <Sun className="size-4" />
+              <Sun className="size-3.5" />
             )}
           </button>
 
           <Link
             href="/explorer"
-            className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+            className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3.5 text-[12.5px] font-medium text-primary-foreground hover:opacity-90 transition-opacity"
           >
-            Launch Explorer
+            Explorer
             <ArrowUpRight className="size-3.5" />
           </Link>
 
@@ -152,16 +155,20 @@ export function Navbar() {
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle navigation menu"
-            className="inline-flex md:hidden size-9 items-center justify-center rounded-full border border-border bg-card/80 text-foreground cursor-pointer"
+            className="inline-flex md:hidden size-8 items-center justify-center rounded-full border border-border bg-card/75 text-foreground cursor-pointer"
           >
-            {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
+            {mobileOpen ? (
+              <X className="size-4" />
+            ) : (
+              <Menu className="size-4" />
+            )}
           </button>
         </div>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Floating Mobile Drawer */}
       {mobileOpen && (
-        <div className="border-t border-border bg-background px-5 py-4 md:hidden">
+        <div className="glass-panel mt-2 rounded-2xl p-4 md:hidden">
           <div className="flex flex-col gap-1">
             {NAV_ITEMS.map((item) => {
               const active =
@@ -174,10 +181,10 @@ export function Navbar() {
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
-                    "rounded-md px-3 py-2 text-sm font-medium",
+                    "rounded-xl px-3.5 py-2 text-sm font-medium transition-colors",
                     active
-                      ? "bg-muted text-foreground"
-                      : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                      ? "bg-foreground text-background"
+                      : "text-muted-foreground hover:bg-card/70 hover:text-foreground",
                   )}
                 >
                   {item.label}
@@ -191,7 +198,7 @@ export function Navbar() {
               <Link
                 href="/explorer"
                 onClick={() => setMobileOpen(false)}
-                className="inline-flex h-8 items-center gap-1 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground"
+                className="inline-flex h-8 items-center gap-1 rounded-full bg-primary px-3.5 text-xs font-medium text-primary-foreground"
               >
                 Open Explorer
               </Link>

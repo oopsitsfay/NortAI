@@ -29,9 +29,11 @@ function getEtMinutesNow(): { mins: number; clockStr: string; dayStr: string } {
 export function SessionTimeline({
   initialSession,
   compact = false,
+  frameless = false,
 }: {
   initialSession?: SessionResponse | null;
   compact?: boolean;
+  frameless?: boolean;
 }) {
   const [session, setSession] = useState<SessionResponse | null>(
     initialSession ?? null,
@@ -68,7 +70,13 @@ export function SessionTimeline({
   const markerPct = etNow ? Math.min(99.5, Math.max(0.5, (etNow.mins / 1440) * 100)) : null;
 
   return (
-    <div className="card-elevated rounded-xl overflow-hidden">
+    <div
+      className={
+        frameless
+          ? "overflow-hidden bg-transparent"
+          : "card-elevated rounded-2xl overflow-hidden"
+      }
+    >
       {/* Three Independent Market Clocks */}
       <div className="grid divide-y divide-border md:grid-cols-3 md:divide-x md:divide-y-0">
         {/* Clock 1: Robinhood End-User */}
