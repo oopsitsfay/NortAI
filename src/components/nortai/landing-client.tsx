@@ -852,15 +852,15 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
             caption="click any proof hash to inspect raw observations, derivations & eip-712 signature"
           >
             <div className="w-full overflow-x-auto">
-              <table className="w-full min-w-[700px] border-collapse text-left">
+              <table className="w-full min-w-[680px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-border bg-surface/70 font-mono text-[10.5px] uppercase tracking-[0.13em] text-muted-foreground whitespace-nowrap">
+                  <tr className="border-b border-border bg-surface/70 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted-foreground whitespace-nowrap">
                     <th className="px-4 py-3 font-medium">Token</th>
-                    <th className="px-3.5 py-3 font-medium">Normalised Mid</th>
-                    <th className="px-3.5 py-3 font-medium">Multiplier</th>
-                    <th className="px-3.5 py-3 font-medium">Chainlink Diff</th>
-                    <th className="px-3.5 py-3 font-medium">Corp. Action</th>
-                    <th className="px-3.5 py-3 font-medium">Anchor Block</th>
+                    <th className="px-3 py-3 font-medium">Mid (USD)</th>
+                    <th className="px-3 py-3 font-medium">Multiplier</th>
+                    <th className="px-3 py-3 font-medium">24/5 Diff</th>
+                    <th className="px-3 py-3 font-medium">Corp. Action</th>
+                    <th className="px-3 py-3 font-medium">Block</th>
                     <th className="px-4 py-3 font-medium text-right">Proof</th>
                   </tr>
                 </thead>
@@ -879,6 +879,12 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                       const s = extractAssetSummary(pkg);
                       const f = s.feeds[0];
                       const brand = getTokenBrand(s.symbol);
+                      const shortMult =
+                        s.multiplier && Number.isFinite(Number(s.multiplier))
+                          ? `${Number(s.multiplier).toFixed(6)}×`
+                          : s.multiplier
+                            ? `${s.multiplier}×`
+                            : "—";
                       return (
                         <tr
                           key={s.symbol}
@@ -899,19 +905,22 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                                     style={{ backgroundColor: brand.color }}
                                   />
                                 </div>
-                                <div className="text-[11.5px] text-muted-foreground truncate max-w-[160px]">
+                                <div className="text-[11.5px] text-muted-foreground truncate max-w-[130px]">
                                   {s.name}
                                 </div>
                               </div>
                             </div>
                           </td>
-                          <td className="px-3.5 py-3.5 font-mono font-medium text-foreground tabular-nums whitespace-nowrap">
+                          <td className="px-3 py-3.5 font-mono font-medium text-foreground tabular-nums whitespace-nowrap">
                             {formatUsd(s.normalisedMid)}
                           </td>
-                          <td className="px-3.5 py-3.5 font-mono text-[12px] text-muted-foreground tabular-nums whitespace-nowrap">
-                            {s.multiplier ? `${s.multiplier}×` : "—"}
+                          <td
+                            className="px-3 py-3.5 font-mono text-[12px] text-muted-foreground tabular-nums whitespace-nowrap"
+                            title={s.multiplier ? `${s.multiplier}×` : undefined}
+                          >
+                            {shortMult}
                           </td>
-                          <td className="px-3.5 py-3.5 font-mono text-[12px] tabular-nums whitespace-nowrap">
+                          <td className="px-3 py-3.5 font-mono text-[12px] tabular-nums whitespace-nowrap">
                             {f ? (
                               <span className="text-emerald-accent font-medium">
                                 {formatBps(f.diffBps)}
@@ -920,14 +929,14 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                               <span className="text-muted-foreground">—</span>
                             )}
                           </td>
-                          <td className="px-3.5 py-3.5 whitespace-nowrap">
+                          <td className="px-3 py-3.5 whitespace-nowrap">
                             <StatusBadge
                               tone={signalToTone(s.corporateActionStatus)}
                             >
                               {s.corporateActionStatus}
                             </StatusBadge>
                           </td>
-                          <td className="px-3.5 py-3.5 font-mono text-[12px] text-muted-foreground tabular-nums whitespace-nowrap">
+                          <td className="px-3 py-3.5 font-mono text-[12px] text-muted-foreground tabular-nums whitespace-nowrap">
                             {s.blockNumber ? `#${s.blockNumber}` : "—"}
                           </td>
                           <td className="px-4 py-3.5 text-right whitespace-nowrap">
