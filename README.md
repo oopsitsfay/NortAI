@@ -122,6 +122,16 @@ For free scheduled posting every 15 minutes on a public GitHub repo, enable [.gi
 
 ---
 
+## Design System (`DESIGN.md`)
+
+NortAI ships a canonical 9-section [`DESIGN.md`](DESIGN.md) at the repository root (following the `awesome-design-md` standard) so any AI coding or design agent stays locked to NortAI's Clean Architectural Light + Pitch-Black Obsidian Dark design language:
+
+- **[`DESIGN.md`](DESIGN.md)** — Full visual theme, color tokens, Geist + Instrument Serif + Geist Mono hierarchy, components, layout rules, elevation, do's & don'ts, responsive guardrails, and agent prompt guide.
+- **[`design-system/nortai/preview.html`](design-system/nortai/preview.html)** — Interactive Architectural Light visual specimen catalog (with Light/Dark toggle & click-to-copy tokens).
+- **[`design-system/nortai/preview-dark.html`](design-system/nortai/preview-dark.html)** — Obsidian Dark visual specimen catalog.
+
+---
+
 ## Proof & Privacy Boundaries
 
 - **Read-only, not financial advice.** No custody, transaction signing, or buy/sell recommendations.

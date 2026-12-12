@@ -2,6 +2,8 @@
 
 Single source of truth synthesized from **`ui-ux-pro-max`** and **`diagram-design`** for **NortAI** (`https://nortai.vercel.app`).
 
+> **Canonical Agent Reference:** See [`DESIGN.md`](../../DESIGN.md) at the repository root for the full 9-section `awesome-design-md` specification, plus [`preview.html`](./preview.html) (Architectural Light) and [`preview-dark.html`](./preview-dark.html) (Obsidian Dark) visual specimen catalogs.
+
 ---
 
 ## 1. Visual Direction & Color Grade

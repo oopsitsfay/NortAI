@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NortAI — DESIGN.md Visual Specimen Catalog</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --background: #ffffff;
+      --foreground: #0b0f17;
+      --surface: #f7f8fa;
+      --card: #ffffff;
+      --primary: #0b0f17;
+      --primary-foreground: #ffffff;
+      --muted: #f2f4f7;
+      --muted-foreground: #475467;
+      --border: #e4e7ec;
+      --border-strong: #cbd2dc;
+      --ring: #059669;
+
+      --emerald-accent: #047857;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --amber-accent: #b45309;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --crimson-accent: #dc2626;
+      --crimson-soft: #fef2f2;
+      --crimson-border: #fecaca;
+
+      --band-hero-bg: radial-gradient(ellipse 85% 55% at 50% -18%, rgba(4, 120, 87, 0.075), transparent 72%), #ffffff;
+      --band-cool-bg: #f3f6fa;
+      --band-pure-bg: #ffffff;
+      --band-emerald-bg: #f1f7f4;
+      --band-warm-bg: #f8f6f1;
+      --band-cta-bg: #0b121e;
+
+      --shadow-card: 0 1px 2px rgba(11, 15, 23, 0.04);
+      --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+      --font-serif: "Instrument Serif", Georgia, serif;
+    }
+
+    html.dark {
+      --background: #090b0e;
+      --foreground: #f4f6f9;
+      --surface: #0e1117;
+      --card: #11151c;
+      --primary: #f4f6f9;
+      --primary-foreground: #090b0e;
+      --muted: #161b24;
+      --muted-foreground: #98a2b3;
+      --border: #1e242e;
+      --border-strong: #2f394a;
+      --ring: #10b981;
+
+      --emerald-accent: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.12);
+      --emerald-border: rgba(16, 185, 129, 0.32);
+      --amber-accent: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.12);
+      --amber-border: rgba(245, 158, 11, 0.34);
+      --crimson-accent: #f87171;
+      --crimson-soft: rgba(248, 113, 113, 0.12);
+      --crimson-border: rgba(248, 113, 113, 0.34);
+
+      --band-hero-bg: radial-gradient(ellipse 85% 55% at 50% -18%, rgba(16, 185, 129, 0.1), transparent 72%), #090b0e;
+      --band-cool-bg: #0c1017;
+      --band-pure-bg: #090b0e;
+      --band-emerald-bg: #0a1210;
+      --band-warm-bg: #0e1014;
+      --band-cta-bg: #111824;
+
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      font-family: var(--font-sans);
+      background: var(--background);
+      color: var(--foreground);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .editorial { font-family: var(--font-serif); font-style: italic; font-weight: 400; }
+
+    /* Sticky Header */
+    header {
+      position: sticky; top: 0; z-index: 40;
+      border-bottom: 1px solid var(--border);
+      background: color-mix(in srgb, var(--background) 86%, transparent);
+      backdrop-filter: blur(12px);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .mark {
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--foreground); color: var(--background);
+      flex-shrink: 0;
+    }
+    .mark.sm { width: 28px; height: 28px; border-radius: 6px; }
+    .mark.md { width: 32px; height: 32px; border-radius: 8px; }
+    .mark.lg { width: 40px; height: 40px; border-radius: 10px; }
+    .mark.inv { background: #ffffff; color: #0b0f17; }
+    .wordmark { font-size: 16.5px; font-weight: 600; letter-spacing: -0.025em; }
+    .chain-pill {
+      font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em;
+      color: var(--muted-foreground); background: var(--surface);
+      border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px;
+    }
+    .theme-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      height: 36px; padding: 0 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card);
+      color: var(--foreground); font-size: 13px; font-weight: 500;
+      cursor: pointer; font-family: var(--font-sans);
+    }
+    .theme-btn:hover { border-color: var(--border-strong); background: var(--muted); }
+
+    section { padding: 48px 0; border-bottom: 1px solid var(--border); }
+    .eyebrow {
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--muted-foreground); margin-bottom: 10px;
+    }
+    h1 { font-size: clamp(32px, 5vw, 48px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.06; }
+    h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; margin-bottom: 18px; }
+    .lead { color: var(--muted-foreground); font-size: 15.5px; line-height: 1.6; max-width: 680px; margin-top: 12px; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; box-shadow: var(--shadow-card); padding: 20px;
+    }
+
+    /* Swatches */
+    .swatch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; }
+    .swatch {
+      border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+      background: var(--card); cursor: pointer; text-align: left;
+      font-family: inherit; color: inherit; transition: border-color 150ms ease;
+    }
+    .swatch:hover { border-color: var(--border-strong); }
+    .swatch-color { height: 56px; border-bottom: 1px solid var(--border); }
+    .swatch-meta { padding: 10px 12px; }
+    .swatch-name { font-size: 13px; font-weight: 600; }
+    .swatch-hex { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted-foreground); margin-top: 2px; }
+
+    /* Bands */
+    .band-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .band-tile {
+      border: 1px solid var(--border); border-radius: 10px; padding: 16px; min-height: 92px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+
+    /* Badges & Buttons */
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 38px; padding: 0 16px; border-radius: 8px;
+      font-size: 13.5px; font-weight: 500; font-family: var(--font-sans); cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .btn-primary { background: var(--primary); color: var(--primary-foreground); }
+    .btn-secondary { background: var(--card); color: var(--foreground); border-color: var(--border); }
+    .btn-ghost { background: var(--muted); color: var(--foreground); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 6px; border: 1px solid; padding: 3px 8px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+    }
+    .dot { width: 6px; height: 6px; border-radius: 999px; }
+    .b-emerald { background: var(--emerald-soft); color: var(--emerald-accent); border-color: var(--emerald-border); }
+    .b-amber { background: var(--amber-soft); color: var(--amber-accent); border-color: var(--amber-border); }
+    .b-crimson { background: var(--crimson-soft); color: var(--crimson-accent); border-color: var(--crimson-border); }
+    .b-neutral { background: var(--muted); color: var(--muted-foreground); border-color: var(--border); }
+
+    /* Type table */
+    .type-row {
+      display: grid; grid-template-columns: 180px 1fr; gap: 16px;
+      padding: 16px 0; border-bottom: 1px solid var(--border); align-items: baseline;
+    }
+    @media (max-width: 640px) { .type-row { grid-template-columns: 1fr; gap: 6px; } }
+
+    /* Token avatars */
+    .token-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+    .token-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 10px 6px 6px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card);
+    }
+    .token-ico {
+      width: 28px; height: 28px; border-radius: 7px;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: #ffffff; font-weight: 700; font-size: 11px; font-family: var(--font-mono);
+    }
+
+    /* Proof Card */
+    .proof-card {
+      max-width: 460px; border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--border); background: var(--card); box-shadow: var(--shadow-card);
+    }
+    .proof-kv {
+      display: flex; justify-content: space-between; gap: 12px;
+      padding: 10px 0; border-top: 1px solid var(--border); font-size: 12.5px;
+    }
+    .proof-foot {
+      margin-top: 14px; padding: 10px 12px; border-radius: 8px;
+      background: var(--emerald-soft); border: 1px solid var(--emerald-border);
+      display: flex; justify-content: space-between; align-items: center;
+      color: var(--emerald-accent); font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+    }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 60;
+      background: var(--primary); color: var(--primary-foreground);
+      padding: 8px 14px; border-radius: 8px; font-family: var(--font-mono); font-size: 12px;
+      opacity: 0; pointer-events: none; transition: opacity 160ms ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-inner">
+      <div class="brand">
+        <span class="mark md" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="23" height="23" fill="none">
+            <path d="M7.5 24.5V8.25L21.5 23.75V14.25" stroke="currentColor" stroke-width="3.1" stroke-linecap="square" stroke-linejoin="miter"/>
+            <path d="M21.5 5.5L23.15 9.35L27 11L23.15 12.65L21.5 16.5L19.85 12.65L16 11L19.85 9.35L21.5 5.5Z" fill="#10B981"/>
+          </svg>
+        </span>
+        <span class="wordmark">NortAI</span>
+        <span class="chain-pill">DESIGN.MD SPECIMEN</span>
+      </div>
+      <button id="themeToggle" class="theme-btn" type="button">Switch to Obsidian Dark</button>
+    </div>
+  </header>
+
+  <section style="background: var(--band-hero-bg);">
+    <div class="container">
+      <div class="eyebrow">00 · CANONICAL DESIGN SYSTEM</div>
+      <h1><span class="editorial" style="color: var(--emerald-accent);">Verifiable</span> design tokens for NortAI.</h1>
+      <p class="lead">
+        Visual specimen for NortAI's 9-section <code>DESIGN.md</code> — Clean Architectural Light by default with Pitch-Black Obsidian Dark parity, Geist + Instrument Serif + Geist Mono typography, six scroll surface bands, and institutional emerald status hierarchy.
+      </p>
+      <div class="row" style="margin-top: 24px;">
+        <div class="card" style="display:flex; align-items:center; gap:14px; padding:14px 18px;">
+          <span class="mark sm"><svg viewBox="0 0 32 32" width="20" height="20" fill="none"><path d="M7.5 24.5V8.25L21.5 23.75V14.25" stroke="currentColor" stroke-width="3.1" stroke-linecap="square"/><path d="M21.5 5.5L23.15 9.35L27 11L23.15 12.65L21.5 16.5L19.85 12.65L16 11L19.85 9.35L21.5 5.5Z" fill="#10B981"/></svg></span>
+          <span class="mark md"><svg viewBox="0 0 32 32" width="23" height="23" fill="none"><path d="M7.5 24.5V8.25L21.5 23.75V14.25" stroke="currentColor" stroke-width="3.1" stroke-linecap="square"/><path d="M21.5 5.5L23.15 9.35L27 11L23.15 12.65L21.5 16.5L19.85 12.65L16 11L19.85 9.35L21.5 5.5Z" fill="#10B981"/></svg></span>
+          <span class="mark lg"><svg viewBox="0 0 32 32" width="29" height="29" fill="none"><path d="M7.5 24.5V8.25L21.5 23.75V14.25" stroke="currentColor" stroke-width="3.1" stroke-linecap="square"/><path d="M21.5 5.5L23.15 9.35L27 11L23.15 12.65L21.5 16.5L19.85 12.65L16 11L19.85 9.35L21.5 5.5Z" fill="#10B981"/></svg></span>
+          <span style="padding:6px; border-radius:10px; background:#0b121e; display:inline-flex;">
+            <span class="mark md inv"><svg viewBox="0 0 32 32" width="23" height="23" fill="none"><path d="M7.5 24.5V8.25L21.5 23.75V14.25" stroke="currentColor" stroke-width="3.1" stroke-linecap="square"/><path d="M21.5 5.5L23.15 9.35L27 11L23.15 12.65L21.5 16.5L19.85 12.65L16 11L19.85 9.35L21.5 5.5Z" fill="#10B981"/></svg></span>
+          </span>
+          <div class="mono" style="font-size:11.5px; color:var(--muted-foreground);">NortAIMark · sm / md / lg / inverted</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="background: var(--band-cool-bg);">
+    <div class="container">
+      <div class="eyebrow">01 · COLOR PALETTE &amp; SEMANTIC ROLES</div>
+      <h2>Click any swatch to copy its token value</h2>
+      <div class="swatch-grid" id="swatches"></div>
+    </div>
+  </section>
+
+  <section style="background: var(--band-pure-bg);">
+    <div class="container">
+      <div class="eyebrow">02 · LAYERED SCROLL CADENCE</div>
+      <h2>Six alternating section backgrounds</h2>
+      <div class="band-strip">
+        <div class="band-tile" style="background: var(--band-hero-bg);">
+          <span class="mono" style="font-size:11px; color:var(--emerald-accent);">.band-hero</span>
+          <span style="font-size:13px; font-weight:500;">Emerald Mist</span>
+        </div>
+        <div class="band-tile" style="background: var(--band-cool-bg);">
+          <span class="mono" style="font-size:11px; color:var(--muted-foreground);">.band-cool</span>
+          <span style="font-size:13px; font-weight:500;">Cool Slate</span>
+        </div>
+        <div class="band-tile" style="background: var(--band-pure-bg);">
+          <span class="mono" style="font-size:11px; color:var(--muted-foreground);">.band-pure</span>
+          <span style="font-size:13px; font-weight:500;">Pure Canvas</span>
+        </div>
+        <div class="band-tile" style="background: var(--band-emerald-bg);">
+          <span class="mono" style="font-size:11px; color:var(--emerald-accent);">.band-emerald</span>
+          <span style="font-size:13px; font-weight:500;">Emerald Wash</span>
+        </div>
+        <div class="band-tile" style="background: var(--band-warm-bg);">
+          <span class="mono" style="font-size:11px; color:var(--muted-foreground);">.band-warm</span>
+          <span style="font-size:13px; font-weight:500;">Warm Parchment</span>
+        </div>
+        <div class="band-tile" style="background: var(--band-cta-bg); color:#f8fafc; border-color:#1e293b;">
+          <span class="mono" style="font-size:11px; color:#10b981;">.band-cta</span>
+          <span style="font-size:13px; font-weight:500;">Obsidian CTA</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="background: var(--band-emerald-bg);">
+    <div class="container">
+      <div class="eyebrow">03 · TYPOGRAPHY HIERARCHY</div>
+      <h2>Geist + Instrument Serif + Geist Mono</h2>
+      <div class="card">
+        <div class="type-row">
+          <div class="mono" style="font-size:11.5px; color:var(--muted-foreground);">Hero Display · 56px</div>
+          <div style="font-size:38px; font-weight:600; letter-spacing:-0.035em; line-height:1.05;">
+            <span class="editorial" style="color:var(--emerald-accent);">Verifiable</span> market state
+          </div>
+        </div>
+        <div class="type-row">
+          <div class="mono" style="font-size:11.5px; color:var(--muted-foreground);">Section H2 · 32px</div>
+          <div style="font-size:28px; font-weight:600; letter-spacing:-0.03em;">Stock Tokens trade 24/7. Traditional clocks don't.</div>
+        </div>
+        <div class="type-row">
+          <div class="mono" style="font-size:11.5px; color:var(--muted-foreground);">Price Display · 36px</div>
+          <div class="mono" style="font-size:34px; font-weight:600; letter-spacing:-0.03em;">$268.1501 <span style="font-size:13px; font-weight:400; color:var(--muted-foreground);">USD · normalised</span></div>
+        </div>
+        <div class="type-row" style="border-bottom:none;">
+          <div class="mono" style="font-size:11.5px; color:var(--muted-foreground);">Eyebrow &amp; Hash · 11px</div>
+          <div class="mono" style="font-size:12px; color:var(--muted-foreground);">ANCHOR BLOCK #135743090 · 0x3c17a87a...ef15a3 · EIP-712 SIGNED</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="background: var(--band-warm-bg); border-bottom:none;">
+    <div class="container">
+      <div class="eyebrow">04 · COMPONENTS &amp; PROOF DOSSIER</div>
+      <h2>Buttons, Status Badges, Brand Avatars &amp; Elevated Card</h2>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; align-items: start;">
+        <div class="card" style="display:flex; flex-direction:column; gap:20px;">
+          <div>
+            <div class="eyebrow">Buttons</div>
+            <div class="row">
+              <button class="btn btn-primary" type="button">Open Live Explorer →</button>
+              <button class="btn btn-secondary" type="button">Verify a Proof</button>
+              <button class="btn btn-ghost" type="button">★ Watchlist (4)</button>
+            </div>
+          </div>
+          <div>
+            <div class="eyebrow">Semantic Status Badges</div>
+            <div class="row">
+              <span class="badge b-emerald"><span class="dot" style="background:var(--emerald-accent)"></span>OFFICIAL · VERIFIED</span>
+              <span class="badge b-amber"><span class="dot" style="background:var(--amber-accent)"></span>PRE_MARKET · DIVERGENCE</span>
+              <span class="badge b-crimson"><span class="dot" style="background:var(--crimson-accent)"></span>TAMPER REJECTED</span>
+              <span class="badge b-neutral">OPEN ACCESS · $NORT READY</span>
+            </div>
+          </div>
+          <div>
+            <div class="eyebrow">Stock Token Official Brand Accents</div>
+            <div class="token-grid">
+              <div class="token-chip"><span class="token-ico" style="background:#4285F4;">G</span><span class="mono" style="font-size:12px;">GOOGL</span></div>
+              <div class="token-chip"><span class="token-ico" style="background:#76B900;">N</span><span class="mono" style="font-size:12px;">NVDA</span></div>
+              <div class="token-chip"><span class="token-ico" style="background:#E31937;">T</span><span class="mono" style="font-size:12px;">TSLA</span></div>
+              <div class="token-chip"><span class="token-ico" style="background:#D97757;">A</span><span class="mono" style="font-size:12px;">ANT</span></div>
+              <div class="token-chip"><span class="token-ico" style="background:#111827;"></span><span class="mono" style="font-size:12px;">AAPL</span></div>
+              <div class="token-chip"><span class="token-ico" style="background:#00A4EF;">M</span><span class="mono" style="font-size:12px;">MSFT</span></div>
+              <div class="token-chip"><span class="token-ico" style="background:#0052FF;">C</span><span class="mono" style="font-size:12px;">COIN</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="proof-card">
+          <div style="height:3px; background:#4285F4;"></div>
+          <div style="padding:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span class="token-ico" style="width:36px; height:36px; border-radius:9px; background:#4285F4; font-size:14px;">G</span>
+                <div>
+                  <div style="font-weight:600; font-size:15px;">GOOGL</div>
+                  <div style="font-size:12px; color:var(--muted-foreground);">Alphabet Class A · Robinhood Token</div>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div class="mono" style="font-size:10px; color:var(--muted-foreground);">CHAINLINK BASIS</div>
+                <div class="mono" style="font-size:13px; font-weight:600; color:var(--emerald-accent);">+33.8 bps</div>
+              </div>
+            </div>
+            <div class="mono" style="font-size:32px; font-weight:600; letter-spacing:-0.03em; margin:16px 0 14px;">
+              $268.1501 <span style="font-size:12px; font-weight:400; color:var(--muted-foreground);">USD · normalised</span>
+            </div>
+            <div class="proof-kv"><span style="color:var(--muted-foreground);">uiMultiplier()</span><span class="mono">1.000728137619×</span></div>
+            <div class="proof-kv"><span style="color:var(--muted-foreground);">Anchor Block</span><span class="mono">#135743090</span></div>
+            <div class="proof-kv"><span style="color:var(--muted-foreground);">Content Hash</span><span class="mono">0x3c17a87a...ef15a3</span></div>
+            <div class="proof-foot">
+              <span>EIP-712 SIGNED · RFC 8785</span>
+              <span>Verify On-Chain ✓</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast">Copied</div>
+
+  <script>
+    const SWATCHES = {
+      light: [
+        { name: "Canvas", hex: "#FFFFFF", role: "--background" },
+        { name: "Primary Ink", hex: "#0B0F17", role: "--foreground" },
+        { name: "Stepped Surface", hex: "#F7F8FA", role: "--surface" },
+        { name: "Muted Ink", hex: "#475467", role: "--muted-foreground" },
+        { name: "Hairline Border", hex: "#E4E7EC", role: "--border" },
+        { name: "Institutional Emerald", hex: "#047857", role: "--emerald-accent" },
+        { name: "Signal Amber", hex: "#B45309", role: "--amber-accent" },
+        { name: "Alert Crimson", hex: "#DC2626", role: "--crimson-accent" }
+      ],
+      dark: [
+        { name: "Obsidian Canvas", hex: "#090B0E", role: "--background" },
+        { name: "Off-White Ink", hex: "#F4F6F9", role: "--foreground" },
+        { name: "Elevated Card", hex: "#11151C", role: "--card" },
+        { name: "Muted Ink", hex: "#98A2B3", role: "--muted-foreground" },
+        { name: "Steel Hairline", hex: "#1E242E", role: "--border" },
+        { name: "Emerald Signal", hex: "#10B981", role: "--emerald-accent" },
+        { name: "Amber Signal", hex: "#F59E0B", role: "--amber-accent" },
+        { name: "Crimson Signal", hex: "#F87171", role: "--crimson-accent" }
+      ]
+    };
+
+    const grid = document.getElementById("swatches");
+    const toggle = document.getElementById("themeToggle");
+    const toast = document.getElementById("toast");
+    let toastTimer;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 1500);
+    }
+
+    function renderSwatches() {
+      const dark = document.documentElement.classList.contains("dark");
+      toggle.textContent = dark ? "Switch to Architectural Light" : "Switch to Obsidian Dark";
+      const list = dark ? SWATCHES.dark : SWATCHES.light;
+      grid.innerHTML = "";
+      list.forEach((s) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "swatch";
+        btn.innerHTML = `<div class="swatch-color" style="background:${s.hex};"></div><div class="swatch-meta"><div class="swatch-name">${s.name}</div><div class="swatch-hex">${s.hex} · ${s.role}</div></div>`;
+        btn.onclick = () => {
+          navigator.clipboard?.writeText(s.hex).catch(() => {});
+          showToast(`Copied ${s.hex} (${s.role})`);
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    toggle.onclick = () => {
+      document.documentElement.classList.toggle("dark");
+      renderSwatches();
+    };
+    renderSwatches();
+  </script>
+</body>
+</html>
