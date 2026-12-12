@@ -52,10 +52,8 @@ export const metadata: Metadata = {
 const THEME_INIT_SCRIPT = `
 (function(){
   try {
-    var t = localStorage.getItem('nortai-theme');
-    if (t === 'dark') document.documentElement.classList.add('dark');
-    var p = localStorage.getItem('nortai-palette');
-    document.documentElement.setAttribute('data-palette', p || 'prism');
+    document.documentElement.classList.remove('dark');
+    document.documentElement.removeAttribute('data-palette');
   } catch (e) {}
 })();
 `;
