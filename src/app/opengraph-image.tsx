@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const alt =
-  "NortAI — The Verifiable Truth Layer for AI Agents in Finance";
+  "NortAI — Five agents read the market before you trade it";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -97,7 +97,7 @@ export default function OpenGraphImage() {
                     letterSpacing: "0.1em",
                   }}
                 >
-                  ROBINHOOD CHAIN · CHAIN ID 4663
+                  SOLANA · AGENT COUNCIL
                 </span>
               </div>
             </div>
@@ -116,7 +116,7 @@ export default function OpenGraphImage() {
                 color: "#047857",
               }}
             >
-              LIVE ON MAINNET
+              LIVE MARKET RADAR
             </div>
           </div>
 
@@ -140,9 +140,9 @@ export default function OpenGraphImage() {
                 color: "#0A1412",
               }}
             >
-              <span>The verifiable truth layer</span>
+              <span>Five agents read the market</span>
               <span style={{ color: "#047857" }}>
-                for AI agents in finance.
+                before you trade it.
               </span>
             </div>
             <div
@@ -154,8 +154,8 @@ export default function OpenGraphImage() {
                 maxWidth: 880,
               }}
             >
-              Session-aware market clocks, exact 18-decimal multiplier math,
-              native MCP tools, and block-pinned EIP-712 proofs.
+              Top gainers and losers, meme coins, hot Solana pools and stock tokens,
+              checked by an agent council and signed into a verifiable record.
             </div>
           </div>
 
@@ -175,12 +175,12 @@ export default function OpenGraphImage() {
           >
             <div style={{ display: "flex", gap: 30 }}>
               <div style={{ display: "flex", gap: 7 }}>
-                <span style={{ color: "#0A1412", fontWeight: 700 }}>36</span>
-                <span>Chainlink Feeds</span>
+                <span style={{ color: "#0A1412", fontWeight: 700 }}>5</span>
+                <span>Agents</span>
               </div>
               <div style={{ display: "flex", gap: 7 }}>
-                <span style={{ color: "#0A1412", fontWeight: 700 }}>212</span>
-                <span>Stock Tokens</span>
+                <span style={{ color: "#0A1412", fontWeight: 700 }}>CoinGecko</span>
+                <span>Market data</span>
               </div>
               <div style={{ display: "flex", gap: 7 }}>
                 <span style={{ color: "#0A1412", fontWeight: 700 }}>

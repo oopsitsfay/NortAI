@@ -10,6 +10,7 @@ import { ENGINE_VERSION, SCHEMA_ID, type AssetStateEvidence } from "../schema/ty
 import type { StockTokenCouncil } from "../council/council";
 import type { EvidenceService } from "../service";
 import { registerCouncilRoutes } from "./council-routes";
+import { registerRadarRoutes } from "./radar-routes";
 
 type AppEnv = {
   Variables: {
@@ -142,6 +143,20 @@ function buildOpenApiSpec() {
           responses: { "200": { description: "Council run" }, "400": { description: "Invalid tickers" }, "503": { description: "Council not configured" } },
         },
       },
+      "/v1/markets": {
+        get: {
+          summary: "Market radar: top gainers and losers, meme coins and trending Solana pools from CoinGecko, with nortAI's rule-written brief (and an optional AI rewrite, ?ai=false to skip)",
+          responses: { "200": { description: "Market radar" }, "503": { description: "No CoinGecko key on this server" } },
+        },
+      },
+      "/v1/markets/rules": { get: { summary: "The market radar brief's rules version and thresholds", responses: { "200": { description: "Rules" } } } },
+      "/v1/markets/pools/{address}/trades": {
+        get: {
+          summary: "Latest trades in one Solana pool (buy or sell, USD size, price, trader)",
+          parameters: [{ name: "address", in: "path", required: true, schema: { type: "string" } }],
+          responses: { "200": { description: "Trades" }, "400": { description: "Not a Solana address" } },
+        },
+      },
       "/v1/council/status": { get: { summary: "Council setup (CoinGecko key set, summary model) and recent runs", responses: { "200": { description: "Status" } } } },
       "/v1/council/latest": { get: { summary: "Most recent council run", responses: { "200": { description: "Council run" }, "404": { description: "No runs yet" } } } },
       "/v1/council/runs/{id}": {
@@ -187,6 +202,7 @@ Read-only, session-aware proof and signal layer for Stock Tokens on Robinhood Ch
 - PUT|PATCH /v1/agent-sessions/{id}/watchlist · GET /v1/agent-sessions/{id}[/transcript|/export] · DELETE /v1/agent-sessions/{id}
 - POST /v1/agent-sessions/import — Restore a saved export after hash-chain verification · POST /v1/agent-sessions/verify — Verify an export offline.
 - GET /v1/council[?symbols=NVDA,TSLA&venues=solana,robinhood_chain&summary=false&fresh=true] — Stock token council: price, peg, liquidity and market agents check each stock token on Solana (xStocks, default) and optionally Robinhood Chain using CoinGecko data and nortAI's signed proof; a super agent writes one plain verdict per ticker. Every input, finding and decision is in a signed, hash-linked record.
+- GET /v1/markets[?ai=false] — Market radar: top gainers and losers, meme coins and trending Solana pools from CoinGecko, plus nortAI's brief (each agent's line and one overall mood). GET /v1/markets/pools/{address}/trades — latest trades in one pool. GET /v1/markets/rules — brief thresholds.
 - GET /v1/council/status · GET /v1/council/latest · GET /v1/council/runs/{id} · POST /v1/council/verify — Council setup, past runs, and offline re-verification (hashes, signature, and a full re-run of every agent).
 - GET /openapi.json — OpenAPI 3.1 schema.
 
@@ -534,6 +550,7 @@ export function createApp(service: EvidenceService, opts: CreateAppOptions = {})
 
   registerAgentSessionRoutes(app, service);
   registerCouncilRoutes(app, opts.council, service.signerAddress);
+  registerRadarRoutes(app, opts.council);
 
   app.get("/openapi.json", (c) => c.json(buildOpenApiSpec()));
   app.get("/llms.txt", (c) => c.text(buildLlmsTxt(service)));
