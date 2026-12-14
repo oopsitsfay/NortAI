@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { NortAIMark } from "./brand-mark";
 
 const NAV_ITEMS = [
+  { href: "/chat", label: "Chat" },
   { href: "/check", label: "Rug check" },
   { href: "/#brief", label: "Brief" },
   { href: "/#markets", label: "Markets" },

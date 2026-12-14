@@ -9,6 +9,7 @@
 //     get_agent_session_transcript / export_agent_session / import_agent_session / verify_agent_session
 //   - run_stock_token_council / verify_council_run (when a council is passed in)
 //   - check_token / search_tokens / get_market_radar (rug check and market radar, same CoinGecko key)
+//   - ask_nortai (chat mode: ask the agents in plain words)
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -17,6 +18,7 @@ import { normaliseCouncilSymbols, normaliseCouncilVenues, type StockTokenCouncil
 import { verifyCouncilRun } from "../council/record";
 import type { CouncilRun } from "../council/types";
 import { normaliseWatchlist, verifyAgentSessionExport, type AgentSessionExport } from "../core/agent-session";
+import { ChatService } from "../chat/service";
 import { MarketRadarService } from "../markets/radar";
 import { guessNetwork, isTokenNetwork, TOKEN_NETWORKS, TokenCheckService, validTokenAddress } from "../markets/token-check";
 import { ENGINE_VERSION, type AssetStateEvidence } from "../schema/types";
@@ -359,6 +361,35 @@ function registerCouncilTools(server: McpServer, council: StockTokenCouncil) {
       if (network && !isTokenNetwork(network)) return fail(`Unknown network. Use one of: ${networks}.`);
       const res = await tokens.search(query, network && isTokenNetwork(network) ? network : undefined);
       return res.ok ? json(res.data) : fail(`CoinGecko search failed: ${res.error}`);
+    },
+  );
+
+  const chatService = new ChatService(tokens, radar, council, council.chat);
+  server.registerTool(
+    "ask_nortai",
+    {
+      description:
+        "Ask nortAI's agents a question in plain words: a contract address or token name (rug check), 'who holds it?', 'did the dev sell?', 'show the chart', 'bonk vs wif', 'top gainers', 'hot pools', 'how's the market?'. Returns each agent's reply with data cards, and a context to send back for follow-up questions. Not financial advice.",
+      inputSchema: {
+        message: z.string().describe("The question, up to 500 characters."),
+        context_json: z.string().optional().describe("The `context` object from the previous answer, as a JSON string, for follow-ups."),
+      },
+    },
+    async ({ message, context_json }) => {
+      if (!chatService.enabled) return fail("Chat needs COINGECKO_API_KEY on this server.");
+      let context = {};
+      if (context_json) {
+        try {
+          const parsed = JSON.parse(context_json) as { token?: { network?: string; address?: string; symbol?: string | null } | null };
+          const t = parsed.token;
+          if (t && typeof t.network === "string" && typeof t.address === "string" && isTokenNetwork(t.network) && validTokenAddress(t.network, t.address)) {
+            context = { token: { network: t.network, address: t.address, symbol: t.symbol ?? null } };
+          }
+        } catch {
+          return fail("context_json must be the JSON context from a previous answer.");
+        }
+      }
+      return json(await chatService.reply({ message, context }));
     },
   );
 

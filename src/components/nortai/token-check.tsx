@@ -26,7 +26,7 @@ const NETWORK_LABEL = Object.fromEntries(NETWORKS.map((n) => [n.id, n.label])) a
 const SOLANA_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const EVM_RE = /^0x[0-9a-fA-F]{40}$/;
 
-const AGENT: Record<TokenAgent, { label: string; mascot: MascotName; tint: string }> = {
+export const AGENT: Record<TokenAgent, { label: string; mascot: MascotName; tint: string }> = {
   safety: { label: "Safety agent", mascot: "peg", tint: "bg-[#f1ebfb]" },
   liquidity: { label: "Liquidity agent", mascot: "liquidity", tint: "bg-[#fdf0e3]" },
   market: { label: "Market agent", mascot: "market", tint: "bg-[#fcebea]" },
@@ -34,7 +34,7 @@ const AGENT: Record<TokenAgent, { label: string; mascot: MascotName; tint: strin
   super: { label: "nortAI", mascot: "nortai", tint: "bg-emerald-soft" },
 };
 
-const LEVEL: Record<RugLevel, { label: string; stroke: string; text: string; soft: string }> = {
+export const LEVEL: Record<RugLevel, { label: string; stroke: string; text: string; soft: string }> = {
   low: { label: "Lower risk", stroke: "var(--emerald-accent)", text: "text-emerald-accent", soft: "bg-emerald-soft border-emerald-border" },
   medium: { label: "Some risk", stroke: "var(--amber-accent)", text: "text-amber-accent", soft: "bg-amber-soft border-amber-border" },
   high: { label: "High risk", stroke: "var(--crimson-accent)", text: "text-crimson-accent", soft: "bg-crimson-soft border-crimson-border" },
@@ -123,7 +123,7 @@ function toSaved(c: TokenCheck): SavedToken {
 
 /* ------------------------------------------------------------------ pieces */
 
-function ScoreRing({ score, level, size = 132 }: { score: number | null; level: RugLevel; size?: number }) {
+export function ScoreRing({ score, level, size = 132 }: { score: number | null; level: RugLevel; size?: number }) {
   const [shown, setShown] = useState(0);
   useEffect(() => {
     const id = window.setTimeout(() => setShown(score ?? 0), 60);
@@ -150,8 +150,13 @@ function ScoreRing({ score, level, size = 132 }: { score: number | null; level: 
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className={cn("font-mono text-[32px] font-semibold leading-none tabular-nums", L.text)}>{score ?? "?"}</span>
-        <span className="mt-1 text-[11px] font-medium text-muted-foreground">safety / 100</span>
+        <span
+          className={cn("font-mono font-semibold leading-none tabular-nums", L.text)}
+          style={{ fontSize: Math.round(size * 0.24) }}
+        >
+          {score ?? "?"}
+        </span>
+        <span className="mt-1 text-[10px] font-medium text-muted-foreground">{size >= 110 ? "safety / 100" : "/ 100"}</span>
       </div>
     </div>
   );
