@@ -7,6 +7,28 @@ Answers one question cleanly:
 
 ---
 
+## Agent council (CoinGecko Long Tail, agent track)
+
+The home page is a **stock token council**: four specialist agents and a super agent that check tokenized stocks on **Solana (xStocks)** first, and on **Robinhood Chain** when asked (`venues=solana,robinhood_chain`).
+
+| Agent | Reads | Checks |
+|---|---|---|
+| Price | CoinGecko on-chain token prices and last trade (`/onchain/simple/networks/solana/token_price`), category markets | Price age; per-share gap between chains |
+| Peg | Token price vs nortAI's signed real-stock price | Gap to one share, softened when the stock market is closed |
+| Liquidity | Pool reserves and 24h volume (CoinGecko on-chain) | Thin pools or low volume |
+| Market | nortAI session clocks, halts, corporate actions | Whether the market is open, halted or mid split/dividend |
+| Super | All findings | One plain verdict per token, plus an optional AI summary |
+
+The agents are fixed rules ([src/council](src/council)), so the same inputs always give the same finding. Every input, finding, verdict and summary is a hash-linked entry; the run's head hash is signed with EIP-712 (`CouncilAttestation`), and each run links to the previous one. `POST /v1/council/verify` re-checks every hash and the signature, then re-runs all five agents from the logged inputs.
+
+- `GET /v1/council?symbols=NVDA,TSLA&venues=solana,robinhood_chain&summary=false&fresh=true`
+- `GET /v1/council/status`, `GET /v1/council/latest`, `GET /v1/council/runs/:id`, `POST /v1/council/verify`
+- MCP tools: `run_stock_token_council`, `verify_council_run`
+
+Set `COINGECKO_API_KEY` (and `COINGECKO_API_PLAN=demo` for a Demo key). The key is only ever sent as a request header.
+
+The original Robinhood Chain build (below) now lives at `/robinhood`, with the Explorer, Alerts, Verify and Developers pages unchanged.
+
 ## Architecture
 
 Every response (`agent-evidence/asset-state@0.1`) strictly separates four layers:
@@ -126,9 +148,12 @@ npm run verify -- package.json --onchain --expected-signer 0x...
 | `BUILDER_TIER_MIN_TOKENS` | No | `100000` | Minimum whole-token balance for `Builder` tier |
 | `AUTH_SECRET` | No | Random per boot | HMAC-SHA256 secret for signing wallet auth bearer tokens |
 | `SEQUENCER_UPTIME_FEED` | No | Unconfigured | Optional Chainlink L2 Sequencer Uptime Feed proxy address when published for chain 4663 |
-| `AI_SUMMARY_API_KEY` | No | Disabled | Enables `?explain=true` / `include_interpretation` (verifiable AI summary) |
-| `AI_SUMMARY_BASE_URL` | No | Built-in gateway | Confidential inference gateway base URL |
-| `AI_SUMMARY_MODEL` | No | Built-in enclave model | Model ID used for summaries |
+| `AI_SUMMARY_PROVIDER` | No | `openai_compatible` | `openai_compatible`, `anthropic` or `confidential_gateway` (signed enclave receipts) |
+| `AI_SUMMARY_API_KEY` | No | Disabled | Enables `?explain=true` / `include_interpretation` and the council's AI summary |
+| `AI_SUMMARY_BASE_URL` | No | Provider default | Base URL for the chosen provider |
+| `AI_SUMMARY_MODEL` | No | `gpt-4o-mini` (openai_compatible) | Model ID; required for `anthropic` |
+| `COINGECKO_API_KEY` | For the council | Disabled | CoinGecko key the council agents read prices, pools and volume with |
+| `COINGECKO_API_PLAN` | No | `pro` | `pro` (Analyst and up, pro-api.coingecko.com) or `demo` |
 
 See [NortAI_Architecture_Utility_and_Verifiable_AI_Roadmap.docx](docs/NortAI_Architecture_Utility_and_Verifiable_AI_Roadmap.docx) for the full architecture, user adoption, utility token design, and 4-stage verifiable AI roadmap.
 
@@ -142,7 +167,8 @@ The site is a Next.js app ([vercel.json](vercel.json) sets `"framework": "nextjs
 2. Add persistent Environment Variables in Vercel Project Settings (see [.env.example](.env.example)):
    - `EVIDENCE_SIGNER_KEY` — persistent `0x` 32-byte private key so every serverless instance signs with the same EIP-712 signer address.
    - `AUTH_SECRET` — persistent random secret for verifying wallet-auth bearer tokens across instances.
-   - *(Optional later)* `UTILITY_TOKEN_ADDRESS`, `ROBINHOOD_RPC_URL`, `AI_SUMMARY_API_KEY`.
+   - `COINGECKO_API_KEY` for the agent council.
+   - *(Optional later)* `UTILITY_TOKEN_ADDRESS`, `ROBINHOOD_RPC_URL`, `AI_SUMMARY_PROVIDER` + `AI_SUMMARY_API_KEY`.
 3. Deploy — the pages above are served by Next.js and `/v1/*` serves the CORS-enabled REST API.
 
 [src/index.ts](src/index.ts) still exports a plain Hono app for running the API on other hosts; Vercel doesn't use it.

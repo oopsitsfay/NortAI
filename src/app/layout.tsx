@@ -28,11 +28,11 @@ const instrumentSerif = Instrument_Serif({
 export const metadata: Metadata = {
   metadataBase: new URL("https://nortai.vercel.app"),
   title: {
-    default: "NortAI — Verifiable Market State for Stock Tokens",
+    default: "NortAI — An Agent Council for Stock Tokens",
     template: "%s · NortAI",
   },
   description:
-    "Session-aware market intelligence, exact 18-decimal corporate-action normalisation, and block-pinned EIP-712 proofs for Stock Tokens on Robinhood Chain (chain ID 4663).",
+    "Four agents and a super agent check stock tokens on Solana with CoinGecko data, and sign every step into a verifiable record. Plus session-aware, signed market state for Stock Tokens on Robinhood Chain (4663).",
   openGraph: {
     title: "NortAI — Verifiable Market State for Stock Tokens",
     description:

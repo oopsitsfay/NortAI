@@ -135,9 +135,14 @@ export type Signal = z.infer<typeof SignalSchema>;
 
 export const InterpretationSchema = z.object({
   labelled: z.literal("model_interpretation"),
-  provider: z.literal("confidential_ai"),
+  /** "confidential_ai" = attested enclave gateway; the others are plain model services (see adapters/ai-summary.ts). */
+  provider: z.enum(["confidential_ai", "openai_compatible", "anthropic"]),
   model: z.string(),
   text: z.string(),
+  /** keccak256 of the canonical {provider, model, system, user} input nortAI sent to the model. */
+  input_hash: z.string().optional(),
+  /** keccak256 of the exact returned text. */
+  text_hash: z.string().optional(),
   receipt_id: z.string().nullable(),
   receipt_url: z.string().nullable(),
   attestation_url: z.string().nullable(),

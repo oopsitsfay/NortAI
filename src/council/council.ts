@@ -1,0 +1,336 @@
+// Orchestrates one council run: gathers CoinGecko data for each ticker on Solana (xStocks) and Robinhood
+// Chain, reads nortAI's own signed proof for the real stock, runs the four agents and the super agent,
+// optionally asks the swappable AI model for a summary, and seals everything into the signed record.
+import { randomBytes } from "node:crypto";
+import type { Hex } from "viem";
+import type { ChatModel } from "../adapters/ai-summary";
+import {
+  CATEGORY_ROBINHOOD_CHAIN_STOCKS,
+  CATEGORY_XSTOCKS,
+  ONCHAIN_NETWORK_SOLANA,
+  PLATFORM_SOLANA,
+  type CgMarket,
+  type CoinGeckoClient,
+  type OnchainTokenQuote,
+} from "../adapters/coingecko";
+import type { FetchOutcome } from "../adapters/robinhood-rhj";
+import { buildVerdict } from "../core/verdict";
+import type { AssetStateEvidence } from "../schema/types";
+import type { EvidenceService } from "../service";
+import { runAgents } from "./agents";
+import { buildCouncilRecord } from "./record";
+import { decide, SUPER_AGENT_SYSTEM_PROMPT, superAgentPrompt } from "./super-agent";
+import {
+  COUNCIL_RULES_VERSION,
+  COUNCIL_SCHEMA,
+  DEFAULT_COUNCIL_THRESHOLDS,
+  type CouncilAssetInput,
+  type CouncilRun,
+  type CouncilSourceRef,
+  type CouncilSummary,
+  type CouncilThresholds,
+  type StockReference,
+  type Venue,
+  type VenueQuote,
+  VENUES,
+} from "./types";
+
+export const DEFAULT_COUNCIL_SYMBOLS = ["NVDA", "TSLA", "AAPL", "GOOGL", "AMZN"];
+/** Solana first. Robinhood Chain is checked only when asked for. */
+export const DEFAULT_COUNCIL_VENUES: Venue[] = ["solana"];
+
+export function normaliseCouncilVenues(raw: string[] | undefined): { ok: true; venues: Venue[] } | { ok: false; message: string } {
+  if (!raw || raw.length === 0) return { ok: true, venues: [...DEFAULT_COUNCIL_VENUES] };
+  const out: Venue[] = [];
+  for (const r of raw) {
+    const v = r.trim().toLowerCase().replace(/[\s-]+/g, "_");
+    const venue = v === "robinhood" ? "robinhood_chain" : v;
+    if (!(VENUES as readonly string[]).includes(venue)) return { ok: false, message: `"${r}" is not a supported chain. Use solana or robinhood_chain.` };
+    if (!out.includes(venue as Venue)) out.push(venue as Venue);
+  }
+  // Keep a stable order so records and cache keys don't depend on how the caller listed them.
+  return { ok: true, venues: VENUES.filter((v) => out.includes(v)) };
+}
+export const MAX_COUNCIL_SYMBOLS = 10;
+const TICKER_RE = /^[A-Z][A-Z0-9.]{0,9}$/;
+
+export function normaliseCouncilSymbols(raw: string[] | undefined): { ok: true; symbols: string[] } | { ok: false; message: string } {
+  const list = (raw && raw.length > 0 ? raw : DEFAULT_COUNCIL_SYMBOLS).map((s) => s.trim().toUpperCase()).filter(Boolean);
+  const unique = [...new Set(list)];
+  const bad = unique.find((s) => !TICKER_RE.test(s));
+  if (bad) return { ok: false, message: `"${bad}" is not a stock ticker.` };
+  if (unique.length > MAX_COUNCIL_SYMBOLS) return { ok: false, message: `At most ${MAX_COUNCIL_SYMBOLS} tickers per council run.` };
+  return { ok: true, symbols: unique };
+}
+
+/** Picks the CoinGecko market for a ticker in a stock token category (xStocks use a trailing "x", e.g. NVDAx). */
+export function matchMarket(markets: CgMarket[], ticker: string): CgMarket | null {
+  const t = ticker.toUpperCase();
+  const candidates = markets.filter((m) => {
+    const s = m.symbol.toUpperCase();
+    return s === t || s === `${t}X` || s === `${t}.X`;
+  });
+  if (candidates.length === 0) return null;
+  return candidates.reduce((best, m) => ((m.market_cap ?? 0) > (best.market_cap ?? 0) ? m : best));
+}
+
+function num(v: unknown): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  const n = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Reads the real-stock reference out of a signed nortAI evidence package. */
+export function referenceFromEvidence(pkg: AssetStateEvidence, symbol: string): StockReference | null {
+  if (pkg.asset_identity.status !== "matched_to_official_asset_record") return null;
+  const drv = (id: string) => pkg.derivations.find((d) => d.id === id && d.status === "ok");
+  const implied = pkg.derivations.find((d) => d.type === "implied_underlying_share_price" && d.status === "ok");
+  const share = num(drv("drv_rhj_underlying_mid")?.value) ?? num(implied?.value);
+  const multObs = pkg.observations.find((o) => o.id === "obs_rhj_current_multiplier" && o.status === "ok");
+  const multiplier = num(drv("drv_onchain_multiplier")?.value) ?? num(multObs?.value);
+  const token =
+    num(drv("drv_rhj_normalised_token_mid")?.value) ?? num(drv("drv_rhj_reported_token_mid")?.value) ?? (share !== null && multiplier !== null ? share * multiplier : null);
+  return {
+    symbol,
+    evidence_hash: pkg.evidence.content_hash,
+    signer: pkg.evidence.signature?.signer ?? null,
+    share_price_usd: share,
+    token_price_usd: token,
+    multiplier,
+    session: pkg.session.end_user_clock.name,
+    trading_halt: pkg.session.trading_halt,
+    verdict: buildVerdict(pkg),
+    source_id: `nortai_evidence_${symbol}`,
+  };
+}
+
+function sourceFrom<T>(id: string, name: string, o: FetchOutcome<T>): CouncilSourceRef {
+  return o.ok
+    ? { id, name, endpoint: o.endpoint, observed_at: o.observedAt, raw_hash: o.rawHash, ok: true }
+    : { id, name, endpoint: o.endpoint, observed_at: o.observedAt, raw_hash: null, ok: false, error: o.error };
+}
+
+function venueQuote(venue: Venue, m: CgMarket, sourceId: string, onchain: VenueQuote["onchain"]): VenueQuote {
+  return {
+    venue,
+    coin_id: m.id,
+    symbol: m.symbol,
+    name: m.name,
+    price_usd: m.current_price ?? null,
+    volume_24h_usd: m.total_volume ?? null,
+    market_cap_usd: m.market_cap ?? null,
+    change_24h_pct: m.price_change_percentage_24h ?? null,
+    last_updated: m.last_updated ?? null,
+    source_id: sourceId,
+    onchain,
+  };
+}
+
+export interface StockTokenCouncilOptions {
+  coingecko: CoinGeckoClient;
+  evidence: EvidenceService;
+  /** Swappable model the super agent uses for its written summary (optional). */
+  chat?: ChatModel;
+  signerPrivateKey?: Hex;
+  thresholds?: Partial<CouncilThresholds>;
+  /** Reuse a run for the same tickers for this long (default 60 s) so page views don't hammer CoinGecko. */
+  cacheTtlSec?: number;
+  /** Runs kept in memory (default 50). */
+  maxRuns?: number;
+}
+
+export interface CouncilRunOptions {
+  nowMs?: number;
+  /** Chains to check (default Solana only). */
+  venues?: Venue[];
+  includeSummary?: boolean;
+  /** Skip the short-lived run cache. */
+  fresh?: boolean;
+}
+
+export class StockTokenCouncil {
+  readonly coingecko: CoinGeckoClient;
+  readonly evidence: EvidenceService;
+  readonly chat?: ChatModel;
+  readonly thresholds: CouncilThresholds;
+  private readonly signerPrivateKey?: Hex;
+  private readonly cacheTtlMs: number;
+  private readonly maxRuns: number;
+  private readonly runs: CouncilRun[] = [];
+  private readonly cacheKeys = new Map<string, { run: CouncilRun; atMs: number }>();
+  private chainTail: Promise<unknown> = Promise.resolve();
+
+  constructor(opts: StockTokenCouncilOptions) {
+    this.coingecko = opts.coingecko;
+    this.evidence = opts.evidence;
+    this.chat = opts.chat;
+    this.signerPrivateKey = opts.signerPrivateKey;
+    this.thresholds = { ...DEFAULT_COUNCIL_THRESHOLDS, ...opts.thresholds };
+    this.cacheTtlMs = (opts.cacheTtlSec ?? 60) * 1000;
+    this.maxRuns = opts.maxRuns ?? 50;
+  }
+
+  get summaryEnabled(): boolean {
+    return Boolean(this.chat?.enabled);
+  }
+
+  latest(): CouncilRun | null {
+    return this.runs[this.runs.length - 1] ?? null;
+  }
+
+  get(runId: string): CouncilRun | null {
+    return this.runs.find((r) => r.run_id === runId) ?? null;
+  }
+
+  history(): { run_id: string; checked_at: string; symbols: string[]; head_hash: string; prev_run_head: string | null }[] {
+    return this.runs.map((r) => ({
+      run_id: r.run_id,
+      checked_at: r.checked_at,
+      symbols: r.symbols,
+      head_hash: r.head_hash,
+      prev_run_head: r.entries[0]?.prev_hash ?? null,
+    }));
+  }
+
+  async run(symbols: string[], opts: CouncilRunOptions = {}): Promise<CouncilRun> {
+    const includeSummary = opts.includeSummary ?? true;
+    const venues = opts.venues && opts.venues.length > 0 ? VENUES.filter((v) => opts.venues!.includes(v)) : [...DEFAULT_COUNCIL_VENUES];
+    const key = `${symbols.join(",")}|${venues.join(",")}|${includeSummary && this.summaryEnabled}`;
+    const nowMs = opts.nowMs ?? Date.now();
+    const hit = this.cacheKeys.get(key);
+    if (!opts.fresh && opts.nowMs === undefined && hit && nowMs - hit.atMs < this.cacheTtlMs) return hit.run;
+
+    const gathered = await this.gather(symbols, venues);
+    const findings = gathered.inputs.flatMap((i) => runAgents(i, nowMs, this.thresholds));
+    const decisions = symbols.map((s) => decide(s, findings, venues));
+
+    let summary: CouncilSummary | null = null;
+    let summaryNote: string | null = null;
+    if (!includeSummary) summaryNote = "AI summary not requested.";
+    else if (!this.chat || !this.chat.enabled) summaryNote = `AI summary off: ${this.chat?.disabledReason ?? "no model configured"}`;
+    else {
+      try {
+        const r = await this.chat.complete(SUPER_AGENT_SYSTEM_PROMPT, superAgentPrompt(decisions, findings), { maxTokens: 300 });
+        summary = {
+          labelled: "model_interpretation",
+          provider: r.provider,
+          model: r.model,
+          text: r.text,
+          input_hash: r.input_hash,
+          text_hash: r.text_hash,
+          receipt_id: r.receipt_id,
+          privacy_note: r.privacy_note,
+          generated_at: r.generated_at,
+        };
+      } catch (err) {
+        summaryNote = `AI summary failed: ${err instanceof Error ? err.message : String(err)}`;
+      }
+    }
+
+    // Seal runs one at a time so each links to the previous run's head.
+    const sealed = this.chainTail.then(async () => {
+      const run = await buildCouncilRecord({
+        header: {
+          schema: COUNCIL_SCHEMA,
+          run_id: `cr_${randomBytes(8).toString("hex")}`,
+          checked_at: new Date(nowMs).toISOString(),
+          symbols,
+          rules_version: COUNCIL_RULES_VERSION,
+          thresholds: this.thresholds,
+          sources: gathered.sources,
+          prev_run_head: this.latest()?.head_hash ?? null,
+        },
+        inputs: gathered.inputs,
+        findings,
+        decisions,
+        summary,
+        summaryNote,
+        signerPrivateKey: this.signerPrivateKey,
+      });
+      this.runs.push(run);
+      if (this.runs.length > this.maxRuns) this.runs.splice(0, this.runs.length - this.maxRuns);
+      this.cacheKeys.set(key, { run, atMs: nowMs });
+      return run;
+    });
+    this.chainTail = sealed.catch(() => undefined);
+    return sealed;
+  }
+
+  /** Collects every agent input and the sources they came from. */
+  private async gather(symbols: string[], venues: Venue[]): Promise<{ inputs: CouncilAssetInput[]; sources: CouncilSourceRef[] }> {
+    const wantSol = venues.includes("solana");
+    const wantRh = venues.includes("robinhood_chain");
+    const [xstocks, rhChain, evidence] = await Promise.all([
+      wantSol ? this.coingecko.getCategoryMarkets(CATEGORY_XSTOCKS) : Promise.resolve(null),
+      wantRh ? this.coingecko.getCategoryMarkets(CATEGORY_ROBINHOOD_CHAIN_STOCKS) : Promise.resolve(null),
+      // nortAI's signed proof supplies the real-stock reference (price, multiplier, session, corporate actions).
+      this.evidence.getAssetStates(symbols).catch(() => null),
+    ]);
+    const sources: CouncilSourceRef[] = [];
+    if (xstocks) sources.push(sourceFrom("cg_markets_xstocks", "CoinGecko markets: xStocks (Solana)", xstocks));
+    if (rhChain) sources.push(sourceFrom("cg_markets_robinhood_chain", "CoinGecko markets: Robinhood Chain stocks", rhChain));
+
+    const solMarkets = new Map<string, CgMarket>();
+    const rhMarkets = new Map<string, CgMarket>();
+    for (const s of symbols) {
+      const sm = xstocks?.ok ? matchMarket(xstocks.data, s) : null;
+      const rm = rhChain?.ok ? matchMarket(rhChain.data, s) : null;
+      if (sm) solMarkets.set(s, sm);
+      if (rm && rm.id !== sm?.id) rhMarkets.set(s, rm);
+    }
+
+    // Solana pool depth: coin ids -> Solana mint addresses -> on-chain price, volume and reserves.
+    let solAddresses: Record<string, string> = {};
+    let onchain: Record<string, OnchainTokenQuote> = {};
+    const solIds = [...solMarkets.values()].map((m) => m.id);
+    if (solIds.length > 0) {
+      const addrs = await this.coingecko.getPlatformAddresses(PLATFORM_SOLANA, solIds);
+      sources.push(sourceFrom("cg_coin_platforms", "CoinGecko coin list with platforms", addrs));
+      if (addrs.ok) {
+        solAddresses = addrs.data;
+        const list = Object.values(solAddresses);
+        if (list.length > 0) {
+          const prices = await this.coingecko.getOnchainTokenPrices(ONCHAIN_NETWORK_SOLANA, list);
+          sources.push(sourceFrom("cg_onchain_solana", "CoinGecko on-chain token prices (Solana)", prices));
+          if (prices.ok) onchain = prices.data;
+        }
+      }
+    }
+
+    const inputs: CouncilAssetInput[] = symbols.map((symbol) => {
+      const pkg = evidence?.items.find((p) => (p.asset_identity.symbol ?? p.query).toUpperCase() === symbol) ?? null;
+      const reference = pkg ? referenceFromEvidence(pkg, symbol) : null;
+      if (pkg) {
+        sources.push({
+          id: `nortai_evidence_${symbol}`,
+          name: `nortAI signed evidence: ${symbol}`,
+          endpoint: `/v1/assets/${symbol}/state`,
+          observed_at: pkg.session.checked_at,
+          raw_hash: pkg.evidence.content_hash,
+          ok: pkg.asset_identity.status === "matched_to_official_asset_record",
+        });
+      }
+      const sm = solMarkets.get(symbol);
+      const rm = rhMarkets.get(symbol);
+      let solOnchain: VenueQuote["onchain"] = null;
+      if (sm) {
+        const addr = solAddresses[sm.id];
+        const q = addr ? onchain[addr] ?? onchain[addr.toLowerCase()] : undefined;
+        if (addr && q) solOnchain = { address: addr, ...q, source_id: "cg_onchain_solana" };
+      }
+      return {
+        symbol,
+        venues,
+        solana: sm ? venueQuote("solana", sm, "cg_markets_xstocks", solOnchain) : null,
+        robinhood_chain: rm ? venueQuote("robinhood_chain", rm, "cg_markets_robinhood_chain", null) : null,
+        reference,
+      };
+    });
+    return { inputs, sources };
+  }
+}
+
+/** Builds the council from environment settings (COINGECKO_API_KEY, COINGECKO_API_PLAN) and nortAI's service. */
+export function createDefaultCouncil(service: EvidenceService, coingecko: CoinGeckoClient, chat?: ChatModel): StockTokenCouncil {
+  return new StockTokenCouncil({ coingecko, evidence: service, chat, signerPrivateKey: service.signerPrivateKey });
+}
