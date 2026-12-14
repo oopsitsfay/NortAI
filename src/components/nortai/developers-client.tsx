@@ -144,7 +144,7 @@ console.log(check.valid, pkg.signals);`,
   return (
     <main className="mx-auto max-w-[1220px] px-4 pt-5 pb-12 sm:px-6 lg:px-8 space-y-6">
       {/* Header */}
-      <div className="glass-panel rounded-3xl p-5 sm:p-7 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="panel rounded-2xl p-5 sm:p-7 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <div className="type-eyebrow">
             API, MCP &amp; Non-Custodial Utility
@@ -165,7 +165,7 @@ console.log(check.valid, pkg.signals);`,
             type="button"
             disabled={walletBusy}
             onClick={connectWalletAndVerify}
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 cursor-pointer"
           >
             {walletBusy ? (
               <Loader2 className="size-4 animate-spin" />
@@ -178,7 +178,7 @@ console.log(check.valid, pkg.signals);`,
             <button
               type="button"
               onClick={clearSession}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card/85 px-4 text-[13px] text-muted-foreground hover:text-foreground cursor-pointer"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-4 text-[13px] text-muted-foreground hover:text-foreground cursor-pointer"
             >
               <LogOut className="size-3.5" />
               Sign Out
@@ -360,7 +360,7 @@ console.log(check.valid, pkg.signals);`,
           })}
         </div>
 
-        <div className="border-t border-border bg-surface/60 px-5 py-4 text-[13px] leading-relaxed text-muted-foreground flex items-start gap-2.5">
+        <div className="border-t border-border bg-surface px-5 py-4 text-[13px] leading-relaxed text-muted-foreground flex items-start gap-2.5">
           <KeyRound className="size-4 shrink-0 text-emerald-accent mt-0.5" />
           <div>
             <strong className="text-foreground">Fee-to-Infrastructure Loop:</strong>{" "}

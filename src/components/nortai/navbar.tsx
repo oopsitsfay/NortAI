@@ -74,30 +74,21 @@ export function Navbar() {
   }, []);
 
   return (
-    <header className="sticky top-3 z-40 mx-auto w-full max-w-[1220px] px-4 sm:px-6 lg:px-8">
-      <div className="glass-panel flex h-[58px] items-center justify-between gap-3 rounded-2xl md:rounded-full px-3.5 sm:px-5">
-        {/* Left Brand Lockup */}
-        <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-          <NortAIMark
-            size="sm"
-            className="transition-transform group-hover:scale-[1.04]"
-          />
+    <header className="sticky top-0 z-40 w-full border-b border-border bg-card">
+      <div className="mx-auto flex h-16 w-full max-w-[1220px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        {/* Brand: the nortAI character and wordmark */}
+        <Link href="/" className="flex items-center gap-2.5 shrink-0">
+          <NortAIMark size="sm" />
           <span className="flex items-center gap-2">
-            <span className="text-[16px] font-semibold tracking-[-0.025em] text-foreground">
-              NortAI
-              <span className="text-emerald-accent">.</span>
-            </span>
-            <span className="hidden lg:inline-block rounded-full border border-border bg-card/75 px-2 py-0.5 font-mono text-[11px] font-medium tracking-[0.12em] text-muted-foreground">
+            <span className="text-[17px] font-semibold tracking-[-0.03em] text-foreground">NortAI</span>
+            <span className="hidden lg:inline-block rounded-md bg-muted px-2 py-0.5 font-mono text-[11px] font-medium tracking-[0.1em] text-muted-foreground">
               {agentMode ? "SOLANA · AGENTS" : "CHAIN 4663"}
             </span>
           </span>
         </Link>
 
-        {/* Center Navigation Links */}
-        <nav
-          className="hidden md:flex items-center gap-0.5 rounded-full border border-border/70 bg-card/50 p-1"
-          aria-label="Primary navigation"
-        >
+        {/* Center navigation */}
+        <nav className="hidden md:flex items-center gap-1" aria-label="Primary navigation">
           {NAV_ITEMS.map((item) => {
             const active = isActive(item.href, pathname);
             return (
@@ -106,10 +97,8 @@ export function Navbar() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative rounded-full px-3.5 py-1 text-[13px] font-medium transition-all",
-                  active
-                    ? "bg-foreground text-background shadow-xs"
-                    : "text-muted-foreground hover:text-foreground hover:bg-card/70",
+                  "rounded-lg px-3 py-1.5 text-[13.5px] font-medium transition-colors",
+                  active ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted",
                 )}
               >
                 {item.label}
@@ -118,10 +107,10 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Right Controls (clean — no theme or palette toggles) */}
+        {/* Right controls */}
         <div className="flex items-center gap-2">
           <div
-            className="hidden lg:flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-1 font-mono text-[11px] text-muted-foreground tabular-nums"
+            className="hidden lg:flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1 font-mono text-[11px] text-muted-foreground tabular-nums"
             title="Live US Eastern Time (NYSE / Robinhood Session Clock)"
           >
             <span className="size-1.5 rounded-full bg-emerald-accent" aria-hidden="true" />
@@ -131,7 +120,7 @@ export function Navbar() {
 
           <Link
             href={cta.href}
-            className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-4 text-[12.5px] font-medium text-primary-foreground hover:opacity-90 transition-opacity"
+            className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
           >
             {cta.label}
             <ArrowUpRight className="size-3.5" />
@@ -143,24 +132,16 @@ export function Navbar() {
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav"
-            className="inline-flex md:hidden size-8 items-center justify-center rounded-full border border-border bg-card/75 text-foreground cursor-pointer"
+            className="inline-flex md:hidden size-9 items-center justify-center rounded-lg border border-border bg-card text-foreground cursor-pointer"
           >
-            {mobileOpen ? (
-              <X className="size-4" />
-            ) : (
-              <Menu className="size-4" />
-            )}
+            {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
         </div>
       </div>
 
-      {/* Floating Mobile Drawer */}
+      {/* Mobile drawer */}
       {mobileOpen && (
-        <nav
-          id="mobile-nav"
-          aria-label="Mobile navigation"
-          className="glass-panel mt-2 rounded-2xl p-4 md:hidden"
-        >
+        <nav id="mobile-nav" aria-label="Mobile navigation" className="border-t border-border bg-card px-4 py-3 md:hidden">
           <div className="flex flex-col gap-1">
             {NAV_ITEMS.map((item) => {
               const active = isActive(item.href, pathname);
@@ -171,24 +152,22 @@ export function Navbar() {
                   aria-current={active ? "page" : undefined}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
-                    "rounded-xl px-3.5 py-2 text-sm font-medium transition-colors",
-                    active
-                      ? "bg-foreground text-background"
-                      : "text-muted-foreground hover:bg-card/75 hover:text-foreground",
+                    "rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                    active ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                   )}
                 >
                   {item.label}
                 </Link>
               );
             })}
-            <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
+            <div className="mt-2 flex items-center justify-between border-t border-border pt-3">
               <span className="font-mono text-xs text-muted-foreground tabular-nums">
                 {etTime} ET · {agentMode ? "Solana" : "Chain 4663"}
               </span>
               <Link
                 href={cta.href}
                 onClick={() => setMobileOpen(false)}
-                className="inline-flex h-8 items-center gap-1 rounded-full bg-primary px-3.5 text-xs font-medium text-primary-foreground"
+                className="inline-flex h-9 items-center gap-1 rounded-lg bg-primary px-3.5 text-xs font-medium text-primary-foreground"
               >
                 {cta.short}
               </Link>

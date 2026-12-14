@@ -9,12 +9,12 @@
 
 NortAI uses **Swiss Institutional Fintech** visual precision paired with **cryptographic proof transparency**. The interface feels like a financial ledger engineered for quantitative desks, auditors, and autonomous agents — never a speculative crypto landing page.
 
-- **One Theme: Mint & Prism Light**
-  - The site ships a single light theme. There is no dark mode, theme toggle or palette switcher (see "Refined Glass Canvas & Panels" below).
-  - Ink-black primary typography (`#0B0F17`) separated by razor-sharp `1px` hairlines (`#E4E7EC`) and whisper-light card elevation, on the mint canvas in calm frosted panels.
+- **One Theme: Solid Light**
+  - The site ships a single light theme. There is no dark mode, theme toggle or palette switcher (see "Solid Canvas & Panels" below).
+  - Ink primary typography (`#0C100F`) on a paper canvas (`#F5F5F1`), solid white cards and razor-sharp `1px` opaque hairlines (`#E2E2DC`). No blur, no gradients, no washes, no translucent fills.
 - **Focal Signal Accent:** Institutional Emerald (`#047857` for text, `#10B981` for the mark and live dots), reserved strictly for verified proof states, live session pulses, editorial italic emphasis, and the directional apex of the NortAI mark.
 - **Density & Cadence:** High-clarity institutional density — generous macro whitespace around sections (`py-16` to `py-24`) combined with tightly structured, tabular-aligned micro-data cards (`tabular-nums` monospace for every price, basis-point spread, multiplier, block height, and EIP-712 hash).
-- **Brand Mark (`NortAIMark`):** An architectural angular `N` fused with a 4-point emerald North-Star apex (`#10B981`) inside a crisp rounded square (`bg-foreground text-background`), signifying "true north" and verifiable financial state.
+- **Brand Mark (`NortAIMark`):** the green nortAI character (`/public/mascots/nortai*.webp`). Its four agents are blue (price), purple (peg), orange (liquidity) and red (market), drawn with `<Mascot name="…" />` from `brand-mark.tsx`.
 
 ---
 
@@ -24,7 +24,7 @@ NortAI uses **Swiss Institutional Fintech** visual precision paired with **crypt
 
 | Semantic Role | CSS Token | Hex | Functional Role |
 |---|---|---|---|
-| Canvas Background | `--background` | `#FFFFFF` | Primary page ground & sticky navbar base (`85%` opacity + `backdrop-blur-md`) |
+| Canvas Background | `--background` | `#FFFFFF` | Primary page ground & sticky navbar base (solid; navbar and footer are `bg-card`) |
 | Primary Ink | `--foreground` | `#0B0F17` | Headlines, active nav links, primary prices, dark primary buttons |
 | Stepped Surface | `--surface` | `#F7F8FA` | Recessed containers, table headers, ET clock pill, code headers |
 | Elevated Card | `--card` | `#FFFFFF` | Proof dossier cards, session clock cards, directory panes |
@@ -46,21 +46,18 @@ NortAI uses **Swiss Institutional Fintech** visual precision paired with **crypt
 | **Critical / Rejected** (`crimson`) | `#DC2626` | `#FEF2F2` | `#FECACA` | `TAMPER REJECTED`, `HALT`, `PAUSED`, `MISMATCH`, `CRITICAL`, `ERROR` |
 | **Neutral** (`neutral`) | `#475467` | `#F2F4F7` | `#E4E7EC` | Metadata tags, inactive states, unranked labels |
 
-### Refined Glass Canvas & Panels
+### Solid Canvas & Panels
 
-NortAI ships one light theme, "Refined Glass": the mint-mist ground (`#EEF4F3`) with one static mint and sky wash at the top of the page (`PageBackdrop`, `.page-backdrop`). There are no drifting orbs, no film grain and no fake browser windows. Each page section is one calm frosted panel; panels are never nested inside other panels or cards, and inside a panel, content is separated by hairlines (`border-border`) rather than more boxes.
+NortAI ships one light theme, "Solid": a flat paper canvas (`#F5F5F1`), solid white panels with a `1px` hairline, and no blur, gradient or glow anywhere. Each page section is one panel; panels are never nested, and inside a panel content is separated by hairlines rather than more boxes. One ink-black band (`bg-primary`) is allowed per page for the proof or record section.
 
 | Primitive | Component / Class | Visual Role |
 |---|---|---|
-| Backdrop | `PageBackdrop` (`.page-backdrop`) | One static mint and sky wash behind the top of the page |
-| Section | `GlassPanel` (`.glass-panel`, `rounded-3xl`) | One frosted panel per page section; never nested |
+| Section | `Panel` (`.panel`, `rounded-2xl`) | One solid white panel per page section; never nested |
 | Section heading | `SectionHeader` | Eyebrow, title, one line of copy and an optional action |
-| Card | `.card-elevated` (`rounded-3xl` or `rounded-2xl`) | Proof receipts and standalone cards on the canvas |
+| Card | `.card-elevated` (`rounded-2xl`) | Proof receipts and standalone cards; border darkens on hover |
 | Footer strip | `.pill-bar` | Footer metadata strip only |
-
-**Home page:** four sections, in order: hero with a live proof receipt, live token ledger (table plus session clocks), how it works, and what's next (roadmap, $NORT access, film and the closing call to action).
-
-**Proof receipt:** every token's evidence lives in one card, read top to bottom: token and identity, verdict stamp, normalised price, key facts in a hairline grid, verification, then evidence tabs (Summary, Signals, Raw proof) in the explorer.
+| Navbar and footer | full-width `bg-card` bands with a hairline | No floating pills |
+| Buttons | `rounded-lg` | Primary is solid ink; secondary is white with a strong border |
 
 ### Diagram & Stock Token Brand Accents
 
@@ -101,7 +98,7 @@ The scale lives in `src/app/globals.css` as `.type-*` classes. Use these instead
 - **Lockup:** `NortAIMark` + `NortAI` (`16.5px`, `font-semibold`, `tracking-[-0.025em]`) + optional `ROBINHOOD CHAIN` micro-badge (`font-mono text-[10px] border border-border bg-surface rounded px-1.5 py-0.5`).
 
 ### Navigation Bar (`Navbar`)
-- Sticky `h-16` (`64px`) full-width header with `border-b border-border bg-background/85 backdrop-blur-md`.
+- Sticky `h-16` (`64px`) full-width header with `border-b border-border bg-card`.
 - **Left:** `NortAIMark` + wordmark + chain badge.
 - **Center (`md+`):** 5 flat links (`Overview`, `Explorer`, `Alerts`, `Verify`, `Developers`). Active state: `bg-muted/80 text-foreground rounded-md px-3 py-1.5`.
 - **Right:** Live `ET` session clock pill (`lg+`, emerald dot + `tabular-nums`), and solid `Launch Explorer ↗` primary button.
@@ -154,7 +151,7 @@ NortAI relies on **tonal surface separation + `1px` crisp hairlines** rather tha
 | **Level 0 — Ground** | `#FFFFFF` / alternating `.band-*` tints | Page sections |
 | **Level 1 — Surface** | `#F7F8FA` + `1px solid #E4E7EC` | Recessed bars, code blocks, table headers, directory search |
 | **Level 2 — Elevated Card** | `#FFFFFF` + `1px solid #E4E7EC` + `0 1px 2px rgba(11,15,23,0.04)` | Proof cards, session cards, explorer panels, alert rows |
-| **Level 3 — Sticky Chrome** | `bg-background/85 backdrop-blur-md border-b border-border` | Sticky top navigation bar (`z-40`) |
+| **Level 3 — Sticky Chrome** | `bg-card border-b border-border` | Sticky top navigation bar (`z-40`) |
 | **SVG Diagrams** | Flat `1px` stroke, **zero shadows** | `NortAIProofPipelineDiagram`, `NortAIFeeLoopDiagram` |
 
 ---
@@ -162,7 +159,7 @@ NortAI relies on **tonal surface separation + `1px` crisp hairlines** rather tha
 ## 7. Do's and Don'ts
 
 ### Do
-- **Do** keep Mint & Prism Light as the only theme. Don't add `.dark` styles or a theme toggle.
+- **Do** keep Solid Light as the only theme. Don't add `.dark` styles or a theme toggle.
 - **Do** use `Geist Mono` + `.tabular-nums` for every price, basis point, multiplier, block height, contract address, timestamp, and hash.
 - **Do** reserve Institutional Emerald (`#047857` / `#10B981`) for verified state, live session indicators, and restrained editorial emphasis.
 - **Do** use Lucide SVG icons (`size-3.5` to `size-4`, `strokeWidth={1.75–2}`) and inline SVG `StockTokenAvatar` emblems — zero raster placeholder logos.
@@ -200,7 +197,7 @@ NortAI relies on **tonal surface separation + `1px` crisp hairlines** rather tha
 
 ### Quick Token Cheat Sheet
 ```text
-Theme:        Mint & Prism Light only (no dark mode)
+Theme:        Solid Light only (no dark mode)
 Light Base:   #FFFFFF canvas | #F7F8FA surface | #0B0F17 ink | #475467 muted | #E4E7EC border
 Accents:      Emerald #047857 | Amber #B45309 | Crimson #DC2626
 Scroll Bands: .band-hero | .band-cool | .band-pure | .band-emerald | .band-warm | .band-cta
@@ -212,7 +209,7 @@ Max Width:    1280px (px-5 sm:px-8), 4px spacing grid, min-w-0 on all grid child
 ### Ready-to-Use Prompts
 
 **1. Build a New NortAI Dashboard Page**
-> Read `DESIGN.md` at the repo root and build a new `/<route>` page for NortAI. Use the Mint & Prism Light tokens from `src/app/globals.css` (there is no dark mode). Use `Geist` for headings (`-0.03em`), `Geist Mono` with `tabular-nums` for every numeric/on-chain field, `.card-elevated` (`rounded-xl`, `1px` border), `StatusBadge` for live states, and `StockTokenAvatar` for Stock Token tickers. Enforce `min-w-0 max-w-full` on every grid child and ship a matching `loading.tsx` skeleton.
+> Read `DESIGN.md` at the repo root and build a new `/<route>` page for NortAI. Use the Solid Light tokens from `src/app/globals.css` (there is no dark mode). Use `Geist` for headings (`-0.03em`), `Geist Mono` with `tabular-nums` for every numeric/on-chain field, `.card-elevated` (`rounded-xl`, `1px` border), `StatusBadge` for live states, and `StockTokenAvatar` for Stock Token tickers. Enforce `min-w-0 max-w-full` on every grid child and ship a matching `loading.tsx` skeleton.
 
 **2. Add a New Marketing Section to the Landing Page**
 > Follow `DESIGN.md` to add a new numbered section to `src/components/nortai/landing-client.tsx`. Choose the next alternating scroll surface (`.band-cool`, `.band-pure`, `.band-emerald`, or `.band-warm`) so two adjacent sections never share a background. Use a `Geist Mono` uppercase numbered eyebrow (`07 · ...`), crisp `Geist` H2, restrained `Instrument Serif` italic emphasis only where needed, zero neon/purple/glows, and institutional non-custodial copy.
