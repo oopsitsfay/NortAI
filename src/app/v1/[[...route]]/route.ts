@@ -1,6 +1,8 @@
 import { nortaiApp } from "@/lib/nortai-server";
 
 export const dynamic = "force-dynamic";
+// Wallet scans check up to 15 tokens; scheduled scans run a few agents per call.
+export const maxDuration = 60;
 
 export const GET = (req: Request) => nortaiApp.fetch(req);
 export const POST = (req: Request) => nortaiApp.fetch(req);

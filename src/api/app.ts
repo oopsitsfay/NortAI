@@ -10,6 +10,7 @@ import { ENGINE_VERSION, SCHEMA_ID, type AssetStateEvidence } from "../schema/ty
 import type { StockTokenCouncil } from "../council/council";
 import type { EvidenceService } from "../service";
 import { registerCouncilRoutes } from "./council-routes";
+import { registerAgentRoutes } from "./agent-routes";
 import { registerChatRoutes } from "./chat-routes";
 import { registerRadarRoutes } from "./radar-routes";
 import type { KvStore } from "../store/kv";
@@ -187,6 +188,36 @@ function buildOpenApiSpec() {
           responses: { "200": { description: "Search results" } },
         },
       },
+      "/v1/wallet/scan": {
+        post: {
+          summary:
+            "Scan Solana wallets (up to 5) and tokens by contract (up to 10): what each holds, each token's rug-risk score, and alerts for what changed since `previous` (the snapshots of an earlier scan). Alerts: risky holding, risk level up, honeypot, score drop, liquidity pulled, creator selling, holders concentrating.",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    wallets: { type: "array", items: { type: "string" } },
+                    tokens: { type: "array", items: { type: "object", properties: { network: { type: "string" }, address: { type: "string" } } } },
+                    previous: { type: "object" },
+                    rules: { type: "object" },
+                  },
+                },
+              },
+            },
+          },
+          responses: { "200": { description: "Portfolio scan (nortai/wallet-scan@0.1)" } },
+        },
+      },
+      "/v1/agents/status": { get: { summary: "What personal agents can do on this server: Privy sign-in, storage, scheduled scans", responses: { "200": { description: "Status" } } } },
+      "/v1/me/agent": {
+        get: { summary: "Your watch agent, its last scan and alerts (header X-Privy-Token)", responses: { "200": { description: "Agent" }, "401": { description: "Sign in" } } },
+        put: { summary: "Create or change your watch agent: name, wallets, tokens, alert rules (header X-Privy-Token)", responses: { "200": { description: "Agent" } } },
+        delete: { summary: "Delete your watch agent (header X-Privy-Token)", responses: { "200": { description: "Deleted" } } },
+      },
+      "/v1/me/agent/scan": { post: { summary: "Have your agent scan now; keeps the result and new alerts (header X-Privy-Token)", responses: { "200": { description: "Scan and alerts" } } } },
       "/v1/chat": {
         post: {
           summary:
@@ -259,6 +290,7 @@ Read-only, session-aware proof and signal layer for Stock Tokens on Robinhood Ch
 - GET /v1/council[?symbols=NVDA,TSLA&venues=solana,robinhood_chain&summary=false&fresh=true] — Stock token council: price, peg, liquidity and market agents check each stock token on Solana (xStocks, default) and optionally Robinhood Chain using CoinGecko data and nortAI's signed proof; a super agent writes one plain verdict per ticker. Every input, finding and decision is in a signed, hash-linked record.
 - GET /v1/markets[?ai=false] — Market radar: top gainers and losers, meme coins and trending Solana pools from CoinGecko, plus nortAI's brief (each agent's line and one overall mood). GET /v1/markets/pools/{address}/trades — latest trades in one pool. GET /v1/markets/rules — brief thresholds.
 - GET /v1/tokens/{network}/{address}[?ai=false] — Rug check for any token (network: solana, base, eth, bsc): mint and freeze authority, honeypot flag, creator wallet holdings and recent sells, top holders, liquidity, pool age and buy/sell flow, with a 0-100 safety score and plain reasons. GET /v1/tokens/{address} guesses the network. GET /v1/tokens/search?q=bonk finds contract addresses. GET /v1/tokens/rules — thresholds.
+- POST /v1/wallet/scan {"wallets":["<solana wallet>"],"tokens":[{"network":"base","address":"0x…"}],"previous":{...}} — What a wallet holds and the rug risk of each token, biggest first, with alerts for what changed since the previous scan's snapshots (risk up, honeypot, liquidity pulled, creator selling, holders concentrating).
 - POST /v1/chat {"message":"is bonk safe?","context":{...}} — Chat with the agents in plain words: any token by contract or name, holders, creator wallet sells, liquidity, chart, two-token comparisons, gainers, losers, meme coins, hot pools and the market brief. Each agent replies with its findings and cards, and nortAI sums up. Send back the returned context for follow-ups like "who holds it?".
 - GET /v1/council/status · GET /v1/council/latest · GET /v1/council/runs/{id} · POST /v1/council/verify — Council setup, past runs, and offline re-verification (hashes, signature, and a full re-run of every agent).
 - GET /openapi.json — OpenAPI 3.1 schema.
@@ -289,7 +321,7 @@ export function createApp(service: EvidenceService, opts: CreateAppOptions = {})
     cors({
       origin: "*",
       allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      allowHeaders: ["Content-Type", "Authorization", "X-Agent-Session-Key"],
+      allowHeaders: ["Content-Type", "Authorization", "X-Agent-Session-Key", "X-Privy-Token"],
       exposeHeaders: [
         "X-Evidence-Hash",
         "X-Evidence-Signer",
@@ -622,6 +654,7 @@ export function createApp(service: EvidenceService, opts: CreateAppOptions = {})
   registerCouncilRoutes(app, opts.council, service.signerAddress, opts.signerPersistent ?? false);
   registerRadarRoutes(app, opts.council, opts.kv);
   registerChatRoutes(app, opts.council, opts.kv);
+  registerAgentRoutes(app, opts.council, { kv: opts.kv });
 
   app.get("/openapi.json", (c) => c.json(buildOpenApiSpec()));
   app.get("/llms.txt", (c) => c.text(buildLlmsTxt(service)));
