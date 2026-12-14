@@ -253,7 +253,7 @@ export function ExplorerClient() {
             : ""}
       </p>
       {/* Page Header & Direct Lookup */}
-      <div className="panel rounded-2xl p-5 sm:p-7 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="glass-panel rounded-3xl p-5 sm:p-7 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <div className="type-eyebrow">
             Proof Explorer · Robinhood Chain (4663)
@@ -280,12 +280,12 @@ export function ExplorerClient() {
               aria-label="Ticker or contract address"
               autoComplete="off"
               spellCheck={false}
-              className="h-10 w-full rounded-lg border border-border bg-card pl-10 pr-4 font-mono text-[13px] text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none"
+              className="h-10 w-full rounded-full border border-border bg-card/85 pl-10 pr-4 font-mono text-[13px] text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none"
             />
           </div>
           <button
             type="submit"
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors cursor-pointer"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:opacity-90 transition-opacity cursor-pointer"
           >
             Inspect
           </button>
@@ -521,7 +521,7 @@ export function ExplorerClient() {
                 {/* Proof receipt: one card per token, read top to bottom */}
                 <article
                   aria-label={`Proof receipt for ${summary.symbol}`}
-                  className="card-elevated rounded-2xl overflow-hidden"
+                  className="card-elevated rounded-3xl overflow-hidden"
                 >
                   <div
                     className="h-[4px] w-full transition-colors duration-300"
@@ -530,7 +530,10 @@ export function ExplorerClient() {
                     }}
                   />
                   <div
-                    className="flex flex-wrap items-start justify-between gap-4 border-b border-border bg-surface p-5 sm:p-6"
+                    className="flex flex-wrap items-start justify-between gap-4 border-b border-border bg-surface/80 p-5 sm:p-6"
+                    style={{
+                      backgroundImage: `linear-gradient(125deg, ${getTokenBrand(summary.symbol).softBg} 0%, transparent 58%)`,
+                    }}
                   >
                     <div className="flex items-start gap-3.5 min-w-0">
                       <StockTokenAvatar
@@ -819,7 +822,7 @@ export function ExplorerClient() {
                   <div
                     role="tablist"
                     aria-label="Proof evidence"
-                    className="flex flex-wrap gap-1 border-t border-border bg-surface px-3 py-2.5 sm:px-5"
+                    className="flex flex-wrap gap-1 border-t border-border bg-surface/70 px-3 py-2.5 sm:px-5"
                     onKeyDown={(e) => {
                       if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
                       e.preventDefault();
@@ -853,7 +856,7 @@ export function ExplorerClient() {
                           tabIndex={active ? 0 : -1}
                           onClick={() => setProofTab(t.id)}
                           className={cn(
-                            "inline-flex h-9 items-center gap-1.5 rounded-lg px-4 text-[13px] font-medium transition-colors cursor-pointer",
+                            "inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium transition-colors cursor-pointer",
                             active
                               ? "bg-card text-foreground shadow-sm ring-1 ring-border"
                               : "text-muted-foreground hover:text-foreground",
@@ -937,7 +940,7 @@ export function ExplorerClient() {
 
                   {/* Row 2: Chainlink Matched Feeds */}
                   {summary.feeds.length > 0 && (
-                    <div className="border-t border-border bg-surface p-4 sm:p-5">
+                    <div className="border-t border-border bg-surface/60 p-4 sm:p-5">
                       <div className="mb-3 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                         Matched Chainlink Feeds ({summary.feeds.length})
                       </div>
@@ -1098,7 +1101,7 @@ export function ExplorerClient() {
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[600px] border-collapse text-left">
                       <thead>
-                        <tr className="border-b border-border bg-surface font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                        <tr className="border-b border-border bg-surface/50 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
                           <th className="px-5 py-2.5 font-medium">Signal</th>
                           <th className="px-4 py-2.5 font-medium">Status</th>
                           <th className="px-5 py-2.5 font-medium">Reasoning</th>
@@ -1141,7 +1144,7 @@ export function ExplorerClient() {
                           {pkg.observations.length} observations · {pkg.derivations.length} derivations
                         </span>
                       </div>
-                      <pre className="max-h-[560px] overflow-auto border-t border-border bg-surface p-5 font-mono text-[12px] leading-relaxed text-foreground">
+                      <pre className="max-h-[560px] overflow-auto border-t border-border bg-surface/50 p-5 font-mono text-[12px] leading-relaxed text-foreground">
                         {JSON.stringify(pkg, null, 2)}
                       </pre>
                     </div>

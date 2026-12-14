@@ -42,7 +42,7 @@ import {
   type CouncilStatusResponse,
 } from "@/lib/nortai-client";
 import { cn } from "@/lib/utils";
-import { Mascot, type MascotName } from "./brand-mark";
+import { Mascot, type MascotName } from "./mascot";
 import { CountUp, Reveal, Typewriter, useInView, usePrefersReducedMotion } from "./motion";
 
 const DEFAULT_SYMBOLS = ["NVDA", "TSLA", "AAPL", "GOOGL", "AMZN"] as const;

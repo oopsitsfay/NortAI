@@ -1,13 +1,18 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 
+/** One calm, static mint-and-sky wash behind the top of every page. */
+export function PageBackdrop() {
+  return <div aria-hidden="true" className="page-backdrop" />;
+}
+
 /** Accent-coloured full stop used after headlines (brand motif: "NortAI."). */
 export function AccentDot() {
   return <span className="text-emerald-accent">.</span>;
 }
 
-/** Solid white section with a hairline border. One per page section, never nested. */
-export function Panel({
+/** Rounded frosted-glass section. One per page section, never nested. */
+export function GlassPanel({
   id,
   className,
   children,
@@ -23,7 +28,7 @@ export function Panel({
       id={id}
       aria-labelledby={labelledBy}
       className={cn(
-        "panel rounded-2xl p-5 sm:p-8 lg:p-10 min-w-0 max-w-full scroll-mt-24",
+        "glass-panel rounded-3xl p-5 sm:p-8 lg:p-10 min-w-0 max-w-full scroll-mt-24",
         className,
       )}
     >

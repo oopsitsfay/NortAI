@@ -16,12 +16,14 @@ export default function OpenGraphImage() {
           alignItems: "center",
           justifyContent: "center",
           padding: 36,
-          backgroundColor: "#F5F5F1",
+          backgroundColor: "#EEF4F3",
           color: "#0A1412",
           fontFamily: "system-ui, -apple-system, sans-serif",
+          backgroundImage:
+            "radial-gradient(circle at 12% 14%, rgba(114, 231, 190, 0.72), transparent 46%), radial-gradient(circle at 88% 18%, rgba(139, 198, 255, 0.68), transparent 46%), radial-gradient(circle at 52% 94%, rgba(255, 202, 168, 0.62), transparent 48%)",
         }}
       >
-        {/* Solid white card */}
+        {/* Frosted Mint & Prism Glass Panel */}
         <div
           style={{
             width: "100%",
@@ -31,8 +33,9 @@ export default function OpenGraphImage() {
             justifyContent: "space-between",
             borderRadius: 28,
             padding: "46px 56px",
-            backgroundColor: "#FFFFFF",
-            border: "1.5px solid #E2E2DC",
+            backgroundColor: "rgba(255, 255, 255, 0.80)",
+            border: "1.5px solid rgba(10, 35, 28, 0.11)",
+            boxShadow: "0 28px 60px -24px rgba(15, 42, 38, 0.25)",
           }}
         >
           {/* Top Bar */}
