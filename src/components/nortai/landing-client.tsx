@@ -13,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { VerificationReport } from "@/core/proof";
+import { buildVerdict } from "@/core/verdict";
 import type { AssetStateEvidence } from "@/schema/types";
 import {
   describeError,
@@ -29,6 +30,7 @@ import { AccentDot, GlassPanel, SectionHeader } from "./glass";
 import { SessionTimeline } from "./session-timeline";
 import { StatusBadge, signalToTone } from "./status-badge";
 import { StockTokenAvatar } from "./token-avatar";
+import { VerdictLine } from "./verdict-line";
 
 const HERO_SYMBOLS = ["GOOGL", "NVDA", "TSLA", "ANT"] as const;
 const LEDGER_SYMBOLS = ["GOOGL", "NVDA", "TSLA", "AAPL", "MSFT"] as const;
@@ -162,6 +164,7 @@ export function LandingClient({ initial }: { initial: LandingInitialData }) {
   };
 
   const summary = heroPkg ? extractAssetSummary(heroPkg) : null;
+  const heroVerdict = heroPkg ? buildVerdict(heroPkg) : null;
   const primaryFeed = summary?.feeds[0] ?? null;
   const passedChecks = heroVerify
     ? heroVerify.checks.filter((c) => c.passed).length
@@ -383,6 +386,10 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                 USD · normalised
               </span>
             </div>
+
+            {heroVerdict && !heroLoading && (
+              <VerdictLine verdict={heroVerdict} className="mt-4" />
+            )}
 
             {heroError && (
               <div
