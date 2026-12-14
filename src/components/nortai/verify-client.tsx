@@ -11,7 +11,11 @@ import {
 } from "lucide-react";
 import type { VerificationReport } from "@/core/proof";
 import type { AssetStateEvidence } from "@/schema/types";
-import { nortaiApi, shortHash } from "@/lib/nortai-client";
+import {
+  describeError,
+  nortaiApi,
+  shortHash,
+} from "@/lib/nortai-client";
 import { cn } from "@/lib/utils";
 import { NortAIProofPipelineDiagram } from "./diagrams";
 
@@ -54,7 +58,7 @@ export function VerifyClient({ defaultSigner }: { defaultSigner: string }) {
       });
       setReport(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(describeError(err));
     } finally {
       setLoadingSample(false);
     }
@@ -80,7 +84,7 @@ export function VerifyClient({ defaultSigner }: { defaultSigner: string }) {
       });
       setReport(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(describeError(err));
     } finally {
       setVerifying(false);
     }
@@ -239,7 +243,7 @@ export function VerifyClient({ defaultSigner }: { defaultSigner: string }) {
                       </span>
                       <span
                         className={cn(
-                          "rounded px-1.5 py-0.5 text-[10.5px] font-semibold",
+                          "rounded px-1.5 py-0.5 text-[11px] font-semibold",
                           c.passed
                             ? "bg-emerald-soft text-emerald-accent border border-emerald-border"
                             : "bg-crimson-accent text-white",

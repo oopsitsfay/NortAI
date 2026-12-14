@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   Check,
@@ -25,7 +25,9 @@ import type { AssetStateEvidence } from "@/schema/types";
 import { useWatchlist } from "@/hooks/use-watchlist";
 import {
   type AssetDirectoryItem,
+  describeError,
   extractAssetSummary,
+  identityNotice,
   formatBps,
   formatUsd,
   nortaiApi,
@@ -37,19 +39,34 @@ import { SessionTimeline } from "./session-timeline";
 import { StatusBadge, signalToTone } from "./status-badge";
 import { StockTokenAvatar } from "./token-avatar";
 
+/** Tickers are case-insensitive; 0x contract addresses are passed through as typed. */
+function normaliseQuery(raw: string | null | undefined): string {
+  const v = (raw ?? "").trim();
+  if (!v) return "";
+  return v.toLowerCase().startsWith("0x") ? v : v.toUpperCase();
+}
+
+function samePick(a: string, b: string): boolean {
+  return a.toUpperCase() === b.toUpperCase();
+}
+
 export function ExplorerClient() {
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const initialQuery = searchParams.get("symbol")?.trim().toUpperCase() || "GOOGL";
+  const urlQuery = normaliseQuery(searchParams.get("symbol")) || "GOOGL";
   const watchlist = useWatchlist();
 
   const [assets, setAssets] = useState<AssetDirectoryItem[]>([]);
-  const [totalAssets, setTotalAssets] = useState<number>(212);
-  const [withFeedsCount, setWithFeedsCount] = useState<number>(36);
+  const [totalAssets, setTotalAssets] = useState<number | null>(null);
+  const [withFeedsCount, setWithFeedsCount] = useState<number | null>(null);
+  const [dirStatus, setDirStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [dirError, setDirError] = useState<string | null>(null);
   const [dirMode, setDirMode] = useState<"feeds" | "all" | "watchlist">("feeds");
   const [filterText, setFilterText] = useState<string>("");
-  const [lookupInput, setLookupInput] = useState<string>(initialQuery);
+  const [lookupInput, setLookupInput] = useState<string>(urlQuery);
 
-  const [selectedSymbol, setSelectedSymbol] = useState<string>(initialQuery);
+  const [selectedSymbol, setSelectedSymbol] = useState<string>(urlQuery);
   const [pkg, setPkg] = useState<AssetStateEvidence | null>(null);
   const [loadingAsset, setLoadingAsset] = useState<boolean>(true);
   const [assetError, setAssetError] = useState<string | null>(null);
@@ -57,46 +74,90 @@ export function ExplorerClient() {
   const [verifyReport, setVerifyReport] = useState<VerificationReport | null>(null);
   const [verifyMode, setVerifyMode] = useState<"offline" | "onchain" | "tamper" | null>(null);
   const [verifying, setVerifying] = useState<boolean>(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
 
   const [showRawJson, setShowRawJson] = useState<boolean>(false);
   const [copied, setCopied] = useState<string | null>(null);
 
-  // Load directory
-  useEffect(() => {
-    nortaiApi
-      .getAssets(false)
-      .then((res) => {
-        setAssets(res.assets);
-        setTotalAssets(res.total);
-        setWithFeedsCount(res.with_chainlink_feeds);
-      })
-      .catch(() => {});
+  // Only the newest asset request may update the dossier, so a slow reply for an
+  // earlier pick can never overwrite the token the visitor picked last.
+  const requestSeq = useRef(0);
+  const dossierRef = useRef<HTMLElement | null>(null);
+  const scrollOnLoad = useRef(false);
+
+  const loadDirectory = useCallback(async () => {
+    setDirStatus("loading");
+    setDirError(null);
+    try {
+      const res = await nortaiApi.getAssets(false);
+      setAssets(res.assets);
+      setTotalAssets(res.total);
+      setWithFeedsCount(res.with_chainlink_feeds);
+      setDirStatus("ready");
+    } catch (err) {
+      setDirError(describeError(err));
+      setDirStatus("error");
+    }
   }, []);
 
-  // Load selected asset state
-  const loadAsset = async (symbolOrAddress: string) => {
-    const target = symbolOrAddress.trim();
+  useEffect(() => {
+    loadDirectory();
+  }, [loadDirectory]);
+
+  const loadAsset = useCallback(async (symbolOrAddress: string) => {
+    const target = normaliseQuery(symbolOrAddress);
     if (!target) return;
-    setSelectedSymbol(target.toUpperCase());
+    const seq = ++requestSeq.current;
+    setSelectedSymbol(target);
     setLookupInput(target);
     setLoadingAsset(true);
     setAssetError(null);
     setVerifyReport(null);
     setVerifyMode(null);
+    setVerifyError(null);
     try {
       const data = await nortaiApi.getAssetState(target);
+      if (seq !== requestSeq.current) return;
       setPkg(data);
     } catch (err) {
-      setAssetError(err instanceof Error ? err.message : String(err));
+      if (seq !== requestSeq.current) return;
+      // Never leave another token's numbers on screen under this token's name.
+      setPkg(null);
+      setAssetError(describeError(err));
     } finally {
-      setLoadingAsset(false);
+      if (seq === requestSeq.current) setLoadingAsset(false);
     }
-  };
+  }, []);
 
+  // The URL (?symbol=) is the source of truth, so links, refreshes and the
+  // back button all land on the token the visitor was looking at.
   useEffect(() => {
-    loadAsset(initialQuery);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialQuery]);
+    loadAsset(urlQuery);
+  }, [urlQuery, loadAsset]);
+
+  // On narrow screens the dossier sits below the directory: bring it into view
+  // (and move focus to it) once a token picked from the list has loaded.
+  useEffect(() => {
+    if (loadingAsset || !scrollOnLoad.current) return;
+    scrollOnLoad.current = false;
+    const el = dossierRef.current;
+    if (!el || !window.matchMedia("(max-width: 1023px)").matches) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, [loadingAsset]);
+
+  const selectAsset = (symbolOrAddress: string, opts?: { fromDirectory?: boolean }) => {
+    const target = normaliseQuery(symbolOrAddress);
+    if (!target) return;
+    if (opts?.fromDirectory) scrollOnLoad.current = true;
+    if (samePick(target, urlQuery)) {
+      // Same token as the URL already shows: just fetch it again.
+      loadAsset(target);
+      return;
+    }
+    router.push(`${pathname}?symbol=${encodeURIComponent(target)}`, { scroll: false });
+  };
 
   const filteredAssets = useMemo(() => {
     const q = filterText.trim().toLowerCase();
@@ -116,6 +177,8 @@ export function ExplorerClient() {
     if (!pkg) return;
     setVerifying(true);
     setVerifyMode(mode);
+    setVerifyError(null);
+    setVerifyReport(null);
     try {
       let targetPkg: AssetStateEvidence = pkg;
       if (mode === "tamper") {
@@ -132,7 +195,7 @@ export function ExplorerClient() {
       });
       setVerifyReport(rep);
     } catch (err) {
-      setAssetError(err instanceof Error ? err.message : String(err));
+      setVerifyError(describeError(err));
     } finally {
       setVerifying(false);
     }
@@ -162,9 +225,23 @@ export function ExplorerClient() {
   };
 
   const summary = pkg ? extractAssetSummary(pkg) : null;
+  const notice = summary ? identityNotice(summary.identityStatus) : null;
+  // While another token loads, hide the previous dossier instead of showing it
+  // under the new token's name. Refreshing the same token keeps it on screen.
+  const pkgIsOtherToken = !!pkg && !samePick(pkg.query.input, selectedSymbol);
+  const showLoadingCard = loadingAsset && (!pkg || pkgIsOtherToken);
 
   return (
     <main className="mx-auto max-w-[1220px] px-4 pt-5 pb-12 sm:px-6 lg:px-8 space-y-6">
+      <p className="sr-only" aria-live="polite">
+        {copied
+          ? "Copied to clipboard."
+          : verifyReport
+            ? verifyReport.valid
+              ? "Proof verified."
+              : "Verification failed."
+            : ""}
+      </p>
       {/* Page Header & Direct Lookup */}
       <div className="glass-panel rounded-[28px] p-5 sm:p-7 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
@@ -179,7 +256,7 @@ export function ExplorerClient() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            loadAsset(lookupInput);
+            selectAsset(lookupInput);
           }}
           className="flex w-full max-w-md items-center gap-2"
         >
@@ -190,6 +267,9 @@ export function ExplorerClient() {
               value={lookupInput}
               onChange={(e) => setLookupInput(e.target.value)}
               placeholder="Ticker or 0x contract (e.g. GOOGL, NVDA, ANT)"
+              aria-label="Ticker or contract address"
+              autoComplete="off"
+              spellCheck={false}
               className="h-10 w-full rounded-full border border-border bg-card/85 pl-10 pr-4 font-mono text-[13px] text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none"
             />
           </div>
@@ -210,10 +290,16 @@ export function ExplorerClient() {
         {/* Left Directory Ledger */}
         <aside className="lg:col-span-4 xl:col-span-3 min-w-0 card-elevated rounded-2xl overflow-hidden lg:sticky lg:top-20">
           <div className="border-b border-border bg-surface p-3.5 space-y-2.5">
-            <div className="grid grid-cols-3 rounded-lg border border-border bg-card p-0.5 font-mono text-[11px]">
+            <div
+              role="group"
+              aria-label="Which tokens to list"
+              className="grid grid-cols-3 rounded-lg border border-border bg-card p-0.5 font-mono text-[11px]"
+            >
               <button
                 type="button"
                 onClick={() => setDirMode("feeds")}
+                aria-pressed={dirMode === "feeds"}
+                title="Tokens with Chainlink price feeds"
                 className={cn(
                   "rounded-md py-1.5 font-medium transition-colors cursor-pointer",
                   dirMode === "feeds"
@@ -221,11 +307,12 @@ export function ExplorerClient() {
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                Feeds ({withFeedsCount})
+                Feeds{withFeedsCount !== null ? ` (${withFeedsCount})` : ""}
               </button>
               <button
                 type="button"
                 onClick={() => setDirMode("all")}
+                aria-pressed={dirMode === "all"}
                 className={cn(
                   "rounded-md py-1.5 font-medium transition-colors cursor-pointer",
                   dirMode === "all"
@@ -233,11 +320,14 @@ export function ExplorerClient() {
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                All ({totalAssets})
+                All{totalAssets !== null ? ` (${totalAssets})` : ""}
               </button>
               <button
                 type="button"
                 onClick={() => setDirMode("watchlist")}
+                aria-pressed={dirMode === "watchlist"}
+                aria-label={`Watchlist, ${watchlist.symbols.length} pinned`}
+                title="Your pinned tokens"
                 className={cn(
                   "rounded-md py-1.5 font-medium transition-colors cursor-pointer",
                   dirMode === "watchlist"
@@ -245,7 +335,7 @@ export function ExplorerClient() {
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                ★ {watchlist.symbols.length}
+                <span aria-hidden="true">★ {watchlist.symbols.length}</span>
               </button>
             </div>
 
@@ -256,19 +346,37 @@ export function ExplorerClient() {
                 value={filterText}
                 onChange={(e) => setFilterText(e.target.value)}
                 placeholder="Filter directory…"
+                aria-label="Filter the token directory"
                 className="h-8 w-full rounded-md border border-border bg-card pl-8 pr-2.5 text-[12.5px] text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none"
               />
             </div>
           </div>
 
           <div className="max-h-[540px] overflow-y-auto divide-y divide-border">
-            {filteredAssets.length === 0 ? (
-              <div className="p-6 text-center font-mono text-xs text-muted-foreground">
-                {assets.length === 0
-                  ? "Loading Stock Tokens…"
-                  : dirMode === "watchlist"
-                    ? "No pinned tokens yet — click ★ on any asset."
-                    : "No matching tokens"}
+            {dirStatus === "error" ? (
+              <div role="alert" className="p-6 text-center space-y-3">
+                <p className="text-[13px] text-muted-foreground">
+                  Couldn&apos;t load the token list. {dirError}
+                </p>
+                <button
+                  type="button"
+                  onClick={loadDirectory}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 font-mono text-[12px] text-foreground hover:bg-muted transition-colors cursor-pointer"
+                >
+                  <RefreshCw className="size-3.5" aria-hidden="true" />
+                  Try again
+                </button>
+              </div>
+            ) : dirStatus === "loading" ? (
+              <div role="status" className="p-6 flex items-center justify-center gap-2 font-mono text-xs text-muted-foreground">
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                Loading Stock Tokens…
+              </div>
+            ) : filteredAssets.length === 0 ? (
+              <div className="p-6 text-center text-[13px] text-muted-foreground">
+                {dirMode === "watchlist" && !filterText.trim()
+                  ? "No pinned tokens yet. Open a token and press Pin to keep it here."
+                  : "No tokens match that filter."}
               </div>
             ) : (
               filteredAssets.map((a) => {
@@ -280,7 +388,8 @@ export function ExplorerClient() {
                   <button
                     key={a.contract}
                     type="button"
-                    onClick={() => loadAsset(a.symbol)}
+                    onClick={() => selectAsset(a.symbol, { fromDirectory: true })}
+                    aria-current={isSelected ? "true" : undefined}
                     className={cn(
                       "w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-left transition-colors cursor-pointer",
                       isSelected
@@ -308,7 +417,7 @@ export function ExplorerClient() {
                             <Star className="size-3 fill-amber-accent text-amber-accent shrink-0" />
                           )}
                           {a.chainlink_feeds.length > 0 && (
-                            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
                               {a.chainlink_feeds.length}f
                             </span>
                           )}
@@ -327,24 +436,78 @@ export function ExplorerClient() {
         </aside>
 
         {/* Right Full Asset Dossier */}
-        <section className="lg:col-span-8 xl:col-span-9 space-y-5 min-w-0 max-w-full">
-          {assetError && (
-            <div className="rounded-xl border border-crimson-border bg-crimson-soft p-4 text-[13.5px] text-crimson-accent">
-              {assetError}
+        <section
+          ref={dossierRef}
+          tabIndex={-1}
+          aria-label={`Proof dossier for ${selectedSymbol}`}
+          aria-busy={loadingAsset}
+          className="lg:col-span-8 xl:col-span-9 space-y-5 min-w-0 max-w-full scroll-mt-24 focus:outline-none"
+        >
+          {assetError && !loadingAsset ? (
+            <div
+              role="alert"
+              className="card-elevated rounded-xl p-8 flex flex-col items-center justify-center gap-3 text-center"
+            >
+              <AlertTriangle className="size-5 text-crimson-accent" aria-hidden="true" />
+              <div className="space-y-1">
+                <p className="text-[15px] font-semibold text-foreground">
+                  Couldn&apos;t load {selectedSymbol}
+                </p>
+                <p className="text-[13.5px] text-muted-foreground">{assetError}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => loadAsset(selectedSymbol)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors cursor-pointer"
+              >
+                <RefreshCw className="size-3.5" aria-hidden="true" />
+                Try again
+              </button>
             </div>
-          )}
-
-          {loadingAsset && !pkg ? (
-            <div className="card-elevated rounded-xl p-12 flex flex-col items-center justify-center gap-3 text-muted-foreground">
-              <Loader2 className="size-5 animate-spin text-emerald-accent" />
+          ) : showLoadingCard ? (
+            <div
+              role="status"
+              className="card-elevated rounded-xl p-12 flex flex-col items-center justify-center gap-3 text-muted-foreground"
+            >
+              <Loader2 className="size-5 animate-spin text-emerald-accent" aria-hidden="true" />
               <span className="font-mono text-xs">
-                Fetching live Robinhood Chain state &amp; signing EIP-712 proof…
+                Loading {selectedSymbol}: fetching live Robinhood Chain state &amp; signing the proof…
               </span>
             </div>
           ) : (
             pkg &&
             summary && (
               <>
+                {notice && (
+                  <div
+                    role="note"
+                    className={cn(
+                      "flex items-start gap-3 rounded-xl border p-4",
+                      notice.tone === "crimson"
+                        ? "border-crimson-border bg-crimson-soft"
+                        : "border-amber-border bg-amber-soft",
+                    )}
+                  >
+                    <AlertTriangle
+                      className={cn(
+                        "mt-0.5 size-4 shrink-0",
+                        notice.tone === "crimson" ? "text-crimson-accent" : "text-amber-accent",
+                      )}
+                      aria-hidden="true"
+                    />
+                    <div className="space-y-0.5">
+                      <p
+                        className={cn(
+                          "text-[13.5px] font-semibold",
+                          notice.tone === "crimson" ? "text-crimson-accent" : "text-amber-accent",
+                        )}
+                      >
+                        {notice.title}
+                      </p>
+                      <p className="text-[13px] text-foreground/80">{notice.body}</p>
+                    </div>
+                  </div>
+                )}
                 {/* Dossier Masthead Card */}
                 <div className="card-elevated rounded-2xl overflow-hidden">
                   <div
@@ -387,6 +550,7 @@ export function ExplorerClient() {
                             onClick={() =>
                               summary.contract && copyValue("contract", summary.contract)
                             }
+                            aria-label={`Copy contract address ${summary.contract ?? ""}`}
                             className="inline-flex items-center gap-1.5 hover:text-foreground cursor-pointer"
                           >
                             Contract: {shortHash(summary.contract, 10, 8)}
@@ -414,6 +578,7 @@ export function ExplorerClient() {
                       <button
                         type="button"
                         onClick={() => summary.symbol && watchlist.toggle(summary.symbol)}
+                        aria-pressed={watchlist.isPinned(summary.symbol)}
                         title={
                           watchlist.isPinned(summary.symbol)
                             ? "Remove from Watchlist"
@@ -531,6 +696,7 @@ export function ExplorerClient() {
                       <button
                         type="button"
                         onClick={() => copyValue("hash", summary.contentHash)}
+                        aria-label="Copy proof content hash"
                         className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 font-mono text-[11.5px] text-muted-foreground hover:text-foreground cursor-pointer"
                       >
                         {copied === "hash" ? (
@@ -543,6 +709,7 @@ export function ExplorerClient() {
                       <button
                         type="button"
                         onClick={downloadJson}
+                        aria-label="Download proof package as JSON"
                         className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 font-mono text-[11.5px] text-muted-foreground hover:text-foreground cursor-pointer"
                       >
                         <Download className="size-3.5" />
@@ -552,6 +719,15 @@ export function ExplorerClient() {
                   </div>
 
                   {/* Live Verification Result Box */}
+                  {verifyError && (
+                    <div
+                      role="alert"
+                      className="flex items-center gap-2 border-t border-crimson-border bg-crimson-soft/70 px-5 py-3.5 text-[13px] text-crimson-accent sm:px-6"
+                    >
+                      <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+                      Couldn&apos;t run the check. {verifyError}
+                    </div>
+                  )}
                   {verifyReport && (
                     <div
                       className={cn(
@@ -595,7 +771,7 @@ export function ExplorerClient() {
                           >
                             <span
                               className={cn(
-                                "inline-block w-14 shrink-0 rounded px-1.5 py-0.5 text-center text-[10.5px] font-semibold",
+                                "inline-block w-14 shrink-0 rounded px-1.5 py-0.5 text-center text-[11px] font-semibold",
                                 c.passed
                                   ? "bg-card text-emerald-accent border border-emerald-border"
                                   : "bg-crimson-accent text-white",

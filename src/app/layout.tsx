@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
-import { ThemeProvider } from "@/components/nortai/theme-provider";
 import { FluidBackground } from "@/components/nortai/glass";
 import { Navbar } from "@/components/nortai/navbar";
 import { Footer } from "@/components/nortai/footer";
@@ -49,15 +48,6 @@ export const metadata: Metadata = {
   },
 };
 
-const THEME_INIT_SCRIPT = `
-(function(){
-  try {
-    document.documentElement.classList.remove('dark');
-    document.documentElement.removeAttribute('data-palette');
-  } catch (e) {}
-})();
-`;
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -74,7 +64,6 @@ export default function RootLayout({
           rel="icon"
           href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0F17'/%3E%3Cpath d='M7.5 24.5V8.25L21.5 23.75V14.25' stroke='%23FFFFFF' stroke-width='3.1' fill='none' stroke-linecap='square'/%3E%3Cpath d='M21.5 5.5L23.15 9.35L27 11L23.15 12.65L21.5 16.5L19.85 12.65L16 11L19.85 9.35L21.5 5.5Z' fill='%2310B981'/%3E%3C/svg%3E"
         />
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-screen text-foreground font-sans relative">
         <FluidBackground />
@@ -85,13 +74,11 @@ export default function RootLayout({
           Skip to main content
         </a>
         <div className="relative z-10 flex min-h-screen flex-col">
-          <ThemeProvider>
-            <Navbar />
-            <div id="main-content" className="flex-1 w-full max-w-full overflow-x-clip">
-              {children}
-            </div>
-            <Footer />
-          </ThemeProvider>
+          <Navbar />
+          <div id="main-content" className="flex-1 w-full max-w-full overflow-x-clip">
+            {children}
+          </div>
+          <Footer />
         </div>
       </body>
     </html>

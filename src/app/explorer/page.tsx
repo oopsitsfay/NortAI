@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { ExplorerClient } from "@/components/nortai/explorer-client";
+import ExplorerLoading from "./loading";
 
 export const metadata: Metadata = {
   title: "Proof Explorer",
@@ -10,13 +11,7 @@ export const metadata: Metadata = {
 
 export default function ExplorerPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-[1280px] px-5 py-16 font-mono text-xs text-muted-foreground">
-          Loading NortAI Proof Explorer…
-        </div>
-      }
-    >
+    <Suspense fallback={<ExplorerLoading />}>
       <ExplorerClient />
     </Suspense>
   );
