@@ -35,9 +35,9 @@
 }
 
 /* ==========================================================================
-   NortAI "Mint & Prism" Light Fluid Glass System (Locked Light Theme)
-   Botanical mint + soft luminous prism orbs · analog grain ·
-   frosted rounded glass panels · macOS window showcases
+   NortAI "Refined Glass" (single light theme)
+   Mint canvas · one static wash at the top of the page ·
+   calm frosted panels · one type scale · proof receipts
    ========================================================================== */
 :root {
   --canvas: #eef4f3;
@@ -70,23 +70,11 @@
   --crimson-soft: rgba(239, 68, 68, 0.11);
   --crimson-border: rgba(239, 68, 68, 0.34);
 
-  /* Mint & Prism signature fluid gradient orbs */
-  --orb-1: #72e7be; /* Botanical Mint */
-  --orb-2: #8bc6ff; /* Prism Sky */
-  --orb-3: #ffcaa8; /* Soft Prism Apricot */
-  --orb-4: #a8f0da; /* Seafoam Mint-Prism */
-  --orb-opacity: 0.78;
-
-  --glass-bg: rgba(255, 255, 255, 0.62);
+  --glass-bg: rgba(255, 255, 255, 0.72);
   --glass-strong: rgba(255, 255, 255, 0.82);
   --glass-edge: rgba(255, 255, 255, 0.88);
   --glass-hairline: rgba(10, 35, 28, 0.075);
-  --glass-shadow: 0 24px 60px -28px rgba(15, 42, 38, 0.24), 0 2px 6px rgba(15, 42, 38, 0.05);
-
-  --window-bg: #ffffff;
-  --window-bar: #f2f5f4;
-  --window-border: rgba(10, 35, 28, 0.1);
-  --window-url: #ffffff;
+  --glass-shadow: 0 18px 44px -30px rgba(15, 42, 38, 0.2), 0 1px 2px rgba(15, 42, 38, 0.04);
 
   --diag-zone-fill: rgba(10, 25, 21, 0.03);
   --diag-node-fill: #ffffff;
@@ -134,110 +122,77 @@
   font-weight: 400;
 }
 
-/* ---------- Fluid background: Mint & Prism soft drifting orbs + grain ---------- */
-.fluid-canvas {
-  position: fixed;
-  inset: 0;
+/* ---------- Page backdrop: one calm, static wash at the top of the page ---------- */
+.page-backdrop {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 900px;
   z-index: 0;
-  overflow: hidden;
   pointer-events: none;
-  background: var(--canvas);
+  background:
+    radial-gradient(ellipse 55% 60% at 18% -8%, rgba(114, 231, 190, 0.42) 0%, rgba(114, 231, 190, 0) 70%),
+    radial-gradient(ellipse 50% 55% at 88% 0%, rgba(139, 198, 255, 0.34) 0%, rgba(139, 198, 255, 0) 70%);
 }
 
-.fluid-orb {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(92px);
-  opacity: var(--orb-opacity);
-  will-change: transform;
-}
-
-.fluid-orb.o1 {
-  width: 52vw;
-  height: 52vw;
-  left: -14vw;
-  top: -18vw;
-  background: var(--orb-1);
-  animation: orb-drift-a 38s ease-in-out infinite alternate;
-}
-.fluid-orb.o2 {
-  width: 46vw;
-  height: 46vw;
-  right: -12vw;
-  top: 6vh;
-  background: var(--orb-2);
-  animation: orb-drift-b 44s ease-in-out infinite alternate;
-}
-.fluid-orb.o3 {
-  width: 40vw;
-  height: 40vw;
-  left: 16vw;
-  bottom: -18vw;
-  background: var(--orb-3);
-  animation: orb-drift-c 50s ease-in-out infinite alternate;
-}
-.fluid-orb.o4 {
-  width: 34vw;
-  height: 34vw;
-  right: 8vw;
-  bottom: 2vh;
-  background: var(--orb-4);
-  animation: orb-drift-a 56s ease-in-out infinite alternate-reverse;
-}
-
-@keyframes orb-drift-a {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
+/* ---------- Type scale: one set of sizes used on every page ---------- */
+@layer components {
+  .type-display {
+    font-size: 40px;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    font-weight: 600;
+    text-wrap: balance;
   }
-  100% {
-    transform: translate3d(6vw, 5vh, 0) scale(1.08);
+  .type-title {
+    font-size: 28px;
+    line-height: 1.12;
+    letter-spacing: -0.028em;
+    font-weight: 600;
+    text-wrap: balance;
   }
-}
-@keyframes orb-drift-b {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
+  .type-heading {
+    font-size: 17px;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    font-weight: 600;
   }
-  100% {
-    transform: translate3d(-7vw, 7vh, 0) scale(0.94);
+  .type-lede {
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--muted-foreground);
   }
-}
-@keyframes orb-drift-c {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
+  .type-body {
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--muted-foreground);
   }
-  100% {
-    transform: translate3d(5vw, -6vh, 0) scale(1.1);
+  .type-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
   }
-}
-
-.fluid-grain {
-  position: absolute;
-  inset: -50%;
-  opacity: 0.065;
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  @media (min-width: 640px) {
+    .type-display { font-size: 52px; }
+    .type-title { font-size: 34px; }
+  }
+  @media (min-width: 1024px) {
+    .type-display { font-size: 60px; }
+  }
 }
 
 /* ---------- Glass panels (floating rounded sections) ---------- */
 .glass-panel {
   position: relative;
   background: var(--glass-bg);
-  backdrop-filter: blur(28px) saturate(165%);
-  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
   box-shadow:
     0 0 0 1px var(--glass-hairline),
     inset 0 1px 0 var(--glass-edge),
     var(--glass-shadow);
-}
-
-/* Dark smoked glass stage reserved purely for the 1080p film showcase */
-.glass-panel-dark {
-  background: rgba(9, 17, 15, 0.88);
-  color: #f3f7f6;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 34px 80px -34px rgba(5, 18, 14, 0.72);
 }
 
 /* Inner frosted cards */
@@ -248,62 +203,8 @@
   border: 1px solid var(--border);
   box-shadow:
     inset 0 1px 0 var(--glass-edge),
-    0 12px 32px -20px rgba(15, 42, 38, 0.22);
+    0 10px 28px -22px rgba(15, 42, 38, 0.18);
   transition: border-color 180ms ease, box-shadow 220ms ease, transform 220ms ease;
-}
-
-/* ---------- macOS window showcase ---------- */
-.mac-window {
-  background: var(--window-bg);
-  border: 1px solid var(--window-border);
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.7) inset,
-    0 30px 60px -30px rgba(15, 38, 34, 0.3),
-    0 8px 20px -12px rgba(15, 38, 34, 0.14);
-}
-.mac-window-dark {
-  --window-bg: #0b1012;
-  --window-bar: #131a1d;
-  --window-border: rgba(255, 255, 255, 0.11);
-  --window-url: #090d0f;
-  color: #e6f0ee;
-}
-.mac-titlebar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 40px;
-  padding: 0 14px;
-  background: var(--window-bar);
-  border-bottom: 1px solid var(--window-border);
-}
-.mac-light {
-  width: 11px;
-  height: 11px;
-  border-radius: 9999px;
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18);
-}
-.mac-url {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 24px;
-  max-width: 420px;
-  margin: 0 auto;
-  padding: 0 10px;
-  border-radius: 7px;
-  background: var(--window-url);
-  border: 1px solid var(--window-border);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ---------- Pill bar (section footers) ---------- */

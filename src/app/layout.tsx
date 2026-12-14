@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
-import { FluidBackground } from "@/components/nortai/glass";
+import { PageBackdrop } from "@/components/nortai/glass";
 import { Navbar } from "@/components/nortai/navbar";
 import { Footer } from "@/components/nortai/footer";
 
@@ -66,7 +66,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen text-foreground font-sans relative">
-        <FluidBackground />
+        <PageBackdrop />
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
