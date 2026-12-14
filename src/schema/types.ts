@@ -135,7 +135,7 @@ export type Signal = z.infer<typeof SignalSchema>;
 
 export const InterpretationSchema = z.object({
   labelled: z.literal("model_interpretation"),
-  provider: z.literal("offrouter"),
+  provider: z.literal("confidential_ai"),
   model: z.string(),
   text: z.string(),
   receipt_id: z.string().nullable(),

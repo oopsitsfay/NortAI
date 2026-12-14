@@ -64,7 +64,7 @@ describe("REST API & MCP wiring", () => {
     expect((await verifyFail.json()).valid).toBe(false);
   });
 
-  it("attaches strictly labelled OffRouter interpretation + receipt when ?explain=true", async () => {
+  it("attaches strictly labelled AI summary interpretation + receipt when ?explain=true", async () => {
     const service = makeMockService(true);
     const app = createApp(service);
 
@@ -73,9 +73,9 @@ describe("REST API & MCP wiring", () => {
     const pkg = (await res.json()) as AssetStateEvidence;
     expect(pkg.interpretation).not.toBeNull();
     expect(pkg.interpretation?.labelled).toBe("model_interpretation");
-    expect(pkg.interpretation?.provider).toBe("offrouter");
+    expect(pkg.interpretation?.provider).toBe("confidential_ai");
     expect(pkg.interpretation?.receipt_id).toBe("own_abc123");
-    expect(pkg.interpretation?.attestation_url).toContain("locksley-27b");
+    expect(pkg.interpretation?.attestation_url).toContain("/private/attestation");
 
     // Package with interpretation included still verifies cleanly!
     const verifyRes = await app.request("/v1/verify", {

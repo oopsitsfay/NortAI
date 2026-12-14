@@ -1,8 +1,8 @@
-// Shared mock EvidenceService wired to deterministic RHJ, Chainlink RDD, OffRouter and RPC stubs.
+// Shared mock EvidenceService wired to deterministic RHJ, Chainlink RDD, AI summary gateway and RPC stubs.
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { RobinhoodChainReader, type OnchainReadOutcome } from "../../src/adapters/chain-rpc.js";
 import { ChainlinkRddClient, type MatchedStockFeed } from "../../src/adapters/chainlink-rdd.js";
-import { OffRouterInterpreter } from "../../src/adapters/offrouter.js";
+import { AiSummaryInterpreter } from "../../src/adapters/ai-summary.js";
 import { RobinhoodRhjClient } from "../../src/adapters/robinhood-rhj.js";
 import { EvidenceService } from "../../src/service.js";
 
@@ -16,7 +16,7 @@ export const SIGNER_ADDR = privateKeyToAccount(SIGNER_KEY).address;
 const NVDA_CONTRACT = "0x9190000000000000000000000000000000000001" as const;
 const NVDA_UID = "0x0000000000000000000000000000000000000000000000000000000000000042";
 
-export function makeMockService(withOffrouter = false, market: MockMarketState = { isTradingHalt: false }) {
+export function makeMockService(withAiSummary = false, market: MockMarketState = { isTradingHalt: false }) {
   const nowIso = new Date().toISOString();
   const mockRhjFetch = async (url: string) => {
     if (url.endsWith("/assets")) {
@@ -131,7 +131,7 @@ export function makeMockService(withOffrouter = false, market: MockMarketState =
     },
   } as unknown as RobinhoodChainReader;
 
-  const mockOffrouterFetch = async () =>
+  const mockAiSummaryFetch = async () =>
     new Response(
       JSON.stringify({
         id: "own_abc123",
@@ -142,8 +142,8 @@ export function makeMockService(withOffrouter = false, market: MockMarketState =
         headers: {
           "content-type": "application/json",
           "x-offrouter-receipt": "own_abc123",
-          "x-offrouter-receipt-url": "https://offrouter.org/v1/private/receipts/own_abc123",
-          "x-offrouter-attestation": "https://offrouter.org/v1/private/attestation?model=locksley-27b",
+          "x-offrouter-receipt-url": "https://gateway.example/v1/private/receipts/own_abc123",
+          "x-offrouter-attestation": "https://gateway.example/v1/private/attestation?model=enclave-model",
         },
       },
     );
@@ -153,8 +153,8 @@ export function makeMockService(withOffrouter = false, market: MockMarketState =
     rdd: new ChainlinkRddClient({ fetchImpl: mockRddFetch }),
     rpc: mockRpc,
     signerPrivateKey: SIGNER_KEY,
-    interpreter: withOffrouter
-      ? new OffRouterInterpreter({ apiKey: "off_sk_test", fetchImpl: mockOffrouterFetch })
+    interpreter: withAiSummary
+      ? new AiSummaryInterpreter({ apiKey: "test_key", fetchImpl: mockAiSummaryFetch })
       : undefined,
   });
 }

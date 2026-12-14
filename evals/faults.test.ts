@@ -1,12 +1,12 @@
 // Evaluation & Fault-Injection Harness (thesis §13, §17).
 // Verifies behaviour under: stale data, missing feeds, null/blank capabilities, schema drift,
 // conflicting sources, identity spoofing, corporate actions, sequencer downtime, HTTP 429 rate limits,
-// malformed JSON, chain reorgs / block hash mismatches, OffRouter outages, and contract stability.
+// malformed JSON, chain reorgs / block hash mismatches, AI summary gateway outages, and contract stability.
 import { describe, expect, it } from "vitest";
 import { generatePrivateKey } from "viem/accounts";
 import { RobinhoodChainReader, type OnchainReadOutcome, type OnchainSnapshot } from "../src/adapters/chain-rpc.js";
 import { ChainlinkRddClient, type MatchedStockFeed } from "../src/adapters/chainlink-rdd.js";
-import { OffRouterInterpreter } from "../src/adapters/offrouter.js";
+import { AiSummaryInterpreter } from "../src/adapters/ai-summary.js";
 import { RobinhoodRhjClient, type RhjAsset, type RhjCorporateAction, type RhjPriceQuote } from "../src/adapters/robinhood-rhj.js";
 import { buildUnsignedEvidence } from "../src/core/engine.js";
 import { sealEvidence, verifyEvidenceOffline, verifyOnchainAnchor } from "../src/core/proof.js";
@@ -242,7 +242,7 @@ describe("Evaluation Harness — Fault Injection & Edge Cases", () => {
     expect(infra?.severity).toBe("critical");
   });
 
-  it("7. Survives HTTP 429 rate limits, malformed JSON, and OffRouter outage without crashing", async () => {
+  it("7. Survives HTTP 429 rate limits, malformed JSON, and AI summary gateway outage without crashing", async () => {
     const faultyRhj = new RobinhoodRhjClient({
       fetchImpl: async (url) => {
         if (url.endsWith("/assets")) return new Response(JSON.stringify({ assets: [baseAsset()] }), { status: 200 });
@@ -260,8 +260,8 @@ describe("Evaluation Harness — Fault Injection & Edge Cases", () => {
         return { ok: false, rpcUrl: "https://mock.rpc", observedAt: ISO, error: "RPC timeout" };
       },
     } as unknown as RobinhoodChainReader;
-    const faultyOffrouter = new OffRouterInterpreter({
-      apiKey: "off_sk_test",
+    const faultyAiSummary = new AiSummaryInterpreter({
+      apiKey: "test_key",
       fetchImpl: async () => new Response("enclave overloaded", { status: 502 }),
     });
 
@@ -270,7 +270,7 @@ describe("Evaluation Harness — Fault Injection & Edge Cases", () => {
       rdd: faultyRdd,
       rpc: faultyRpc,
       signerPrivateKey: KEY,
-      interpreter: faultyOffrouter,
+      interpreter: faultyAiSummary,
     });
 
     const pkg = await service.getAssetState("GOOGL", { includeInterpretation: true, nowMs: REGULAR_FRI });
@@ -279,7 +279,7 @@ describe("Evaluation Harness — Fault Injection & Edge Cases", () => {
     expect(pkg.observations.find((o) => o.id === "obs_rhj_price")?.status).toBe("error");
     expect(pkg.observations.find((o) => o.id === "obs_rhj_corporate_actions")?.status).toBe("error");
     expect(pkg.observations.find((o) => o.id === "obs_onchain_state")?.status).toBe("error");
-    expect(pkg.observations.find((o) => o.id === "obs_offrouter_interpretation")?.status).toBe("error");
+    expect(pkg.observations.find((o) => o.id === "obs_ai_summary_interpretation")?.status).toBe("error");
     expect(pkg.signals.find((s) => s.id === "sig_infrastructure_health")?.status).toBe("degraded");
 
     // Even a degraded package must still seal and verify cleanly!

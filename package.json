@@ -21,7 +21,7 @@
     "agents",
     "evidence",
     "mcp",
-    "offrouter"
+    "verifiable-ai"
   ],
   "type": "module",
   "dependencies": {

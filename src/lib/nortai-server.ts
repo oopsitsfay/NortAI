@@ -2,7 +2,7 @@
 // and server-side live data hydration.
 import type { Hex } from "viem";
 import { generatePrivateKey } from "viem/accounts";
-import { OffRouterInterpreter } from "../adapters/offrouter";
+import { AiSummaryInterpreter } from "../adapters/ai-summary";
 import { createApp } from "../api/app";
 import { EvidenceService } from "../service";
 
@@ -23,7 +23,7 @@ if (!g.__nortaiService) {
   }
   g.__nortaiService = new EvidenceService({
     signerPrivateKey,
-    interpreter: new OffRouterInterpreter(),
+    interpreter: new AiSummaryInterpreter(),
   });
 }
 
