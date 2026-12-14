@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -14,10 +14,12 @@ import {
   Loader2,
   ShieldCheck,
   Terminal,
+  XCircle,
 } from "lucide-react";
 import type { VerificationReport } from "@/core/proof";
 import type { AssetStateEvidence } from "@/schema/types";
 import {
+  describeError,
   extractAssetSummary,
   formatBps,
   formatUsd,
@@ -58,6 +60,11 @@ export function LandingClient({ initial }: { initial: LandingInitialData }) {
   const [heroLoading, setHeroLoading] = useState(!initial.initialHeroPkg);
   const [heroVerify, setHeroVerify] = useState<VerificationReport | null>(null);
   const [verifying, setVerifying] = useState(false);
+  const [heroError, setHeroError] = useState<string | null>(null);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [ledgerError, setLedgerError] = useState<string | null>(null);
+  // Only the newest hero request may update the card.
+  const heroSeq = useRef(0);
 
   const [ledgerPkgs, setLedgerPkgs] = useState<AssetStateEvidence[]>(
     initial.initialHeroPkg ? [initial.initialHeroPkg] : [],
@@ -78,12 +85,19 @@ export function LandingClient({ initial }: { initial: LandingInitialData }) {
 
   useEffect(() => {
     if (initial.initialHeroPkg) return;
+    const seq = ++heroSeq.current;
     setHeroLoading(true);
     nortaiApi
       .getAssetState("GOOGL")
-      .then((pkg) => setHeroPkg(pkg))
-      .catch(() => {})
-      .finally(() => setHeroLoading(false));
+      .then((pkg) => {
+        if (seq === heroSeq.current) setHeroPkg(pkg);
+      })
+      .catch((err) => {
+        if (seq === heroSeq.current) setHeroError(describeError(err));
+      })
+      .finally(() => {
+        if (seq === heroSeq.current) setHeroLoading(false);
+      });
   }, [initial.initialHeroPkg]);
 
   useEffect(() => {
@@ -96,7 +110,9 @@ export function LandingClient({ initial }: { initial: LandingInitialData }) {
         const items = Array.isArray(res.items) ? res.items : [];
         if (items.length > 0) setLedgerPkgs(items);
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (active) setLedgerError(describeError(err));
+      })
       .finally(() => {
         if (active) setLedgerLoading(false);
       });
@@ -106,34 +122,41 @@ export function LandingClient({ initial }: { initial: LandingInitialData }) {
   }, []);
 
   const handleSelectHero = async (sym: string) => {
+    const seq = ++heroSeq.current;
     setSelectedSymbol(sym);
     setHeroVerify(null);
+    setVerifyError(null);
+    setHeroError(null);
     const cached = ledgerPkgs.find(
       (p) => p.asset_identity.symbol?.toUpperCase() === sym,
     );
     if (cached) {
       setHeroPkg(cached);
+      setHeroLoading(false);
       return;
     }
+    // Clear the previous token so its numbers never show under this ticker.
+    setHeroPkg(null);
     setHeroLoading(true);
     try {
       const pkg = await nortaiApi.getAssetState(sym);
-      setHeroPkg(pkg);
-    } catch {
-      // keep previous state on transient failure
+      if (seq === heroSeq.current) setHeroPkg(pkg);
+    } catch (err) {
+      if (seq === heroSeq.current) setHeroError(describeError(err));
     } finally {
-      setHeroLoading(false);
+      if (seq === heroSeq.current) setHeroLoading(false);
     }
   };
 
   const handleHeroVerify = async () => {
     if (!heroPkg) return;
     setVerifying(true);
+    setVerifyError(null);
     try {
       const rep = await nortaiApi.verifyEvidence(heroPkg, { onchain: true });
       setHeroVerify(rep);
-    } catch {
-      // ignore
+    } catch (err) {
+      setVerifyError(describeError(err));
     } finally {
       setVerifying(false);
     }
@@ -229,7 +252,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
             {/* Grounded Live Spec Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-t border-border pt-6">
               <div>
-                <div className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+                <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
                   Live Mainnet
                 </div>
                 <div className="mt-1 font-mono text-[14.5px] font-semibold text-foreground tabular-nums">
@@ -237,7 +260,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                 </div>
               </div>
               <div>
-                <div className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+                <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
                   Coverage
                 </div>
                 <div className="mt-1 font-mono text-[14.5px] font-semibold text-foreground tabular-nums">
@@ -245,7 +268,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                 </div>
               </div>
               <div>
-                <div className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+                <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
                   Proof Spec
                 </div>
                 <div className="mt-1 font-mono text-[14.5px] font-semibold text-emerald-accent">
@@ -253,7 +276,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                 </div>
               </div>
               <div>
-                <div className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+                <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
                   Access
                 </div>
                 <div className="mt-1 font-mono text-[14.5px] font-semibold text-foreground">
@@ -301,6 +324,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                         key={sym}
                         type="button"
                         onClick={() => handleSelectHero(sym)}
+                        aria-pressed={active}
                         className={cn(
                           "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[11.5px] font-medium transition-colors cursor-pointer",
                           active
@@ -321,11 +345,17 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                   tone={
                     summary
                       ? signalToTone(summary.identityStatus)
-                      : "neutral"
+                      : heroError
+                        ? "crimson"
+                        : "neutral"
                   }
                   dot
                 >
-                  {summary ? summary.identityStatus.toUpperCase() : "LOADING"}
+                  {summary
+                    ? summary.identityStatus.toUpperCase()
+                    : heroError
+                      ? "UNAVAILABLE"
+                      : "LOADING"}
                 </StatusBadge>
               </div>
 
@@ -356,9 +386,9 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                     </div>
                     <div className="mt-3.5 flex items-baseline gap-2.5">
                       <span className="font-mono text-[30px] font-semibold tracking-[-0.03em] text-foreground tabular-nums sm:text-[36px]">
-                        {heroLoading
+                        {heroLoading || !summary
                           ? "—"
-                          : formatUsd(summary?.normalisedMid)}
+                          : formatUsd(summary.normalisedMid)}
                       </span>
                       <span className="font-mono text-[11.5px] text-muted-foreground">
                         USD · normalised
@@ -367,7 +397,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                   </div>
 
                   <div className="text-left sm:text-right">
-                    <div className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+                    <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
                       Chainlink Basis
                     </div>
                     <div className="mt-1 font-mono text-[14px] font-semibold text-emerald-accent tabular-nums">
@@ -382,6 +412,24 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                     </div>
                   </div>
                 </div>
+
+                {heroError && (
+                  <div
+                    role="alert"
+                    className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-crimson-border bg-crimson-soft px-3.5 py-2.5 text-[12.5px] text-crimson-accent"
+                  >
+                    <span>
+                      Couldn&apos;t load {selectedSymbol}. {heroError}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectHero(selectedSymbol)}
+                      className="inline-flex h-7 items-center rounded-full border border-crimson-border bg-card px-3 font-mono text-[11px] font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
+                    >
+                      Try again
+                    </button>
+                  </div>
+                )}
 
                 {/* Hairline Key-Value Ledger */}
                 <div className="mt-5 divide-y divide-border border-t border-border font-mono text-[12px]">
@@ -451,12 +499,30 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                       : "border-emerald-border/70 bg-emerald-soft/60",
                   )}
                 >
-                  <div className="flex items-center gap-2 font-mono text-[11.5px]">
-                    <ShieldCheck className="size-4 shrink-0 text-emerald-accent" />
-                    <span className="font-medium text-emerald-accent">
+                  <div
+                    className="flex items-center gap-2 font-mono text-[11.5px]"
+                    aria-live="polite"
+                  >
+                    {heroVerify && !heroVerify.valid ? (
+                      <XCircle className="size-4 shrink-0 text-crimson-accent" aria-hidden="true" />
+                    ) : (
+                      <ShieldCheck className="size-4 shrink-0 text-emerald-accent" aria-hidden="true" />
+                    )}
+                    <span
+                      className={cn(
+                        "font-medium",
+                        heroVerify && !heroVerify.valid
+                          ? "text-crimson-accent"
+                          : "text-emerald-accent",
+                      )}
+                    >
                       {heroVerify
-                        ? `${heroVerify.checks.filter((c) => c.passed).length}/${heroVerify.checks.length} ON-CHAIN VERIFIED`
-                        : "EIP-712 SIGNED · RFC 8785"}
+                        ? heroVerify.valid
+                          ? `${heroVerify.checks.filter((c) => c.passed).length}/${heroVerify.checks.length} ON-CHAIN VERIFIED`
+                          : `VERIFICATION FAILED · ${heroVerify.checks.filter((c) => c.passed).length}/${heroVerify.checks.length} CHECKS PASSED`
+                        : verifyError
+                          ? "CHECK COULDN'T RUN"
+                          : "EIP-712 SIGNED · RFC 8785"}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -663,7 +729,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                 <button
                   type="button"
                   onClick={() => copyText(snippetTab, snippets[snippetTab])}
-                  className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-white/5 px-2 py-0.5 font-mono text-[10.5px] text-[#cbd5e1] hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-white/5 px-2 py-0.5 font-mono text-[11px] text-[#cbd5e1] hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
                 >
                   {copiedId === snippetTab ? (
                     <>
@@ -854,7 +920,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
             <div className="w-full overflow-x-auto">
               <table className="w-full min-w-[680px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-border bg-surface/70 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted-foreground whitespace-nowrap">
+                  <tr className="border-b border-border bg-surface/70 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground whitespace-nowrap">
                     <th className="px-4 py-3 font-medium">Token</th>
                     <th className="px-3 py-3 font-medium">Mid (USD)</th>
                     <th className="px-3 py-3 font-medium">Multiplier</th>
@@ -865,13 +931,16 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border text-[13px]">
-                  {ledgerLoading && ledgerPkgs.length === 0 ? (
+                  {ledgerPkgs.length === 0 ? (
                     <tr>
                       <td
                         colSpan={7}
-                        className="px-5 py-10 text-center font-mono text-xs text-muted-foreground"
+                        role={ledgerLoading ? "status" : "alert"}
+                        className="px-5 py-10 text-center text-[13px] text-muted-foreground"
                       >
-                        Loading live Robinhood Chain mainnet states…
+                        {ledgerLoading
+                          ? "Loading live Robinhood Chain mainnet states…"
+                          : `Couldn't load live token states. ${ledgerError ?? "Try again in a moment."}`}
                       </td>
                     </tr>
                   ) : (

@@ -29,7 +29,7 @@ export function Footer() {
           </div>
 
           <div className="md:col-span-2 space-y-2.5">
-            <div className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+            <div className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
               Platform
             </div>
             <ul className="space-y-2 text-[13.5px] text-muted-foreground">
@@ -69,7 +69,7 @@ export function Footer() {
           </div>
 
           <div className="md:col-span-2 space-y-2.5">
-            <div className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+            <div className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
               API &amp; Agent Docs
             </div>
             <ul className="space-y-2 text-[13px] text-muted-foreground">
@@ -117,7 +117,7 @@ export function Footer() {
           </div>
 
           <div className="md:col-span-3 space-y-2.5">
-            <div className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+            <div className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
               Proof Guarantees
             </div>
             <ul className="space-y-2 text-[13px] text-muted-foreground">

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowUpRight,
   Bell,
   Check,
@@ -12,7 +13,11 @@ import {
   Search,
 } from "lucide-react";
 import type { EvidenceAlert } from "@/core/alerts";
-import { nortaiApi, shortHash } from "@/lib/nortai-client";
+import {
+  describeError,
+  nortaiApi,
+  shortHash,
+} from "@/lib/nortai-client";
 import { cn } from "@/lib/utils";
 import { StatusBadge, signalToTone } from "./status-badge";
 import { StockTokenAvatar } from "./token-avatar";
@@ -36,7 +41,7 @@ export function AlertsClient() {
       const res = await nortaiApi.getAlerts({ scan, limit: 50 });
       setAlerts(res.alerts);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(describeError(err));
     } finally {
       setLoading(false);
       setScanning(false);
@@ -135,14 +140,35 @@ export function AlertsClient() {
         </div>
       </div>
 
-      {error && (
-        <div className="rounded-xl border border-crimson-border bg-crimson-soft p-4 text-[13.5px] text-crimson-accent">
-          {error}
+      {error && alerts.length > 0 && (
+        <div
+          role="alert"
+          className="rounded-xl border border-crimson-border bg-crimson-soft p-4 text-[13.5px] text-crimson-accent"
+        >
+          Couldn&apos;t refresh alerts, so the list below may be out of date. {error}
         </div>
       )}
 
       {/* Alerts List */}
-      {loading && alerts.length === 0 ? (
+      {error && alerts.length === 0 && !loading && !scanning ? (
+        <div
+          role="alert"
+          className="card-elevated rounded-xl p-12 text-center space-y-3"
+        >
+          <AlertTriangle className="mx-auto size-6 text-crimson-accent" aria-hidden="true" />
+          <div className="text-[15px] font-medium text-foreground">
+            Couldn&apos;t load alerts
+          </div>
+          <p className="text-[13px] text-muted-foreground">{error}</p>
+          <button
+            type="button"
+            onClick={() => loadAlerts(true)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors cursor-pointer"
+          >
+            Try again
+          </button>
+        </div>
+      ) : loading && alerts.length === 0 ? (
         <div className="card-elevated rounded-xl p-12 flex flex-col items-center justify-center gap-3 text-muted-foreground">
           <Loader2 className="size-5 animate-spin text-emerald-accent" />
           <span className="font-mono text-xs">

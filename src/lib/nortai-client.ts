@@ -89,6 +89,19 @@ export function setAuthBearer(token: string | null): void {
   else window.localStorage.removeItem("nortai-bearer");
 }
 
+/** Error thrown by the NortAI client, carrying the API's error code when there is one. */
+export class NortaiApiError extends Error {
+  readonly code: string;
+  readonly status: number | null;
+
+  constructor(message: string, code: string, status: number | null) {
+    super(message);
+    this.name = "NortaiApiError";
+    this.code = code;
+    this.status = status;
+  }
+}
+
 async function fetchJson<T>(
   url: string,
   init?: RequestInit,
@@ -99,17 +112,69 @@ async function fetchJson<T>(
   if (bearer && !headers.has("Authorization")) {
     headers.set("Authorization", `Bearer ${bearer}`);
   }
-  const res = await fetch(url, { ...init, headers });
-  const data = await res.json();
-  const allowed = opts?.allowStatuses?.includes(res.status) ?? false;
-  if (!res.ok && !allowed) {
-    throw new Error(
-      typeof data?.error === "string"
-        ? data.error
-        : `Request failed (HTTP ${res.status})`,
+  let res: Response;
+  try {
+    res = await fetch(url, { ...init, headers });
+  } catch (err) {
+    throw new NortaiApiError(
+      err instanceof Error ? err.message : String(err),
+      "network_error",
+      null,
     );
   }
+  let data: unknown = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = null;
+  }
+  const allowed = opts?.allowStatuses?.includes(res.status) ?? false;
+  if (!res.ok && !allowed) {
+    const raw = (data as { error?: unknown } | null)?.error;
+    if (typeof raw === "string") {
+      throw new NortaiApiError(raw, "error", res.status);
+    }
+    const obj = (raw ?? {}) as { code?: unknown; message?: unknown };
+    throw new NortaiApiError(
+      typeof obj.message === "string" ? obj.message : `Request failed (HTTP ${res.status})`,
+      typeof obj.code === "string" ? obj.code : "http_error",
+      res.status,
+    );
+  }
+  if (data === null) {
+    throw new NortaiApiError("The API returned an unreadable response.", "bad_response", res.status);
+  }
   return data as T;
+}
+
+/**
+ * Turns any error from the NortAI client into one plain sentence for people.
+ * Raw technical messages ("fetch failed", HTTP codes) are never shown on their own.
+ */
+export function describeError(err: unknown): string {
+  const code = err instanceof NortaiApiError ? err.code : "unknown";
+  const status = err instanceof NortaiApiError ? err.status : null;
+  switch (code) {
+    case "network_error":
+      return "Couldn't reach NortAI. Check your connection and try again.";
+    case "upstream_unavailable":
+      return "Live Robinhood Chain data is unavailable right now. Try again in a moment.";
+    case "rate_limit_exceeded":
+      return "Too many requests in a short time. Wait a minute and try again.";
+    case "tier_limit_exceeded":
+      return "That's more tokens than your access tier allows in one request.";
+    case "bad_response":
+      return "NortAI sent back a response it couldn't read. Try again in a moment.";
+    default:
+      break;
+  }
+  if (status !== null && status >= 500) {
+    return "NortAI is having trouble right now. Try again in a moment.";
+  }
+  if (err instanceof NortaiApiError && err.code !== "http_error") {
+    return err.message;
+  }
+  return "Something went wrong. Try again in a moment.";
 }
 
 export const nortaiApi = {
@@ -180,6 +245,43 @@ export const nortaiApi = {
       body: JSON.stringify({ address, signature }),
     }),
 };
+
+/**
+ * A plain-language warning for identity results that mean the numbers shouldn't
+ * be relied on yet. Returns null when the token matched its official record.
+ */
+export function identityNotice(
+  identityStatus: string,
+): { tone: "crimson" | "amber"; title: string; body: string } | null {
+  switch (identityStatus) {
+    case "registry_unavailable":
+      return {
+        tone: "amber",
+        title: "Identity not confirmed yet",
+        body: "Robinhood's official token registry couldn't be reached, so this token's identity isn't confirmed. Don't rely on these numbers until it is.",
+      };
+    case "unofficial":
+      return {
+        tone: "crimson",
+        title: "Not an official Stock Token",
+        body: "This ticker or contract doesn't match any official Robinhood Chain Stock Token. Check what you typed.",
+      };
+    case "ambiguous":
+      return {
+        tone: "amber",
+        title: "More than one match",
+        body: "This matches more than one Stock Token. Search by its 0x contract address instead.",
+      };
+    case "onchain_mismatch":
+      return {
+        tone: "crimson",
+        title: "On-chain data doesn't match",
+        body: "The contract's on-chain identity doesn't match the official record. Treat this token as unsafe.",
+      };
+    default:
+      return null;
+  }
+}
 
 export function shortHash(value: string | null | undefined, start = 10, end = 6): string {
   if (!value) return "—";

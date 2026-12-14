@@ -235,7 +235,7 @@ export function SessionTimeline({
         </div>
 
         {/* Exact proportional tick labels */}
-        <div className="relative mt-2 h-4 font-mono text-[10.5px] text-muted-foreground tabular-nums select-none">
+        <div className="relative mt-2 h-4 font-mono text-[11px] text-muted-foreground tabular-nums select-none">
           <span className="absolute left-0">00:00</span>
           <span
             style={{ left: "16.67%" }}

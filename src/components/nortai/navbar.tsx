@@ -30,6 +30,21 @@ export function Navbar() {
   const [etTime, setEtTime] = useState<string>("--:--:--");
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  // Close the mobile menu whenever the route changes.
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  // Let Escape close the mobile menu.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
+
   useEffect(() => {
     const update = () => setEtTime(formatEtTime(new Date()));
     update();
@@ -51,7 +66,7 @@ export function Navbar() {
               NortAI
               <span className="text-emerald-accent">.</span>
             </span>
-            <span className="hidden lg:inline-block rounded-full border border-border bg-card/75 px-2 py-0.5 font-mono text-[9.5px] font-medium tracking-[0.12em] text-muted-foreground">
+            <span className="hidden lg:inline-block rounded-full border border-border bg-card/75 px-2 py-0.5 font-mono text-[11px] font-medium tracking-[0.12em] text-muted-foreground">
               CHAIN 4663
             </span>
           </span>
@@ -71,6 +86,7 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative rounded-full px-3.5 py-1 text-[13px] font-medium transition-all",
                   active
@@ -90,7 +106,7 @@ export function Navbar() {
             className="hidden lg:flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-1 font-mono text-[11px] text-muted-foreground tabular-nums"
             title="Live US Eastern Time (NYSE / Robinhood Session Clock)"
           >
-            <span className="size-1.5 rounded-full bg-emerald-accent" />
+            <span className="size-1.5 rounded-full bg-emerald-accent" aria-hidden="true" />
             <span className="text-foreground font-medium">{etTime}</span>
             <span>ET</span>
           </div>
@@ -106,7 +122,9 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
-            aria-label="Toggle navigation menu"
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-nav"
             className="inline-flex md:hidden size-8 items-center justify-center rounded-full border border-border bg-card/75 text-foreground cursor-pointer"
           >
             {mobileOpen ? (
@@ -120,7 +138,11 @@ export function Navbar() {
 
       {/* Floating Mobile Drawer */}
       {mobileOpen && (
-        <div className="glass-panel mt-2 rounded-2xl p-4 md:hidden">
+        <nav
+          id="mobile-nav"
+          aria-label="Mobile navigation"
+          className="glass-panel mt-2 rounded-2xl p-4 md:hidden"
+        >
           <div className="flex flex-col gap-1">
             {NAV_ITEMS.map((item) => {
               const active =
@@ -131,6 +153,7 @@ export function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? "page" : undefined}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
                     "rounded-xl px-3.5 py-2 text-sm font-medium transition-colors",
@@ -156,7 +179,7 @@ export function Navbar() {
               </Link>
             </div>
           </div>
-        </div>
+        </nav>
       )}
     </header>
   );
