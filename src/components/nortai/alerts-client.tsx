@@ -77,7 +77,7 @@ export function AlertsClient() {
   return (
     <main className="mx-auto max-w-[1220px] px-4 pt-5 pb-12 sm:px-6 lg:px-8 space-y-6">
       {/* Header */}
-      <div className="glass-panel rounded-3xl p-5 sm:p-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="panel rounded-2xl p-5 sm:p-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="type-eyebrow">
             Proof-Linked Feed · X &amp; Telegram Ready
@@ -97,7 +97,7 @@ export function AlertsClient() {
           type="button"
           onClick={() => loadAlerts(true)}
           disabled={scanning}
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer"
+          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 cursor-pointer"
         >
           {scanning ? (
             <Loader2 className="size-4 animate-spin" />

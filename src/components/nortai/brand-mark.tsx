@@ -1,59 +1,55 @@
 import React from "react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
+export type MascotName = "nortai" | "price" | "peg" | "liquidity" | "market";
+
+const MASCOT_ALT: Record<MascotName, string> = {
+  nortai: "nortAI, the super agent",
+  price: "The price agent",
+  peg: "The peg agent",
+  liquidity: "The liquidity agent",
+  market: "The market agent",
+};
+
 /**
- * Bespoke NortAI geometric brand emblem:
- * Architectural angular "N" fused with a precision North-Star directional apex
- * in surgical emerald — representing true north & verifiable financial state.
+ * One of nortAI's five characters: green nortAI (the super agent) and its four agents
+ * (blue price, purple peg, orange liquidity, red market). Cut-out WebP in /public/mascots.
  */
+export function Mascot({
+  name,
+  size = 64,
+  className,
+  decorative = false,
+}: {
+  name: MascotName;
+  size?: number;
+  className?: string;
+  decorative?: boolean;
+}) {
+  const src = size <= 96 ? `/mascots/${name}-sm.webp` : `/mascots/${name}.webp`;
+  return (
+    <Image
+      src={src}
+      alt={decorative ? "" : MASCOT_ALT[name]}
+      width={size}
+      height={size}
+      className={cn("shrink-0 select-none object-contain", className)}
+      draggable={false}
+    />
+  );
+}
+
+/** nortAI's mark: the green nortAI character. */
 export function NortAIMark({
   size = "md",
-  inverted = false,
   className,
 }: {
   size?: "sm" | "md" | "lg";
+  /** Kept for older call sites; the character reads on light and dark grounds alike. */
   inverted?: boolean;
   className?: string;
 }) {
-  const boxClass =
-    size === "sm"
-      ? "size-7 rounded-md"
-      : size === "lg"
-        ? "size-10 rounded-xl"
-        : "size-8 rounded-lg";
-
-  return (
-    <span
-      className={cn(
-        "relative inline-flex shrink-0 items-center justify-center overflow-hidden select-none",
-        inverted
-          ? "bg-white text-[#0B0F17]"
-          : "bg-foreground text-background",
-        boxClass,
-        className,
-      )}
-      aria-hidden="true"
-    >
-      <svg
-        viewBox="0 0 32 32"
-        className="size-[74%]"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        {/* Architectural N spine */}
-        <path
-          d="M7.5 24.5V8.25L21.5 23.75V14.25"
-          stroke="currentColor"
-          strokeWidth="3.1"
-          strokeLinecap="square"
-          strokeLinejoin="miter"
-        />
-        {/* True-North directional emerald apex */}
-        <path
-          d="M21.5 5.5L23.15 9.35L27 11L23.15 12.65L21.5 16.5L19.85 12.65L16 11L19.85 9.35L21.5 5.5Z"
-          fill="#10B981"
-        />
-      </svg>
-    </span>
-  );
+  const px = size === "sm" ? 34 : size === "lg" ? 48 : 40;
+  return <Mascot name="nortai" size={px} decorative className={className} />;
 }
