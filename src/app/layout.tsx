@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
+import { PageBackdrop } from "@/components/nortai/glass";
 import { Navbar } from "@/components/nortai/navbar";
 import { Footer } from "@/components/nortai/footer";
 
@@ -58,10 +59,17 @@ export default function RootLayout({
       className={`${geist.variable} ${geistMono.variable} ${instrumentSerif.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <link
+          rel="icon"
+          href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B0F17'/%3E%3Cpath d='M7.5 24.5V8.25L21.5 23.75V14.25' stroke='%23FFFFFF' stroke-width='3.1' fill='none' stroke-linecap='square'/%3E%3Cpath d='M21.5 5.5L23.15 9.35L27 11L23.15 12.65L21.5 16.5L19.85 12.65L16 11L19.85 9.35L21.5 5.5Z' fill='%2310B981'/%3E%3C/svg%3E"
+        />
+      </head>
       <body className="min-h-screen text-foreground font-sans relative">
+        <PageBackdrop />
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
         >
           Skip to main content
         </a>

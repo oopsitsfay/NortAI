@@ -7,7 +7,7 @@ export default function ExplorerLoading() {
       className="mx-auto max-w-[1220px] px-4 pt-5 pb-12 sm:px-6 lg:px-8 space-y-6"
     >
       {/* Real heading text so the page has a title before the explorer loads. */}
-      <div className="panel rounded-2xl p-5 sm:p-7 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="glass-panel rounded-3xl p-5 sm:p-7 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <div className="type-eyebrow">
             Proof Explorer · Robinhood Chain (4663)

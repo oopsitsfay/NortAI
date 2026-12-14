@@ -26,7 +26,7 @@ import {
 } from "@/lib/nortai-client";
 import { getTokenBrand } from "@/lib/token-branding";
 import { cn } from "@/lib/utils";
-import { AccentDot, Panel, SectionHeader } from "./panel";
+import { AccentDot, GlassPanel, SectionHeader } from "./glass";
 import { SessionTimeline } from "./session-timeline";
 import { StatusBadge, signalToTone } from "./status-badge";
 import { StockTokenAvatar } from "./token-avatar";
@@ -255,14 +255,14 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/explorer"
-              className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-6 text-[14px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-[14px] font-medium text-primary-foreground shadow-sm hover:opacity-90 transition-opacity"
             >
               Explore live proofs
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             <a
               href="#roadmap"
-              className="inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-card px-6 text-[14px] font-medium text-foreground hover:border-border-strong hover:bg-card transition-colors"
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card/85 px-6 text-[14px] font-medium text-foreground hover:border-border-strong hover:bg-card transition-colors"
             >
               See what’s coming
             </a>
@@ -299,7 +299,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
             id="proof-receipt"
             aria-label={`Live proof receipt for ${summary?.symbol ?? selectedSymbol}`}
             aria-busy={heroLoading}
-            className="card-elevated rounded-2xl p-5 sm:p-7 scroll-mt-24"
+            className="card-elevated rounded-3xl p-5 sm:p-7 scroll-mt-24"
           >
             <div className="flex flex-wrap items-center gap-1.5">
               {HERO_SYMBOLS.map((sym) => {
@@ -312,7 +312,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                     onClick={() => handleSelectHero(sym)}
                     aria-pressed={active}
                     className={cn(
-                      "inline-flex h-8 items-center gap-1.5 rounded-lg px-3 font-mono text-[12px] font-medium transition-colors cursor-pointer",
+                      "inline-flex h-8 items-center gap-1.5 rounded-full px-3 font-mono text-[12px] font-medium transition-colors cursor-pointer",
                       active
                         ? "bg-foreground text-background"
                         : "bg-muted text-muted-foreground hover:text-foreground",
@@ -485,7 +485,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                 type="button"
                 disabled={verifying || !heroPkg}
                 onClick={handleHeroVerify}
-                className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 cursor-pointer"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-[13.5px] font-medium text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer"
               >
                 {verifying ? (
                   <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -496,7 +496,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
               </button>
               <Link
                 href={`/explorer?symbol=${encodeURIComponent(selectedSymbol)}`}
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-4 text-[13.5px] font-medium text-foreground hover:border-border-strong transition-colors"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-[13.5px] font-medium text-foreground hover:border-border-strong transition-colors"
               >
                 Full proof
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -509,7 +509,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
       {/* ================================================================
           2 · LIVE TOKEN LEDGER: session clocks + mainnet token table
          ================================================================ */}
-      <Panel id="live" aria-labelledby="live-title">
+      <GlassPanel id="live" aria-labelledby="live-title">
         <SectionHeader
           id="live-title"
           eyebrow="Live on Robinhood Chain"
@@ -523,7 +523,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
           action={
             <Link
               href="/explorer"
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-border bg-card px-4 text-[13.5px] font-medium text-foreground hover:border-border-strong hover:bg-card transition-colors"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card/85 px-4 text-[13.5px] font-medium text-foreground hover:border-border-strong hover:bg-card transition-colors"
             >
               Browse all {initial.totalAssets} tokens
               <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -531,7 +531,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
           }
         />
 
-        <div className="mt-8 overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="mt-8 overflow-hidden rounded-2xl border border-border bg-card/85">
           <div className="w-full overflow-x-auto">
             <table className="w-full min-w-[720px] border-collapse text-left">
               <caption className="sr-only">
@@ -638,15 +638,15 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
           </div>
         </div>
 
-        <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-card/70">
           <SessionTimeline initialSession={initial.session} frameless />
         </div>
-      </Panel>
+      </GlassPanel>
 
       {/* ================================================================
           3 · HOW IT WORKS: why bare prices fail, what agents get, models
          ================================================================ */}
-      <Panel id="how-it-works" aria-labelledby="how-title">
+      <GlassPanel id="how-it-works" aria-labelledby="how-title">
         <SectionHeader
           id="how-title"
           eyebrow="How it works"
@@ -780,7 +780,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                 body: "Anomaly and liquidity models and TEE-signed agent transcripts, funded by $NORT protocol fees.",
               },
             ].map((m) => (
-              <div key={m.name} className="rounded-2xl border border-border bg-card p-5">
+              <div key={m.name} className="rounded-2xl border border-border bg-card/70 p-5">
                 <div className="flex items-start justify-between gap-3">
                   <span className="text-[15px] font-semibold text-foreground">{m.name}</span>
                   <StatusBadge tone={m.tone}>{m.status}</StatusBadge>
@@ -792,12 +792,12 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
             ))}
           </div>
         </div>
-      </Panel>
+      </GlassPanel>
 
       {/* ================================================================
           4 · WHAT'S NEXT: roadmap, $NORT access, film, start verifying
          ================================================================ */}
-      <Panel id="roadmap" aria-labelledby="roadmap-title">
+      <GlassPanel id="roadmap" aria-labelledby="roadmap-title">
         <SectionHeader
           id="roadmap-title"
           eyebrow="What’s next"
@@ -865,7 +865,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
               Checked with a signed message and a live balance read. No staking,
               no custody.
             </p>
-            <dl className="mt-5 divide-y divide-border rounded-2xl border border-border bg-card px-5">
+            <dl className="mt-5 divide-y divide-border rounded-2xl border border-border bg-card/80 px-5">
               {[
                 { tier: "Free", req: "0 $NORT", detail: "30 requests/min · 5 tokens per bulk call · full explorer" },
                 { tier: "Holder", req: "10,000 $NORT", detail: "180 requests/min · all 36 feed-backed tokens" },
@@ -910,7 +910,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
               preload="metadata"
               poster="/opengraph-image"
               aria-label="20-second NortAI product walkthrough"
-              className="block w-full aspect-video rounded-2xl border border-border bg-surface"
+              className="block w-full aspect-video rounded-2xl border border-border bg-[#eef4f3]"
             >
               <source src="/media/nortai-launch-promo.mp4?v=2" type="video/mp4" />
             </video>
@@ -933,26 +933,26 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <Link
               href="/explorer"
-              className="inline-flex h-11 items-center gap-2 rounded-lg bg-white px-6 text-[14px] font-medium text-[#0a1915] hover:bg-white/90 transition-colors"
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-[14px] font-medium text-[#0a1915] hover:opacity-90 transition-opacity"
             >
               Open the explorer
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             <Link
               href="/verify"
-              className="inline-flex h-11 items-center rounded-lg border border-white/25 px-6 text-[14px] font-medium text-white hover:bg-white/10 transition-colors"
+              className="inline-flex h-11 items-center rounded-full border border-white/25 px-6 text-[14px] font-medium text-white hover:bg-white/10 transition-colors"
             >
               Verify a proof
             </Link>
             <Link
               href="/alerts"
-              className="inline-flex h-11 items-center rounded-lg border border-white/25 px-5 text-[14px] font-medium text-white hover:bg-white/10 transition-colors"
+              className="inline-flex h-11 items-center rounded-full border border-white/25 px-5 text-[14px] font-medium text-white hover:bg-white/10 transition-colors"
             >
               Live alerts
             </Link>
           </div>
         </div>
-      </Panel>
+      </GlassPanel>
 
       {/* Clipboard toast */}
       <div
