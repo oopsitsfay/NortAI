@@ -4,7 +4,9 @@ import { Hono } from "hono";
 import type { Hex } from "viem";
 import { generatePrivateKey } from "viem/accounts";
 import { AiSummaryInterpreter } from "./adapters/ai-summary";
+import { CoinGeckoClient } from "./adapters/coingecko";
 import { createApp } from "./api/app";
+import { createDefaultCouncil } from "./council/council";
 import { EvidenceService } from "./service";
 
 const envKey = process.env.EVIDENCE_SIGNER_KEY as Hex | undefined;
@@ -16,13 +18,12 @@ if (!envKey) {
   );
 }
 
-const service = new EvidenceService({
-  signerPrivateKey,
-  interpreter: new AiSummaryInterpreter(),
-});
+const interpreter = new AiSummaryInterpreter();
+const service = new EvidenceService({ signerPrivateKey, interpreter });
+const council = createDefaultCouncil(service, new CoinGeckoClient(), interpreter.chat);
 
 const app = new Hono();
-app.route("/", createApp(service));
+app.route("/", createApp(service, { council }));
 
 export { app, service };
 export default app;

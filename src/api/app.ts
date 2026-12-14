@@ -7,7 +7,9 @@ import type { AuthSessionPayload, TierId } from "../auth/tiers";
 import { normaliseWatchlist, verifyAgentSessionExport, type AgentSessionExport } from "../core/agent-session";
 import type { AlertKind } from "../core/alerts";
 import { ENGINE_VERSION, SCHEMA_ID, type AssetStateEvidence } from "../schema/types";
+import type { StockTokenCouncil } from "../council/council";
 import type { EvidenceService } from "../service";
+import { registerCouncilRoutes } from "./council-routes";
 
 type AppEnv = {
   Variables: {
@@ -128,6 +130,33 @@ function buildOpenApiSpec() {
       "/v1/agent-sessions/verify": {
         post: { summary: "Verify a session export offline ({ export, packages? })", responses: { "200": { description: "Verification report" } } },
       },
+      "/v1/council": {
+        get: {
+          summary: "Run the stock token council: price, peg, liquidity and market agents on Solana xStocks and Robinhood Chain, plus a super agent verdict, in a signed hash-linked record",
+          parameters: [
+            { name: "symbols", in: "query", required: false, schema: { type: "string" }, description: "Comma-separated tickers (default NVDA,TSLA,AAPL,GOOGL,AMZN; max 10)" },
+            { name: "venues", in: "query", required: false, schema: { type: "string" }, description: "Chains to check: solana (default), robinhood_chain, or both comma-separated" },
+            { name: "summary", in: "query", required: false, schema: { type: "boolean" }, description: "false skips the AI summary" },
+            { name: "fresh", in: "query", required: false, schema: { type: "boolean" }, description: "true skips the 60 s run cache" },
+          ],
+          responses: { "200": { description: "Council run" }, "400": { description: "Invalid tickers" }, "503": { description: "Council not configured" } },
+        },
+      },
+      "/v1/council/status": { get: { summary: "Council setup (CoinGecko key set, summary model) and recent runs", responses: { "200": { description: "Status" } } } },
+      "/v1/council/latest": { get: { summary: "Most recent council run", responses: { "200": { description: "Council run" }, "404": { description: "No runs yet" } } } },
+      "/v1/council/runs/{id}": {
+        get: {
+          summary: "One past council run held by this server",
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: { "200": { description: "Council run" }, "404": { description: "Not found" } },
+        },
+      },
+      "/v1/council/verify": {
+        post: {
+          summary: "Verify a council record offline ({ run, expected_signer? }): hashes, links, EIP-712 signature, and a re-run of every agent and the super agent",
+          responses: { "200": { description: "Valid" }, "422": { description: "Invalid" } },
+        },
+      },
       "/v1/verify": {
         post: {
           summary: "Verify an evidence package (RFC 8785 hash, EIP-712 signature, deterministic rule recomputation, and optional on-chain block anchor)",
@@ -157,6 +186,8 @@ Read-only, session-aware proof and signal layer for Stock Tokens on Robinhood Ch
 - GET /v1/agent-sessions/{id}/states[?only_changed=true] — Signed states for the watchlist, each bound to the session's hash-chained transcript, with change flags since the last read.
 - PUT|PATCH /v1/agent-sessions/{id}/watchlist · GET /v1/agent-sessions/{id}[/transcript|/export] · DELETE /v1/agent-sessions/{id}
 - POST /v1/agent-sessions/import — Restore a saved export after hash-chain verification · POST /v1/agent-sessions/verify — Verify an export offline.
+- GET /v1/council[?symbols=NVDA,TSLA&venues=solana,robinhood_chain&summary=false&fresh=true] — Stock token council: price, peg, liquidity and market agents check each stock token on Solana (xStocks, default) and optionally Robinhood Chain using CoinGecko data and nortAI's signed proof; a super agent writes one plain verdict per ticker. Every input, finding and decision is in a signed, hash-linked record.
+- GET /v1/council/status · GET /v1/council/latest · GET /v1/council/runs/{id} · POST /v1/council/verify — Council setup, past runs, and offline re-verification (hashes, signature, and a full re-run of every agent).
 - GET /openapi.json — OpenAPI 3.1 schema.
 
 ## Boundaries
@@ -165,7 +196,12 @@ Read-only, session-aware proof and signal layer for Stock Tokens on Robinhood Ch
 `;
 }
 
-export function createApp(service: EvidenceService): Hono<AppEnv> {
+export interface CreateAppOptions {
+  /** Stock token council (agent track). When absent, /v1/council routes answer 503. */
+  council?: StockTokenCouncil;
+}
+
+export function createApp(service: EvidenceService, opts: CreateAppOptions = {}): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
   app.use(
@@ -249,7 +285,10 @@ export function createApp(service: EvidenceService): Hono<AppEnv> {
       chain_id: ROBINHOOD_CHAIN_ID,
       signer: service.signerAddress,
       ai_summary_enabled: Boolean(service.interpreter?.enabled),
+      ai_summary_provider: service.interpreter?.enabled ? service.interpreter.provider ?? null : null,
       ai_summary_model: service.interpreter?.enabled ? service.interpreter.model : null,
+      council_enabled: Boolean(opts.council),
+      coingecko_key_set: opts.council ? opts.council.coingecko.enabled : false,
       token_gating_mode: service.tokenGate.isActive ? "active" : "pre_launch",
       tracked_alert_assets: service.alertMonitor.trackedCount,
       read_only: true,
@@ -494,6 +533,7 @@ export function createApp(service: EvidenceService): Hono<AppEnv> {
   });
 
   registerAgentSessionRoutes(app, service);
+  registerCouncilRoutes(app, opts.council, service.signerAddress);
 
   app.get("/openapi.json", (c) => c.json(buildOpenApiSpec()));
   app.get("/llms.txt", (c) => c.text(buildLlmsTxt(service)));

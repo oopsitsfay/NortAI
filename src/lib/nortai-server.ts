@@ -3,12 +3,15 @@
 import type { Hex } from "viem";
 import { generatePrivateKey } from "viem/accounts";
 import { AiSummaryInterpreter } from "../adapters/ai-summary";
+import { CoinGeckoClient } from "../adapters/coingecko";
 import { createApp } from "../api/app";
+import { createDefaultCouncil, type StockTokenCouncil } from "../council/council";
 import { EvidenceService } from "../service";
 
 type GlobalNortAI = typeof globalThis & {
   __nortaiService?: EvidenceService;
   __nortaiApp?: ReturnType<typeof createApp>;
+  __nortaiCouncil?: StockTokenCouncil;
 };
 
 const g = globalThis as GlobalNortAI;
@@ -21,15 +24,16 @@ if (!g.__nortaiService) {
       "[nortai] EVIDENCE_SIGNER_KEY not set — using ephemeral EIP-712 key. Set a persistent EVIDENCE_SIGNER_KEY in Vercel Environment Variables for production.",
     );
   }
-  g.__nortaiService = new EvidenceService({
-    signerPrivateKey,
-    interpreter: new AiSummaryInterpreter(),
-  });
+  const interpreter = new AiSummaryInterpreter();
+  g.__nortaiService = new EvidenceService({ signerPrivateKey, interpreter });
+  // The super agent writes its summary with the same swappable model as ?explain=true.
+  g.__nortaiCouncil = createDefaultCouncil(g.__nortaiService, new CoinGeckoClient(), interpreter.chat);
 }
 
 if (!g.__nortaiApp) {
-  g.__nortaiApp = createApp(g.__nortaiService);
+  g.__nortaiApp = createApp(g.__nortaiService, { council: g.__nortaiCouncil });
 }
 
 export const nortaiService = g.__nortaiService;
 export const nortaiApp = g.__nortaiApp;
+export const nortaiCouncil = g.__nortaiCouncil;

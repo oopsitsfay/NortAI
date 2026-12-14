@@ -7,13 +7,29 @@ import { ArrowUpRight, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NortAIMark } from "./brand-mark";
 
-const NAV_ITEMS = [
-  { href: "/", label: "Overview" },
+// The home page is the Solana agent council; the original Robinhood Chain build lives under /robinhood
+// and its tools (Explorer, Alerts, Verify, Developers). Each mode gets its own links.
+const AGENT_NAV_ITEMS = [
+  { href: "/", label: "Council" },
+  { href: "/#agents", label: "Agents" },
+  { href: "/#record", label: "Record" },
+  { href: "/robinhood", label: "Robinhood Chain" },
+];
+
+const ROBINHOOD_NAV_ITEMS = [
+  { href: "/", label: "Agent council" },
+  { href: "/robinhood", label: "Overview" },
   { href: "/explorer", label: "Explorer" },
   { href: "/alerts", label: "Alerts" },
   { href: "/verify", label: "Verify" },
   { href: "/developers", label: "Developers" },
 ];
+
+function isActive(href: string, pathname: string): boolean {
+  if (href.includes("#")) return false;
+  if (href === "/" || href === "/robinhood") return pathname === href;
+  return pathname.startsWith(href);
+}
 
 function formatEtTime(now: Date): string {
   return new Intl.DateTimeFormat("en-US", {
@@ -29,6 +45,11 @@ export function Navbar() {
   const pathname = usePathname();
   const [etTime, setEtTime] = useState<string>("--:--:--");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const agentMode = pathname === "/";
+  const NAV_ITEMS = agentMode ? AGENT_NAV_ITEMS : ROBINHOOD_NAV_ITEMS;
+  const cta = agentMode
+    ? { href: "/#council", label: "Run the council", short: "Run council" }
+    : { href: "/explorer", label: "Launch Explorer", short: "Open Explorer" };
 
   // Close the mobile menu whenever the route changes.
   useEffect(() => {
@@ -67,7 +88,7 @@ export function Navbar() {
               <span className="text-emerald-accent">.</span>
             </span>
             <span className="hidden lg:inline-block rounded-full border border-border bg-card/75 px-2 py-0.5 font-mono text-[11px] font-medium tracking-[0.12em] text-muted-foreground">
-              CHAIN 4663
+              {agentMode ? "SOLANA · AGENTS" : "CHAIN 4663"}
             </span>
           </span>
         </Link>
@@ -78,10 +99,7 @@ export function Navbar() {
           aria-label="Primary navigation"
         >
           {NAV_ITEMS.map((item) => {
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(item.href);
+            const active = isActive(item.href, pathname);
             return (
               <Link
                 key={item.href}
@@ -112,10 +130,10 @@ export function Navbar() {
           </div>
 
           <Link
-            href="/explorer"
+            href={cta.href}
             className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-4 text-[12.5px] font-medium text-primary-foreground hover:opacity-90 transition-opacity"
           >
-            Launch Explorer
+            {cta.label}
             <ArrowUpRight className="size-3.5" />
           </Link>
 
@@ -145,10 +163,7 @@ export function Navbar() {
         >
           <div className="flex flex-col gap-1">
             {NAV_ITEMS.map((item) => {
-              const active =
-                item.href === "/"
-                  ? pathname === "/"
-                  : pathname.startsWith(item.href);
+              const active = isActive(item.href, pathname);
               return (
                 <Link
                   key={item.href}
@@ -168,14 +183,14 @@ export function Navbar() {
             })}
             <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
               <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                {etTime} ET · Chain 4663
+                {etTime} ET · {agentMode ? "Solana" : "Chain 4663"}
               </span>
               <Link
-                href="/explorer"
+                href={cta.href}
                 onClick={() => setMobileOpen(false)}
                 className="inline-flex h-8 items-center gap-1 rounded-full bg-primary px-3.5 text-xs font-medium text-primary-foreground"
               >
-                Open Explorer
+                {cta.short}
               </Link>
             </div>
           </div>

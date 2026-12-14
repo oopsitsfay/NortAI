@@ -154,7 +154,7 @@ export function makeMockService(withAiSummary = false, market: MockMarketState =
     rpc: mockRpc,
     signerPrivateKey: SIGNER_KEY,
     interpreter: withAiSummary
-      ? new AiSummaryInterpreter({ apiKey: "test_key", fetchImpl: mockAiSummaryFetch })
+      ? new AiSummaryInterpreter({ provider: "confidential_gateway", apiKey: "test_key", fetchImpl: mockAiSummaryFetch })
       : undefined,
   });
 }

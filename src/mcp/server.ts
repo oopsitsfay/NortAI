@@ -7,17 +7,22 @@
 //   - get_alerts
 //   - create_agent_session / update_agent_watchlist / get_agent_session_states /
 //     get_agent_session_transcript / export_agent_session / import_agent_session / verify_agent_session
+//   - run_stock_token_council / verify_council_run (when a council is passed in)
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import type { Hex } from "viem";
 import { generatePrivateKey } from "viem/accounts";
 import { z } from "zod";
 import { AiSummaryInterpreter } from "../adapters/ai-summary";
+import { CoinGeckoClient } from "../adapters/coingecko";
+import { createDefaultCouncil, normaliseCouncilSymbols, normaliseCouncilVenues, type StockTokenCouncil } from "../council/council";
+import { verifyCouncilRun } from "../council/record";
+import type { CouncilRun } from "../council/types";
 import { normaliseWatchlist, verifyAgentSessionExport, type AgentSessionExport } from "../core/agent-session";
 import { ENGINE_VERSION, type AssetStateEvidence } from "../schema/types";
 import { EvidenceService } from "../service";
 
-export function createMcpServer(service: EvidenceService): McpServer {
+export function createMcpServer(service: EvidenceService, council?: StockTokenCouncil): McpServer {
   const server = new McpServer({
     name: "nortai",
     version: ENGINE_VERSION,
@@ -121,6 +126,7 @@ export function createMcpServer(service: EvidenceService): McpServer {
   );
 
   registerAgentSessionTools(server, service);
+  if (council) registerCouncilTools(server, council);
 
   return server;
 }
@@ -272,15 +278,57 @@ function registerAgentSessionTools(server: McpServer, service: EvidenceService) 
   );
 }
 
+function registerCouncilTools(server: McpServer, council: StockTokenCouncil) {
+  server.registerTool(
+    "run_stock_token_council",
+    {
+      description:
+        "Runs the stock token council: a price agent, peg agent, liquidity agent and market agent check each stock token on Solana (xStocks, the default) and optionally Robinhood Chain using CoinGecko data and nortAI's signed proof of the real stock, then a super agent gives one plain verdict per ticker. Returns the signed, hash-linked record with every input, finding and decision. Not financial advice.",
+      inputSchema: {
+        symbols: z.array(z.string()).optional().describe("Stock tickers, e.g. [\"NVDA\", \"TSLA\"] (default NVDA, TSLA, AAPL, GOOGL, AMZN; max 10)."),
+        venues: z.array(z.string()).optional().describe("Chains to check: \"solana\" (default) and/or \"robinhood_chain\"."),
+        include_summary: z.boolean().optional().default(true).describe("Ask the configured AI model for a written summary of the decisions."),
+      },
+    },
+    async ({ symbols, venues, include_summary }) => {
+      const parsed = normaliseCouncilSymbols(symbols);
+      if (!parsed.ok) return fail(parsed.message);
+      const v = normaliseCouncilVenues(venues);
+      if (!v.ok) return fail(v.message);
+      return json(await council.run(parsed.symbols, { venues: v.venues, includeSummary: include_summary }));
+    },
+  );
+
+  server.registerTool(
+    "verify_council_run",
+    {
+      description:
+        "Verifies a council record offline: payload and entry hashes, chain links, EIP-712 signature, and a full re-run of every agent and the super agent from the logged inputs.",
+      inputSchema: {
+        run_json: z.string().describe("JSON string of a council run."),
+        expected_signer: z.string().optional().describe("Optional signer address to require."),
+      },
+    },
+    async ({ run_json, expected_signer }) => {
+      let run: CouncilRun;
+      try {
+        run = JSON.parse(run_json) as CouncilRun;
+      } catch (err) {
+        return fail(`Invalid JSON: ${err instanceof Error ? err.message : String(err)}`);
+      }
+      return json(await verifyCouncilRun(run, { expectedSigner: expected_signer }));
+    },
+  );
+}
+
 // Launch stdio transport when invoked directly as a CLI entrypoint.
 const isMain = import.meta.url === `file://${process.argv[1]}`;
 if (isMain) {
   const signerKey = (process.env.EVIDENCE_SIGNER_KEY as Hex | undefined) ?? generatePrivateKey();
-  const service = new EvidenceService({
-    signerPrivateKey: signerKey,
-    interpreter: new AiSummaryInterpreter(),
-  });
-  const server = createMcpServer(service);
+  const interpreter = new AiSummaryInterpreter();
+  const service = new EvidenceService({ signerPrivateKey: signerKey, interpreter });
+  const council = createDefaultCouncil(service, new CoinGeckoClient(), interpreter.chat);
+  const server = createMcpServer(service, council);
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }

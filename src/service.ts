@@ -17,6 +17,8 @@ import type { AssetStateEvidence, Interpretation } from "./schema/types";
 export interface InterpreterAdapter {
   readonly enabled: boolean;
   readonly model: string;
+  /** Model provider, e.g. "openai_compatible", "anthropic" or "confidential_gateway". */
+  readonly provider?: string;
   /** Inference endpoint recorded as the source of the summary. */
   readonly endpoint?: string;
   explain(evidence: UnsignedAssetStateEvidence): Promise<Interpretation>;
@@ -201,7 +203,7 @@ export class EvidenceService {
         unsigned.sources.push({
           id: "src_ai_summary_inference",
           kind: "inference_gateway",
-          name: `Confidential AI summary (${interpretation.model})`,
+          name: `AI summary (${interpretation.provider}, ${interpretation.model})`,
           endpoint: this.interpreter.endpoint,
           observed_at: interpretation.generated_at,
         });
@@ -210,7 +212,7 @@ export class EvidenceService {
         unsigned.sources.push({
           id: "src_ai_summary_inference",
           kind: "inference_gateway",
-          name: `Confidential AI summary (${this.interpreter.model})`,
+          name: `AI summary (${this.interpreter.model})`,
           endpoint: this.interpreter.endpoint,
           observed_at: failedAt,
         });

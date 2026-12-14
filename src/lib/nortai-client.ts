@@ -3,6 +3,8 @@ import type { EvidenceAlert } from "@/core/alerts";
 import type { VerificationReport } from "@/core/proof";
 import type { MarketSession, TokenizationWindow } from "@/core/session";
 import type { AssetStateEvidence } from "@/schema/types";
+import type { CouncilVerification } from "@/council/record";
+import type { CouncilRun, Venue } from "@/council/types";
 
 export interface SessionResponse {
   checked_at: string;
@@ -90,6 +92,19 @@ export function setAuthBearer(token: string | null): void {
 }
 
 /** Error thrown by the NortAI client, carrying the API's error code when there is one. */
+export interface CouncilStatusResponse {
+  schema: string;
+  rules_version: string;
+  agents: string[];
+  max_symbols: number;
+  default_venues: Venue[];
+  supported_venues: Venue[];
+  coingecko: { key_set: boolean; plan: string };
+  summary_model: { provider: string | null; model: string | null; enabled: boolean; note: string | null };
+  signer: string | null;
+  runs: { run_id: string; checked_at: string; symbols: string[]; head_hash: string; prev_run_head: string | null }[];
+}
+
 export class NortaiApiError extends Error {
   readonly code: string;
   readonly status: number | null;
@@ -224,6 +239,26 @@ export const nortaiApi = {
       { allowStatuses: [422] },
     ),
   getTiers: () => fetchJson<TiersResponse>("/v1/tiers"),
+  getCouncil: (opts?: { symbols?: string[]; venues?: string[]; summary?: boolean; fresh?: boolean }) => {
+    const q = new URLSearchParams();
+    if (opts?.symbols?.length) q.set("symbols", opts.symbols.join(","));
+    if (opts?.venues?.length) q.set("venues", opts.venues.join(","));
+    if (opts?.summary === false) q.set("summary", "false");
+    if (opts?.fresh) q.set("fresh", "true");
+    const qs = q.toString();
+    return fetchJson<CouncilRun>(qs ? `/v1/council?${qs}` : "/v1/council");
+  },
+  getCouncilStatus: () => fetchJson<CouncilStatusResponse>("/v1/council/status"),
+  verifyCouncil: (run: CouncilRun, expectedSigner?: string) =>
+    fetchJson<CouncilVerification>(
+      "/v1/council/verify",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ run, expected_signer: expectedSigner || undefined }),
+      },
+      { allowStatuses: [422] },
+    ),
   requestNonce: (address: string) =>
     fetchJson<{ address: string; nonce: string; message: string; expires_at: string }>(
       "/v1/auth/nonce",
