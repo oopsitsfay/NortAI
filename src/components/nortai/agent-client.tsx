@@ -112,6 +112,9 @@ function AgentView({ privy }: { privy: PrivyBits | null }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [seenAt, setSeenAt] = useState<string | null>(null);
+  // A token sent from the rug check ("Have my agent watch it"), waiting to be added.
+  const [pendingWatch, setPendingWatch] = useState<WatchedToken | null>(null);
+  const [prefill, setPrefill] = useState<Model | null>(null);
   const autoScanned = useRef(false);
   const privyRef = useRef(privy);
   privyRef.current = privy;
@@ -131,6 +134,15 @@ function AgentView({ privy }: { privy: PrivyBits | null }) {
 
   useEffect(() => {
     nortaiApi.agentStatus().then(setStatus).catch(() => setStatus(null));
+    const url = new URL(window.location.href);
+    const w = url.searchParams.get("watch");
+    if (w) {
+      const i = w.indexOf(":");
+      const t = { network: w.slice(0, i), address: w.slice(i + 1) } as WatchedToken;
+      if (NETWORKS.some((n) => n.id === t.network) && validToken(t)) setPendingWatch(t);
+      url.searchParams.delete("watch");
+      window.history.replaceState(null, "", url.pathname + url.search);
+    }
     try {
       setSeenAt(window.localStorage.getItem(SEEN_KEY));
     } catch {
@@ -139,8 +151,10 @@ function AgentView({ privy }: { privy: PrivyBits | null }) {
   }, []);
 
   // Load the agent: from the server when signed in, else from this browser.
+  const hasPrivy = privy !== null;
+  const privyReady = privy?.ready ?? true;
   useEffect(() => {
-    if (privy && !privy.ready) return;
+    if (hasPrivy && !privyReady) return;
     let cancelled = false;
     setLoaded(false);
     autoScanned.current = false;
@@ -169,7 +183,7 @@ function AgentView({ privy }: { privy: PrivyBits | null }) {
     return () => {
       cancelled = true;
     };
-  }, [signedIn, privy?.ready, token, mirror, privy]);
+  }, [signedIn, hasPrivy, privyReady, token, mirror]);
 
   const scan = useCallback(async () => {
     if (!model) return;
@@ -192,6 +206,25 @@ function AgentView({ privy }: { privy: PrivyBits | null }) {
       setScanning(false);
     }
   }, [model, signedIn, token]);
+
+  // A token sent from the rug check: open the form with it added.
+  useEffect(() => {
+    if (!loaded || !pendingWatch) return;
+    const t = pendingWatch;
+    setPendingWatch(null);
+    const has = (m: Model | null) => m?.tokens.some((x) => x.network === t.network && x.address === t.address) ?? false;
+    if (has(model)) {
+      setNotice("Your agent already watches this token.");
+      return;
+    }
+    const base: Model = model ?? (() => {
+      const a = loadAgent();
+      return { name: a?.name ?? "", wallets: a?.wallets ?? [], tokens: a?.tokens ?? [], rules: a?.rules ?? {}, agentWallet: null, scan: null, alerts: [] };
+    })();
+    setPrefill({ ...base, tokens: [...base.tokens.filter((x) => !(x.network === t.network && x.address === t.address)), t].slice(-10) });
+    setNotice(model ? "The token is added below. Save to start watching it." : "Name your agent and it starts watching this token. Add your wallets too, if you like.");
+    setEditing(true);
+  }, [loaded, pendingWatch, model]);
 
   // Scan on open when the last look is old.
   useEffect(() => {
@@ -302,14 +335,19 @@ function AgentView({ privy }: { privy: PrivyBits | null }) {
           <div className="h-48 animate-pulse rounded-[22px] border border-border bg-card" />
         ) : editing || !model ? (
           <SetupForm
-            initial={model ?? (() => {
+            key={prefill ? "prefill" : "plain"}
+            isNew={!model}
+            initial={prefill ?? model ?? (() => {
               const a = loadAgent();
               return a ? { name: a.name, wallets: a.wallets, tokens: a.tokens, rules: a.rules, agentWallet: null, scan: null, alerts: [] } : null;
             })()}
             agentWallet={signedIn ? privy?.agentWallet ?? null : null}
             limits={status?.limits ?? { wallets: 5, tokens: 10 }}
-            onSave={save}
-            onCancel={model ? () => setEditing(false) : null}
+            onSave={async (m) => {
+              await save(m);
+              setPrefill(null);
+            }}
+            onCancel={model ? () => (setEditing(false), setPrefill(null)) : null}
           />
         ) : (
           <div className="space-y-4">
@@ -366,12 +404,14 @@ function SignInButton({ privy }: { privy: PrivyBits }) {
 /* ------------------------------------------------------------------ setup */
 
 function SetupForm({
+  isNew,
   initial,
   agentWallet,
   limits,
   onSave,
   onCancel,
 }: {
+  isNew: boolean;
   initial: Model | null;
   agentWallet: string | null;
   limits: { wallets: number; tokens: number };
@@ -430,7 +470,7 @@ function SetupForm({
       <div className="flex items-center gap-3">
         <Mascot name="nortai" size={56} decorative />
         <div>
-          <p className="text-[17px] font-semibold text-foreground">{initial ? "Change your agent" : "Set up your agent"}</p>
+          <p className="text-[17px] font-semibold text-foreground">{isNew ? "Set up your agent" : "Change your agent"}</p>
           <p className="text-[13px] text-muted-foreground">It only reads. It never moves your funds.</p>
         </div>
       </div>
@@ -547,7 +587,7 @@ function SetupForm({
       {problem && <p className="mt-4 text-[13px] text-crimson-accent">{problem}</p>}
       <div className="mt-5 flex gap-2">
         <button type="submit" disabled={busy} className="pressable inline-flex h-10 items-center gap-1.5 rounded-xl bg-foreground px-4 text-[14px] font-medium text-background hover:opacity-90 disabled:opacity-60">
-          <Check className="size-4" aria-hidden="true" /> {initial ? "Save" : "Create agent"}
+          <Check className="size-4" aria-hidden="true" /> {isNew ? "Create agent" : "Save"}
         </button>
         {onCancel && (
           <button type="button" onClick={onCancel} className="pressable h-10 rounded-xl border border-border-strong px-4 text-[14px] font-medium text-foreground hover:bg-muted">
@@ -679,7 +719,7 @@ function Holdings({ scan, scanning }: { scan: PortfolioScan | null; scanning: bo
     <section aria-label="Holdings" className="rounded-2xl border border-border bg-card p-1.5">
       <div className="flex items-baseline justify-between px-2.5 pb-1 pt-1.5 text-[13px]">
         <span className="font-medium text-foreground">Holdings</span>
-        <span className="font-mono tabular-nums text-foreground">{fmtUsd(scan.total_value_usd)}</span>
+        {scan.total_value_usd > 0 && <span className="font-mono tabular-nums text-foreground">{fmtUsd(scan.total_value_usd)}</span>}
       </div>
       {failed.map((w) => (
         <p key={w.address} className="px-2.5 py-1 text-[12.5px] text-crimson-accent">

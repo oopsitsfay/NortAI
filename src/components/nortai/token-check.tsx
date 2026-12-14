@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowRight, Check, Copy, Loader2, RefreshCw, Search, ShieldCheck, ShieldAlert, Sparkles, Star, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, Bot, Check, Copy, Loader2, RefreshCw, Search, ShieldCheck, ShieldAlert, Sparkles, Star, X } from "lucide-react";
 import type { BriefTone } from "@/markets/radar";
 import type { RugLevel, TokenAgent, TokenCheck, TokenNetwork, TokenSearchResult } from "@/markets/token-check";
 import { describeError, nortaiApi } from "@/lib/nortai-client";
@@ -315,8 +315,15 @@ function CheckResult({
             )}
           >
             <Star className={cn("size-4", watched && "fill-current")} aria-hidden="true" />
-            {watched ? "Watching" : "Watch"}
+            {watched ? "Saved" : "Save"}
           </button>
+          <Link
+            href={`/agent?watch=${f.network}:${f.address}`}
+            className="pressable inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-3 text-[13px] font-medium text-background hover:opacity-90"
+          >
+            <Bot className="size-4" aria-hidden="true" />
+            Have my agent watch it
+          </Link>
           <button
             type="button"
             onClick={onRecheck}
@@ -498,7 +505,7 @@ function SavedChips({
             {t.worse && <span className="text-[11px] font-semibold text-crimson-accent">risk up</span>}
           </button>
           {onRemove && (
-            <button type="button" onClick={() => onRemove(t)} className="mr-1 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label={`Stop watching ${t.symbol}`}>
+            <button type="button" onClick={() => onRemove(t)} className="mr-1 rounded-full p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label={`Remove ${t.symbol} from saved`}>
               <X className="size-3" aria-hidden="true" />
             </button>
           )}
@@ -754,7 +761,7 @@ export function TokenCheckSection({ variant = "page" }: { variant?: "page" | "te
       </form>
 
       <div className="mt-3 space-y-2">
-        <SavedChips title="Watching" items={watch.items} onOpen={(t) => (setQuery(t.address), open(t.network, t.address))} onRemove={(t) => watch.remove(t.network, t.address)} />
+        <SavedChips title="Saved" items={watch.items} onOpen={(t) => (setQuery(t.address), open(t.network, t.address))} onRemove={(t) => watch.remove(t.network, t.address)} />
         <SavedChips title="Recent" items={recent.items.filter((r) => !watch.items.some((w) => w.network === r.network && w.address === r.address))} onOpen={(t) => (setQuery(t.address), open(t.network, t.address))} />
         {watch.items.length === 0 && recent.items.length === 0 && (
           <div className="flex flex-wrap items-center gap-2 text-[12.5px]">

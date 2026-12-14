@@ -3,13 +3,13 @@ import Link from "next/link";
 import { NortAIMark } from "./brand-mark";
 
 const COUNCIL_LINKS = [
-  { href: "/agent", label: "Your watch agent" },
-  { href: "/chat", label: "Chat with the agents" },
   { href: "/check", label: "Rug check any token" },
+  { href: "/chat", label: "Chat with the agents" },
+  { href: "/agent", label: "Your watch agent" },
   { href: "/#brief", label: "nortAI's brief" },
   { href: "/#markets", label: "Gainers, losers & memes" },
   { href: "/#pools", label: "Hot Solana pools" },
-  { href: "/#council", label: "Stock token council" },
+  { href: "/stocks", label: "Stock token council" },
 ];
 
 export function Footer() {
@@ -25,12 +25,12 @@ export function Footer() {
                 NortAI<span className="text-emerald-accent">.</span>
               </span>
               <span className="font-mono text-[11px] text-muted-foreground">
-                · Agent council
+                · Meme coin safety
               </span>
             </div>
             <p className="max-w-sm text-[13.5px] leading-relaxed text-muted-foreground">
-              Five agents read CoinGecko's market and on-chain data: top movers, meme coins, hot Solana pools
-              and stock tokens. Every stock token check is hashed, chained and EIP-712 signed.
+              Agents that keep you from getting rugged: they check any token's contract, creator, holders and
+              liquidity, answer your questions, and watch your wallets for you.
             </p>
             <p className="font-mono text-[11px] text-muted-foreground">
               Non-custodial &amp; read-only · Not financial advice
