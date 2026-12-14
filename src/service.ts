@@ -5,6 +5,7 @@ import { ROBINHOOD_CHAIN_ID, RobinhoodChainReader } from "./adapters/chain-rpc";
 import { ChainlinkRddClient, type MatchedStockFeed } from "./adapters/chainlink-rdd";
 import { RobinhoodRhjClient } from "./adapters/robinhood-rhj";
 import { TokenGateManager } from "./auth/tiers";
+import { AgentSessionStore, type AgentSessionView, type TranscriptEntry } from "./core/agent-session";
 import { AlertMonitor } from "./core/alerts";
 import { buildUnsignedEvidence, resolveAssetIdentity, type UnsignedAssetStateEvidence } from "./core/engine";
 import { runNormalisation } from "./core/normalize";
@@ -28,6 +29,16 @@ export interface EvidenceServiceOptions {
   thresholds?: Partial<SignalThresholds>;
   tokenGate?: TokenGateManager;
   alertMonitor?: AlertMonitor;
+  agentSessions?: AgentSessionStore;
+}
+
+export interface AgentSessionStatesResult {
+  checked_at: string;
+  session: AgentSessionView;
+  requested: number;
+  returned: number;
+  changed: string[];
+  items: { entry: TranscriptEntry; evidence: AssetStateEvidence }[];
 }
 
 export interface AssetDirectoryEntry {
@@ -60,6 +71,7 @@ export class EvidenceService {
   readonly thresholds?: Partial<SignalThresholds>;
   readonly tokenGate: TokenGateManager;
   readonly alertMonitor: AlertMonitor;
+  readonly agentSessions: AgentSessionStore;
 
   constructor(opts: EvidenceServiceOptions = {}) {
     this.rhj = opts.rhj ?? new RobinhoodRhjClient();
@@ -71,6 +83,7 @@ export class EvidenceService {
     this.thresholds = opts.thresholds;
     this.tokenGate = opts.tokenGate ?? new TokenGateManager();
     this.alertMonitor = opts.alertMonitor ?? new AlertMonitor();
+    this.agentSessions = opts.agentSessions ?? new AgentSessionStore();
   }
 
   getMarketSession(nowMs = Date.now()) {
@@ -136,6 +149,17 @@ export class EvidenceService {
     symbolOrAddress: string,
     opts: { includeInterpretation?: boolean; nowMs?: number } = {},
   ): Promise<AssetStateEvidence> {
+    const unsigned = await this.buildUnsignedState(symbolOrAddress, opts);
+    const sealed = await sealEvidence(unsigned, this.signerPrivateKey);
+    this.alertMonitor.ingest(sealed);
+    return sealed;
+  }
+
+  /** Collects observations and evaluates rules for one asset without sealing (agent_session stays null). */
+  private async buildUnsignedState(
+    symbolOrAddress: string,
+    opts: { includeInterpretation?: boolean; nowMs?: number } = {},
+  ): Promise<UnsignedAssetStateEvidence> {
     const nowMs = opts.nowMs ?? Date.now();
     const assetsOutcome = await this.rhj.getAssets();
     const knownSymbols = assetsOutcome.ok ? new Set(assetsOutcome.data.map((a) => a.tokenSymbol.toUpperCase())) : undefined;
@@ -210,9 +234,55 @@ export class EvidenceService {
       }
     }
 
-    const sealed = await sealEvidence(unsigned, this.signerPrivateKey);
-    this.alertMonitor.ingest(sealed);
-    return sealed;
+    return unsigned;
+  }
+
+  /**
+   * Fetches signed states for every asset on an agent session's watchlist. Observations are collected
+   * concurrently; packages are then sealed one by one with the session's next chain slot and appended
+   * to its hash-chained transcript. Returns null when the session does not exist.
+   */
+  async getAgentSessionStates(
+    sessionId: string,
+    opts: { nowMs?: number; concurrency?: number } = {},
+  ): Promise<AgentSessionStatesResult | null> {
+    return this.agentSessions.withLock(sessionId, async () => {
+      const session = this.agentSessions.get(sessionId);
+      if (!session) return null;
+      const nowMs = opts.nowMs ?? Date.now();
+      const concurrency = Math.max(1, Math.min(8, opts.concurrency ?? 4));
+      const list = session.watchlist;
+      if (list.length > 0) {
+        await Promise.all([this.rhj.getAssets(), this.rhj.getCorporateActions(), this.rdd.getFeeds()]);
+      }
+
+      const unsignedAll: UnsignedAssetStateEvidence[] = [];
+      for (let i = 0; i < list.length; i += concurrency) {
+        const batch = list.slice(i, i + concurrency);
+        unsignedAll.push(...(await Promise.all(batch.map((q) => this.buildUnsignedState(q, { nowMs })))));
+      }
+
+      const items: AgentSessionStatesResult["items"] = [];
+      for (const unsigned of unsignedAll) {
+        const slot = this.agentSessions.nextSlot(sessionId);
+        if (!slot) break; // session deleted mid-scan
+        unsigned.agent_session = slot;
+        const sealed = await sealEvidence(unsigned, this.signerPrivateKey);
+        this.alertMonitor.ingest(sealed);
+        const entry = this.agentSessions.append(sessionId, sealed);
+        items.push({ entry, evidence: sealed });
+      }
+
+      const after = this.agentSessions.get(sessionId) ?? session;
+      return {
+        checked_at: new Date(nowMs).toISOString(),
+        session: after,
+        requested: list.length,
+        returned: items.length,
+        changed: items.filter((i) => i.entry.changed).map((i) => i.entry.asset),
+        items,
+      };
+    });
   }
 
   /** Batched bulk state fetch for multiple Stock Tokens, sharing registry/feed/corp-action lookups. */

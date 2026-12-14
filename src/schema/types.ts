@@ -199,7 +199,7 @@ export interface AssetSessionContext {
   transfers_paused: boolean | null;
 }
 
-/** Reserved slot for Phase 2 stateful agent sessions (watchlist, cursor, hash-chained transcript). */
+/** Phase 2 stateful agent session slot: binds a package to its position in a session's hash-chained transcript. */
 export interface AgentSessionSlot {
   id: string;
   seq: number;
@@ -221,7 +221,7 @@ export interface AssetStateEvidence {
   derivations: Derivation[];
   signals: Signal[];
   interpretation: Interpretation | null;
-  /** Reserved for Phase 2 agent sessions; always null in stateless MVP. */
+  /** Set when served inside an agent session (see core/agent-session.ts); null for stateless calls. */
   agent_session: AgentSessionSlot | null;
   evidence: Evidence;
   proof_boundaries: ProofBoundaries;

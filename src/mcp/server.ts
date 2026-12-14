@@ -4,12 +4,16 @@
 //   - list_stock_tokens
 //   - get_asset_state
 //   - verify_evidence
+//   - get_alerts
+//   - create_agent_session / update_agent_watchlist / get_agent_session_states /
+//     get_agent_session_transcript / export_agent_session / import_agent_session / verify_agent_session
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import type { Hex } from "viem";
 import { generatePrivateKey } from "viem/accounts";
 import { z } from "zod";
 import { OffRouterInterpreter } from "../adapters/offrouter";
+import { normaliseWatchlist, verifyAgentSessionExport, type AgentSessionExport } from "../core/agent-session";
 import { ENGINE_VERSION, type AssetStateEvidence } from "../schema/types";
 import { EvidenceService } from "../service";
 
@@ -116,7 +120,156 @@ export function createMcpServer(service: EvidenceService): McpServer {
     },
   );
 
+  registerAgentSessionTools(server, service);
+
   return server;
+}
+
+const json = (value: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }] });
+const fail = (text: string) => ({ isError: true, content: [{ type: "text" as const, text }] });
+
+/** Phase 2 stateful agent session tools (saved watchlists, change cursors, hash-chained transcripts). */
+function registerAgentSessionTools(server: McpServer, service: EvidenceService) {
+  const store = service.agentSessions;
+  const sessionArgs = {
+    session_id: z.string().describe("Agent session id (as_...)."),
+    session_key: z.string().describe("Session key returned by create_agent_session or import_agent_session."),
+  };
+  const notFound = (id: string) => fail(`No agent session ${id} for this key (it may have expired; restore it with import_agent_session).`);
+
+  server.registerTool(
+    "create_agent_session",
+    {
+      description:
+        "Creates a saved agent session with a watchlist of Stock Tokens. Returns the session and a session key; keep the key, it is shown once and needed by every other agent session tool.",
+      inputSchema: {
+        watchlist: z.array(z.string()).optional().default([]).describe("Ticker symbols or 0x contract addresses (e.g. [\"NVDA\", \"GOOGL\"])."),
+        label: z.string().optional().describe("Optional human-readable label."),
+      },
+    },
+    async ({ watchlist, label }) => {
+      const wl = normaliseWatchlist(watchlist);
+      if (!wl.ok) return fail(wl.message);
+      return json(store.create({ watchlist: wl.watchlist, label: label?.trim().slice(0, 120) || null }));
+    },
+  );
+
+  server.registerTool(
+    "update_agent_watchlist",
+    {
+      description: "Replaces an agent session's watchlist (symbols), or adds/removes entries (add, remove).",
+      inputSchema: {
+        ...sessionArgs,
+        symbols: z.array(z.string()).optional().describe("Full replacement watchlist."),
+        add: z.array(z.string()).optional(),
+        remove: z.array(z.string()).optional(),
+      },
+    },
+    async ({ session_id, session_key, symbols, add, remove }) => {
+      const current = store.authorize(session_id, session_key);
+      if (!current) return notFound(session_id);
+      let next: string[];
+      if (symbols) {
+        next = symbols;
+      } else {
+        const rm = normaliseWatchlist(remove ?? []);
+        if (!rm.ok) return fail(rm.message);
+        next = [...current.watchlist.filter((s) => !rm.watchlist.includes(s)), ...(add ?? [])];
+      }
+      const wl = normaliseWatchlist(next);
+      if (!wl.ok) return fail(wl.message);
+      return json(store.setWatchlist(session_id, wl.watchlist));
+    },
+  );
+
+  server.registerTool(
+    "get_agent_session_states",
+    {
+      description:
+        "Returns signed evidence packages for every asset on the session's watchlist. Each package's agent_session slot binds it to the session's hash-chained transcript, and each item says whether its signals changed since the asset's previous read.",
+      inputSchema: {
+        ...sessionArgs,
+        only_changed: z.boolean().optional().default(false).describe("Return only assets whose signals changed (all reads are still recorded)."),
+      },
+    },
+    async ({ session_id, session_key, only_changed }) => {
+      if (!store.authorize(session_id, session_key)) return notFound(session_id);
+      const res = await service.getAgentSessionStates(session_id);
+      if (!res) return notFound(session_id);
+      return json({ ...res, items: only_changed ? res.items.filter((i) => i.entry.changed) : res.items });
+    },
+  );
+
+  server.registerTool(
+    "get_agent_session_transcript",
+    {
+      description: "Returns the session's hash-chained transcript entries (optionally after a given seq).",
+      inputSchema: {
+        ...sessionArgs,
+        after_seq: z.number().int().min(0).optional().default(0),
+        limit: z.number().int().min(1).max(1000).optional().default(200),
+      },
+    },
+    async ({ session_id, session_key, after_seq, limit }) => {
+      const session = store.authorize(session_id, session_key);
+      if (!session) return notFound(session_id);
+      const entries = store.transcript(session_id, { afterSeq: after_seq, limit }) ?? [];
+      return json({ session_id, seq: session.seq, head_hash: session.head_hash, count: entries.length, entries });
+    },
+  );
+
+  server.registerTool(
+    "export_agent_session",
+    {
+      description: "Exports the session (watchlist and transcript, never the key) so it can be saved and later restored with import_agent_session.",
+      inputSchema: { ...sessionArgs },
+    },
+    async ({ session_id, session_key }) => {
+      if (!store.authorize(session_id, session_key)) return notFound(session_id);
+      return json(store.exportSession(session_id));
+    },
+  );
+
+  server.registerTool(
+    "import_agent_session",
+    {
+      description: "Restores a saved session export after verifying its hash chain. Issues a fresh session key.",
+      inputSchema: { export_json: z.string().describe("JSON string of an agent session export.") },
+    },
+    async ({ export_json }) => {
+      let exported: AgentSessionExport;
+      try {
+        exported = JSON.parse(export_json) as AgentSessionExport;
+      } catch (err) {
+        return fail(`Invalid JSON: ${err instanceof Error ? err.message : String(err)}`);
+      }
+      const res = store.importSession(exported);
+      return res.ok ? json(res) : { isError: true, ...json(res) };
+    },
+  );
+
+  server.registerTool(
+    "verify_agent_session",
+    {
+      description:
+        "Verifies an agent session export offline: entry hashes, chain links, change flags, session head, and optionally that supplied evidence packages match their transcript entries.",
+      inputSchema: {
+        export_json: z.string().describe("JSON string of an agent session export."),
+        packages_json: z.string().optional().describe("Optional JSON array of evidence packages read in this session."),
+      },
+    },
+    async ({ export_json, packages_json }) => {
+      let exported: AgentSessionExport;
+      let packages: AssetStateEvidence[] | undefined;
+      try {
+        exported = JSON.parse(export_json) as AgentSessionExport;
+        packages = packages_json ? (JSON.parse(packages_json) as AssetStateEvidence[]) : undefined;
+      } catch (err) {
+        return fail(`Invalid JSON: ${err instanceof Error ? err.message : String(err)}`);
+      }
+      return json(verifyAgentSessionExport(exported, { packages: Array.isArray(packages) ? packages : undefined }));
+    },
+  );
 }
 
 // Launch stdio transport when invoked directly as a CLI entrypoint.

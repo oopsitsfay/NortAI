@@ -16,7 +16,7 @@ Every response (`agent-evidence/asset-state@0.1`) strictly separates four layers
 3. **`signals`** — deterministic rule evaluations (`identity_check`, `session_availability`, `data_freshness`, `source_agreement`, `corporate_action_context`, `infrastructure_health`) with explicit input IDs, rules, thresholds, and `rules_version`.
 4. **`interpretation`** — optional LLM summary via OffRouter (`locksley-27b`), strictly labelled `model_interpretation` with receipt ID, attestation URL, and privacy boundary notes. Never mixed into observations or signals.
 
-A reserved `agent_session: null` slot is built into the contract for Phase 2 stateful agent sessions (watchlists, cursors, hash-chained transcripts, x402 payments).
+The `agent_session` slot carries Phase 2 stateful agent sessions (saved watchlists, change cursors, hash-chained transcripts; see [Agent Sessions](#agent-sessions-phase-2)). It stays `null` for stateless calls. x402 payments are still planned.
 
 ### Documented Session Clocks
 
@@ -35,7 +35,7 @@ Computed deterministically from documented Robinhood Help Center rules, Chainlin
 ```bash
 npm install
 npm run typecheck
-npm test            # unit tests + fault-injection, gating & alert suites (35 tests)
+npm test            # unit tests + fault-injection, gating, alert & agent-session suites
 npm run smoke       # live mainnet check across all 36 Chainlink-fed Stock Tokens
 ```
 
@@ -55,6 +55,7 @@ Endpoints:
 - `GET /v1/alerts[?severity=warning&symbol=GOOGL&scan=true]` (proof-linked alerts with X & Telegram formatting)
 - `POST /v1/verify`
 - `GET /v1/tiers` · `POST /v1/auth/nonce` · `POST /v1/auth/verify` (non-custodial hold-to-access wallet auth via live `balanceOf()`)
+- `POST /v1/agent-sessions` · `GET|DELETE /v1/agent-sessions/:id` · `PUT|PATCH /v1/agent-sessions/:id/watchlist` · `GET /v1/agent-sessions/:id/states[?only_changed=true]` · `GET /v1/agent-sessions/:id/transcript` · `GET /v1/agent-sessions/:id/export` · `POST /v1/agent-sessions/import` · `POST /v1/agent-sessions/verify` (see [Agent Sessions](#agent-sessions-phase-2))
 - `GET /openapi.json` · `GET /llms.txt`
 
 ### Run the MCP Server (stdio)
@@ -63,7 +64,33 @@ Endpoints:
 npm run mcp
 ```
 
-Tools: `get_market_session`, `list_stock_tokens`, `get_asset_state`, `verify_evidence`, `get_alerts`.
+Tools: `get_market_session`, `list_stock_tokens`, `get_asset_state`, `verify_evidence`, `get_alerts`, plus agent sessions: `create_agent_session`, `update_agent_watchlist`, `get_agent_session_states`, `get_agent_session_transcript`, `export_agent_session`, `import_agent_session`, `verify_agent_session`.
+
+### Agent Sessions (Phase 2)
+
+A saved session gives an agent a watchlist it can re-read in one call, tells it what changed since its last read, and leaves a tamper-evident record of everything it was served.
+
+```bash
+# 1. Create a session (watchlist capped by tier: 5 free, 40 holder, 250 builder). The key is shown once.
+curl -X POST localhost:3000/v1/agent-sessions -H 'content-type: application/json' \
+  -d '{"watchlist":["NVDA","GOOGL","TSLA"],"label":"my-agent"}'
+
+# 2. Read every watchlist asset. Each item has a signed evidence package and a transcript entry.
+curl localhost:3000/v1/agent-sessions/as_.../states?only_changed=true -H 'x-agent-session-key: nsk_...'
+
+# 3. Save it, restore it later (or on another instance), and verify it offline.
+curl localhost:3000/v1/agent-sessions/as_.../export -H 'x-agent-session-key: nsk_...' > session.json
+curl -X POST localhost:3000/v1/agent-sessions/import -H 'content-type: application/json' -d @session.json
+curl -X POST localhost:3000/v1/agent-sessions/verify -H 'content-type: application/json' -d @session.json
+```
+
+How it fits the proof model:
+
+- **Bound packages.** Before a package is sealed, its `agent_session` slot is set to `{ id, seq, prev_hash }`, so the RFC 8785 hash and EIP-712 signature commit to the package's position in the session.
+- **Hash-chained transcript.** Each read appends an entry whose `entry_hash` (keccak256 over canonical JSON) commits to the session id, `seq`, `prev_hash`, asset, the package's `content_hash`, signer, `checked_at`, a signal fingerprint and the `changed` flag. The next entry's `prev_hash` is that hash.
+- **Change cursors.** The signal fingerprint is the hash of every signal's `(id, status, severity)`. `changed` is true on an asset's first read or when its fingerprint differs from its previous read, so `?only_changed=true` returns only assets whose signals moved (every read is still recorded).
+- **Saved sessions.** Sessions live in memory on the instance (idle expiry 7 days, 10,000 sessions, last 2,000 transcript entries each). An export holds the watchlist and transcript but never the key; import re-verifies the whole chain, keeps the session id, and issues a fresh key, so a session can survive restarts or move between serverless instances.
+- **Keys.** The session key goes in `X-Agent-Session-Key`. Only its SHA-256 is stored. A wrong key and a missing session both return 404.
 
 ### Standalone Proof Verification
 

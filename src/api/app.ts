@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { ROBINHOOD_CHAIN_ID } from "../adapters/chain-rpc";
 import type { AuthSessionPayload, TierId } from "../auth/tiers";
+import { normaliseWatchlist, verifyAgentSessionExport, type AgentSessionExport } from "../core/agent-session";
 import type { AlertKind } from "../core/alerts";
 import { ENGINE_VERSION, SCHEMA_ID, type AssetStateEvidence } from "../schema/types";
 import type { EvidenceService } from "../service";
@@ -86,6 +87,48 @@ function buildOpenApiSpec() {
           responses: { "200": { description: "Proof-linked alerts with X/Telegram formatting" } },
         },
       },
+      "/v1/agent-sessions": {
+        post: {
+          summary: "Create a saved agent session with a watchlist (tier-capped). Returns the session and a one-time session key",
+          responses: { "201": { description: "Session view and key (send as X-Agent-Session-Key)" } },
+        },
+      },
+      "/v1/agent-sessions/{id}": {
+        get: { summary: "Session view: watchlist, chain head, and per-asset change cursors", responses: { "200": { description: "Session view" } } },
+        delete: { summary: "Delete an agent session", responses: { "200": { description: "Deleted" } } },
+      },
+      "/v1/agent-sessions/{id}/watchlist": {
+        put: { summary: "Replace the watchlist ({ symbols })", responses: { "200": { description: "Session view" } } },
+        patch: { summary: "Add or remove watchlist entries ({ add, remove })", responses: { "200": { description: "Session view" } } },
+      },
+      "/v1/agent-sessions/{id}/states": {
+        get: {
+          summary: "Signed evidence for every watchlist asset, each bound to the session's hash-chained transcript",
+          parameters: [
+            { name: "only_changed", in: "query", required: false, schema: { type: "boolean" }, description: "Return only assets whose signals changed since their previous entry (all are still recorded)." },
+          ],
+          responses: { "200": { description: "Session states with transcript entries" } },
+        },
+      },
+      "/v1/agent-sessions/{id}/transcript": {
+        get: {
+          summary: "Hash-chained transcript entries",
+          parameters: [
+            { name: "after_seq", in: "query", required: false, schema: { type: "integer" } },
+            { name: "limit", in: "query", required: false, schema: { type: "integer" } },
+          ],
+          responses: { "200": { description: "Transcript page" } },
+        },
+      },
+      "/v1/agent-sessions/{id}/export": {
+        get: { summary: "Export the session (watchlist + transcript, no key) for saving or moving to another instance", responses: { "200": { description: "Session export" } } },
+      },
+      "/v1/agent-sessions/import": {
+        post: { summary: "Restore a saved session export after verifying its hash chain; issues a fresh key", responses: { "201": { description: "Restored session and key" } } },
+      },
+      "/v1/agent-sessions/verify": {
+        post: { summary: "Verify a session export offline ({ export, packages? })", responses: { "200": { description: "Verification report" } } },
+      },
       "/v1/verify": {
         post: {
           summary: "Verify an evidence package (RFC 8785 hash, EIP-712 signature, deterministic rule recomputation, and optional on-chain block anchor)",
@@ -111,6 +154,10 @@ Read-only, session-aware proof and signal layer for Stock Tokens on Robinhood Ch
 - GET /v1/alerts[?severity=warning&symbol=GOOGL&scan=true] — Proof-linked alerts with X and Telegram bot formatting.
 - POST /v1/verify — Independently verify hash, EIP-712 signature (signer: ${service.signerAddress ?? "unsigned"}), deterministic derivations/signals, and optional on-chain block anchor.
 - GET /v1/tiers | POST /v1/auth/nonce | POST /v1/auth/verify — Non-custodial hold-to-access tier verification (mode: ${tiers.mode}).
+- POST /v1/agent-sessions — Create a saved agent session with a watchlist; returns a session key (send it as X-Agent-Session-Key).
+- GET /v1/agent-sessions/{id}/states[?only_changed=true] — Signed states for the watchlist, each bound to the session's hash-chained transcript, with change flags since the last read.
+- PUT|PATCH /v1/agent-sessions/{id}/watchlist · GET /v1/agent-sessions/{id}[/transcript|/export] · DELETE /v1/agent-sessions/{id}
+- POST /v1/agent-sessions/import — Restore a saved export after hash-chain verification · POST /v1/agent-sessions/verify — Verify an export offline.
 - GET /openapi.json — OpenAPI 3.1 schema.
 
 ## Boundaries
@@ -126,8 +173,8 @@ export function createApp(service: EvidenceService): Hono<AppEnv> {
     "/v1/*",
     cors({
       origin: "*",
-      allowMethods: ["GET", "POST", "OPTIONS"],
-      allowHeaders: ["Content-Type", "Authorization"],
+      allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+      allowHeaders: ["Content-Type", "Authorization", "X-Agent-Session-Key"],
       exposeHeaders: [
         "X-Evidence-Hash",
         "X-Evidence-Signer",
@@ -434,8 +481,178 @@ export function createApp(service: EvidenceService): Hono<AppEnv> {
     return c.json(report, report.valid ? 200 : 422);
   });
 
+  registerAgentSessionRoutes(app, service);
+
   app.get("/openapi.json", (c) => c.json(buildOpenApiSpec()));
   app.get("/llms.txt", (c) => c.text(buildLlmsTxt(service)));
 
   return app;
+}
+
+const AGENT_SESSION_KEY_HEADER = "x-agent-session-key";
+
+function sessionNotFound(id: string) {
+  return { error: { code: "agent_session_not_found", message: `No agent session ${id} for this key (it may have expired; restore it with POST /v1/agent-sessions/import).` } };
+}
+
+/** Phase 2 stateful agent sessions: saved watchlists, change cursors, hash-chained transcripts. */
+function registerAgentSessionRoutes(app: Hono<AppEnv>, service: EvidenceService) {
+  const store = service.agentSessions;
+  const maxWatchlistFor = (tier: TierId) => service.tokenGate.policies[tier].max_bulk_assets;
+
+  const readJson = async (req: { json: () => Promise<unknown> }): Promise<Record<string, unknown> | null> => {
+    try {
+      const body = await req.json();
+      return body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
+    } catch {
+      return null;
+    }
+  };
+
+  // Static paths first so they are never captured by /:id.
+  app.post("/v1/agent-sessions/import", async (c) => {
+    const body = await readJson(c.req);
+    if (!body) return c.json({ error: { code: "invalid_json", message: "Expected a session export JSON body." } }, 400);
+    const exported = ("export" in body ? body.export : body) as AgentSessionExport;
+    const res = store.importSession(exported, { maxWatchlist: maxWatchlistFor(c.get("tier")) });
+    if (!res.ok) {
+      const status = res.code === "session_exists" ? 409 : res.code === "invalid_transcript" ? 422 : 400;
+      return c.json({ error: { code: res.code, message: res.message }, verification: res.verification ?? null }, status);
+    }
+    return c.json({ session: res.session, key: res.key, verification: res.verification }, 201);
+  });
+
+  app.post("/v1/agent-sessions/verify", async (c) => {
+    const body = await readJson(c.req);
+    if (!body) return c.json({ error: { code: "invalid_json", message: "Expected { export, packages? } or a session export." } }, 400);
+    const exported = ("export" in body ? body.export : body) as AgentSessionExport;
+    const packages = Array.isArray(body.packages) ? (body.packages as AssetStateEvidence[]) : undefined;
+    const report = verifyAgentSessionExport(exported, { packages });
+    return c.json(report, report.valid ? 200 : 422);
+  });
+
+  app.post("/v1/agent-sessions", async (c) => {
+    const body = (await readJson(c.req)) ?? {};
+    const tier = c.get("tier");
+    const wl = normaliseWatchlist(body.watchlist ?? [], maxWatchlistFor(tier));
+    if (!wl.ok) return c.json({ error: { code: wl.code, tier, message: wl.message } }, wl.code === "watchlist_limit_exceeded" ? 403 : 400);
+    const label = typeof body.label === "string" && body.label.trim() ? body.label.trim().slice(0, 120) : null;
+    const { session, key } = store.create({ watchlist: wl.watchlist, label });
+    return c.json(
+      {
+        session,
+        key,
+        key_header: "X-Agent-Session-Key",
+        note: "Store the key now; it is shown once and never included in exports.",
+      },
+      201,
+    );
+  });
+
+  // Every /:id route below requires the session key.
+  app.use("/v1/agent-sessions/:id/*", async (c, next) => {
+    const id = c.req.param("id") ?? "";
+    if (id === "import" || id === "verify") return next();
+    const key = c.req.header(AGENT_SESSION_KEY_HEADER);
+    if (!key) return c.json({ error: { code: "missing_session_key", message: "Send the session key in the X-Agent-Session-Key header." } }, 401);
+    if (!store.authorize(id, key)) return c.json(sessionNotFound(id), 404);
+    await next();
+  });
+  app.use("/v1/agent-sessions/:id", async (c, next) => {
+    const id = c.req.param("id") ?? "";
+    if (id === "import" || id === "verify") return next();
+    const key = c.req.header(AGENT_SESSION_KEY_HEADER);
+    if (!key) return c.json({ error: { code: "missing_session_key", message: "Send the session key in the X-Agent-Session-Key header." } }, 401);
+    if (!store.authorize(id, key)) return c.json(sessionNotFound(id), 404);
+    await next();
+  });
+
+  app.get("/v1/agent-sessions/:id", (c) => {
+    const session = store.get(c.req.param("id"));
+    return session ? c.json({ session }) : c.json(sessionNotFound(c.req.param("id")), 404);
+  });
+
+  app.delete("/v1/agent-sessions/:id", (c) => {
+    const id = c.req.param("id");
+    return store.delete(id) ? c.json({ deleted: true, id }) : c.json(sessionNotFound(id), 404);
+  });
+
+  app.put("/v1/agent-sessions/:id/watchlist", async (c) => {
+    const id = c.req.param("id");
+    const body = await readJson(c.req);
+    if (!body) return c.json({ error: { code: "invalid_json", message: "Expected JSON body { symbols }." } }, 400);
+    const tier = c.get("tier");
+    const wl = normaliseWatchlist(body.symbols, maxWatchlistFor(tier));
+    if (!wl.ok) return c.json({ error: { code: wl.code, tier, message: wl.message } }, wl.code === "watchlist_limit_exceeded" ? 403 : 400);
+    const session = store.setWatchlist(id, wl.watchlist);
+    return session ? c.json({ session }) : c.json(sessionNotFound(id), 404);
+  });
+
+  app.patch("/v1/agent-sessions/:id/watchlist", async (c) => {
+    const id = c.req.param("id");
+    const body = await readJson(c.req);
+    if (!body) return c.json({ error: { code: "invalid_json", message: "Expected JSON body { add?, remove? }." } }, 400);
+    const current = store.get(id);
+    if (!current) return c.json(sessionNotFound(id), 404);
+    const add = normaliseWatchlist(body.add ?? [], Number.MAX_SAFE_INTEGER);
+    const remove = normaliseWatchlist(body.remove ?? [], Number.MAX_SAFE_INTEGER);
+    if (!add.ok) return c.json({ error: { code: add.code, message: add.message } }, 400);
+    if (!remove.ok) return c.json({ error: { code: remove.code, message: remove.message } }, 400);
+    const merged = [...current.watchlist.filter((s) => !remove.watchlist.includes(s)), ...add.watchlist];
+    const tier = c.get("tier");
+    const wl = normaliseWatchlist(merged, maxWatchlistFor(tier));
+    if (!wl.ok) return c.json({ error: { code: wl.code, tier, message: wl.message } }, wl.code === "watchlist_limit_exceeded" ? 403 : 400);
+    const session = store.setWatchlist(id, wl.watchlist);
+    return session ? c.json({ session }) : c.json(sessionNotFound(id), 404);
+  });
+
+  app.get("/v1/agent-sessions/:id/states", async (c) => {
+    const id = c.req.param("id");
+    const tier = c.get("tier");
+    const session = store.get(id);
+    if (!session) return c.json(sessionNotFound(id), 404);
+    // Re-check the tier cap at read time: a session may outlive the bearer token that created it.
+    const cap = maxWatchlistFor(tier);
+    if (session.watchlist.length > cap) {
+      return c.json(
+        {
+          error: {
+            code: "tier_limit_exceeded",
+            tier,
+            requested: session.watchlist.length,
+            max_bulk_assets: cap,
+            message: `Tier "${tier}" reads up to ${cap} watchlist assets per call. Trim the watchlist or authenticate a Holder or Builder wallet.`,
+          },
+        },
+        403,
+      );
+    }
+    const onlyChanged = c.req.query("only_changed") === "true" || c.req.query("only_changed") === "1";
+    const res = await service.getAgentSessionStates(id);
+    if (!res) return c.json(sessionNotFound(id), 404);
+    return c.json({
+      tier,
+      ...res,
+      items: onlyChanged ? res.items.filter((i) => i.entry.changed) : res.items,
+    });
+  });
+
+  app.get("/v1/agent-sessions/:id/transcript", (c) => {
+    const id = c.req.param("id");
+    const afterSeq = Number(c.req.query("after_seq") ?? 0);
+    const limit = Number(c.req.query("limit") ?? 200);
+    const entries = store.transcript(id, {
+      afterSeq: Number.isFinite(afterSeq) ? afterSeq : 0,
+      limit: Number.isFinite(limit) ? limit : 200,
+    });
+    const session = store.get(id);
+    if (!entries || !session) return c.json(sessionNotFound(id), 404);
+    return c.json({ session_id: id, seq: session.seq, head_hash: session.head_hash, count: entries.length, entries });
+  });
+
+  app.get("/v1/agent-sessions/:id/export", (c) => {
+    const id = c.req.param("id");
+    const exported = store.exportSession(id);
+    return exported ? c.json(exported) : c.json(sessionNotFound(id), 404);
+  });
 }
