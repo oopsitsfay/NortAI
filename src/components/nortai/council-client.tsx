@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
@@ -1432,9 +1431,9 @@ export function CouncilClient() {
               Run the council
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </a>
-            <Link href="/developers" className="inline-flex h-12 items-center gap-2 rounded-xl border border-border-strong bg-card px-5 text-[14px] font-medium text-foreground hover:bg-muted">
-              Read the API docs
-            </Link>
+            <a href="/openapi.json" target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-2 rounded-xl border border-border-strong bg-card px-5 text-[14px] font-medium text-foreground hover:bg-muted">
+              Read the API spec
+            </a>
           </div>
         </Reveal>
       </div>

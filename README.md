@@ -37,7 +37,7 @@ The agents are fixed rules ([src/council](src/council)), so the same inputs alwa
 
 Set `COINGECKO_API_KEY` (and `COINGECKO_API_PLAN=demo` for a Demo key). The key is only ever sent as a request header.
 
-The original Robinhood Chain build (below) now lives at `/robinhood`, with the Explorer, Alerts, Verify and Developers pages unchanged.
+The Robinhood Chain pages (Explorer, Alerts, Verify, Developers) have been taken off the website for now and will be integrated again later; the API endpoints below still work.
 
 ## Architecture
 
@@ -74,16 +74,12 @@ npm run smoke       # live mainnet check across all 36 Chainlink-fed Stock Token
 ### Run the website & REST API
 
 ```bash
-npm run dev         # Next.js site (/, /explorer, /alerts, /verify, /developers) + REST API at /v1/*
+npm run dev         # Next.js site (/) + REST API at /v1/*
 npm run api         # optional: the REST API alone on a standalone Hono server (GET / returns an API index)
 ```
 
 Pages:
-- `/` — overview with a live proof card and session clocks
-- `/explorer` — Stock Token Proof Explorer (directory, dossier, offline & on-chain verification, tamper test); `?symbol=NVDA` opens a token directly
-- `/alerts` — live alert feed
-- `/verify` — paste any proof package and verify it
-- `/developers` — API, MCP and $NORT tier docs
+- `/` — the agent council: nortAI's brief, gainers, losers and meme coins, hot Solana pools, and the stock token council
 
 Endpoints:
 - `GET /v1/health`

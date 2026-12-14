@@ -28,23 +28,23 @@ const instrumentSerif = Instrument_Serif({
 export const metadata: Metadata = {
   metadataBase: new URL("https://nortai.vercel.app"),
   title: {
-    default: "NortAI — An Agent Council for Stock Tokens",
+    default: "NortAI — An Agent Council for the Market",
     template: "%s · NortAI",
   },
   description:
-    "Four agents and a super agent check stock tokens on Solana with CoinGecko data, and sign every step into a verifiable record. Plus session-aware, signed market state for Stock Tokens on Robinhood Chain (4663).",
+    "Five agents read CoinGecko market and on-chain data: top gainers and losers, meme coins, hot Solana pools and stock tokens. Every stock token check is signed into a verifiable record.",
   openGraph: {
-    title: "NortAI — Verifiable Market State for Stock Tokens",
+    title: "NortAI — Five agents read the market before you trade it",
     description:
-      "Three independent market clocks, exact multiplier normalisation, and verifiable EIP-712 proofs for Stock Tokens on Robinhood Chain (4663).",
+      "Five agents read CoinGecko market and on-chain data: top gainers and losers, meme coins, hot Solana pools and stock tokens. Every stock token check is signed into a verifiable record.",
     type: "website",
     siteName: "NortAI",
   },
   twitter: {
     card: "summary_large_image",
-    title: "NortAI — Verifiable Market State for Stock Tokens",
+    title: "NortAI — Five agents read the market before you trade it",
     description:
-      "Session-aware market clocks, exact 18-decimal normalisation, and block-pinned EIP-712 proofs on Robinhood Chain (4663).",
+      "Five agents read CoinGecko market and on-chain data: top gainers and losers, meme coins, hot Solana pools and stock tokens. Every stock token check is signed into a verifiable record.",
   },
 };
 

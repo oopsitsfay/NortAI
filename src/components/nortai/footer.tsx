@@ -1,28 +1,16 @@
-"use client";
-
 import React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { NortAIMark } from "./brand-mark";
 
-// On the home page (the agent council) the footer speaks about the council and links to its sections;
-// the Robinhood Chain tools keep their own footer text and links.
 const COUNCIL_LINKS = [
   { href: "/#brief", label: "nortAI's brief" },
   { href: "/#markets", label: "Gainers, losers & memes" },
   { href: "/#pools", label: "Hot Solana pools" },
   { href: "/#council", label: "Stock token council" },
 ];
-const TOOL_LINKS = [
-  { href: "/explorer", label: "Proof Explorer" },
-  { href: "/alerts", label: "Live Alerts" },
-  { href: "/verify", label: "Verify Any Proof" },
-  { href: "/developers", label: "Developers & $NORT" },
-];
 
 export function Footer() {
-  const home = usePathname() === "/";
-  const links = home ? COUNCIL_LINKS : TOOL_LINKS;
+  const links = COUNCIL_LINKS;
   return (
     <footer className="mx-auto w-full max-w-[1220px] px-4 pb-8 pt-2 sm:px-6 lg:px-8">
       <div className="glass-panel rounded-3xl p-6 sm:p-8 lg:p-10">
@@ -34,13 +22,12 @@ export function Footer() {
                 NortAI<span className="text-emerald-accent">.</span>
               </span>
               <span className="font-mono text-[11px] text-muted-foreground">
-                · {home ? "Agent council" : "Chain ID 4663"}
+                · Agent council
               </span>
             </div>
             <p className="max-w-sm text-[13.5px] leading-relaxed text-muted-foreground">
-              {home
-                ? "Five agents read CoinGecko's market and on-chain data: top movers, meme coins, hot Solana pools and stock tokens. Every stock token check is hashed, chained and EIP-712 signed."
-                : "Session-aware market intelligence and cryptographic proof infrastructure for Stock Tokens on Robinhood Chain. Every package is canonicalised (RFC 8785), EIP-712 signed, and re-verifiable on-chain."}
+              Five agents read CoinGecko's market and on-chain data: top movers, meme coins, hot Solana pools
+              and stock tokens. Every stock token check is hashed, chained and EIP-712 signed.
             </p>
             <p className="font-mono text-[11px] text-muted-foreground">
               Non-custodial &amp; read-only · Not financial advice
@@ -99,12 +86,12 @@ export function Footer() {
               </li>
               <li>
                 <a
-                  href="/v1/session"
+                  href="/v1/markets"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-foreground transition-colors"
                 >
-                  Session Clock JSON
+                  Market Radar JSON
                 </a>
               </li>
             </ul>
@@ -112,16 +99,16 @@ export function Footer() {
 
           <div className="md:col-span-3 space-y-2.5">
             <div className="type-eyebrow">
-              Proof Guarantees
+              Record Guarantees
             </div>
             <ul className="space-y-2 text-[13px] text-muted-foreground">
-              <li>RFC 8785 deterministic JSON hash</li>
+              <li>Hash-chained council record</li>
               <li>
-                EIP-712 domain:{" "}
+                EIP-712 signed:{" "}
                 <span className="font-mono text-foreground">NortAI</span>
               </li>
-              <li>Block-pinned Multicall3 state anchor</li>
-              <li>Exact 18-decimal BigInt normalisation</li>
+              <li>Re-run and checked on verify</li>
+              <li>Rule-based verdicts, AI only rewords</li>
             </ul>
           </div>
         </div>

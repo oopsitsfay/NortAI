@@ -7,9 +7,7 @@ import { ArrowUpRight, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NortAIMark } from "./brand-mark";
 
-// The home page is the Solana agent council; the original Robinhood Chain build lives under /robinhood
-// and its tools (Explorer, Alerts, Verify, Developers). Each mode gets its own links.
-const AGENT_NAV_ITEMS = [
+const NAV_ITEMS = [
   { href: "/#brief", label: "Brief" },
   { href: "/#markets", label: "Markets" },
   { href: "/#pools", label: "Pools" },
@@ -17,18 +15,11 @@ const AGENT_NAV_ITEMS = [
   { href: "/#agents", label: "Agents" },
 ];
 
-const ROBINHOOD_NAV_ITEMS = [
-  { href: "/", label: "Agent council" },
-  { href: "/robinhood", label: "Overview" },
-  { href: "/explorer", label: "Explorer" },
-  { href: "/alerts", label: "Alerts" },
-  { href: "/verify", label: "Verify" },
-  { href: "/developers", label: "Developers" },
-];
+const CTA = { href: "/#council", label: "Run the council", short: "Run council" };
 
 function isActive(href: string, pathname: string): boolean {
   if (href.includes("#")) return false;
-  if (href === "/" || href === "/robinhood") return pathname === href;
+  if (href === "/") return pathname === href;
   return pathname.startsWith(href);
 }
 
@@ -46,11 +37,7 @@ export function Navbar() {
   const pathname = usePathname();
   const [etTime, setEtTime] = useState<string>("--:--:--");
   const [mobileOpen, setMobileOpen] = useState(false);
-  const agentMode = pathname === "/";
-  const NAV_ITEMS = agentMode ? AGENT_NAV_ITEMS : ROBINHOOD_NAV_ITEMS;
-  const cta = agentMode
-    ? { href: "/#council", label: "Run the council", short: "Run council" }
-    : { href: "/explorer", label: "Launch Explorer", short: "Open Explorer" };
+  const cta = CTA;
 
   // Close the mobile menu whenever the route changes.
   useEffect(() => {
@@ -89,7 +76,7 @@ export function Navbar() {
               <span className="text-emerald-accent">.</span>
             </span>
             <span className="hidden lg:inline-block rounded-full border border-border bg-card/75 px-2 py-0.5 font-mono text-[11px] font-medium tracking-[0.12em] text-muted-foreground">
-              {agentMode ? "SOLANA · AGENTS" : "CHAIN 4663"}
+              SOLANA · AGENTS
             </span>
           </span>
         </Link>
@@ -123,7 +110,7 @@ export function Navbar() {
         <div className="flex items-center gap-2">
           <div
             className="hidden lg:flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-1 font-mono text-[11px] text-muted-foreground tabular-nums"
-            title="Live US Eastern Time (NYSE / Robinhood Session Clock)"
+            title="Live US Eastern Time (NYSE session clock)"
           >
             <span className="size-1.5 rounded-full bg-emerald-accent" aria-hidden="true" />
             <span className="text-foreground font-medium">{etTime}</span>
@@ -184,7 +171,7 @@ export function Navbar() {
             })}
             <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
               <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                {etTime} ET · {agentMode ? "Solana" : "Chain 4663"}
+                {etTime} ET · Solana
               </span>
               <Link
                 href={cta.href}
