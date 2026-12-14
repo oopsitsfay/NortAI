@@ -16,8 +16,8 @@ export const Scene3Signals: React.FC = () => {
       color: COLORS.emerald,
     },
     {
-      name: "OffRouter Confidential Reasoning",
-      id: "locksley-27b · ?explain=true",
+      name: "Confidential AI Summary",
+      id: "enclave model · ?explain=true",
       status: "READY",
       bg: COLORS.amberSoft,
       border: COLORS.amberBorder,
@@ -239,7 +239,7 @@ export const Scene3Signals: React.FC = () => {
 
       <VideoPillBar
         left="the core rule · never let an llm invent a price — models read signed proofs only"
-        right="MCP + /llms.txt + OffRouter"
+        right="MCP + /llms.txt + verifiable AI"
       />
     </GlassStage>
   );

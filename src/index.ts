@@ -3,7 +3,7 @@
 import { Hono } from "hono";
 import type { Hex } from "viem";
 import { generatePrivateKey } from "viem/accounts";
-import { OffRouterInterpreter } from "./adapters/offrouter";
+import { AiSummaryInterpreter } from "./adapters/ai-summary";
 import { createApp } from "./api/app";
 import { EvidenceService } from "./service";
 
@@ -18,7 +18,7 @@ if (!envKey) {
 
 const service = new EvidenceService({
   signerPrivateKey,
-  interpreter: new OffRouterInterpreter(),
+  interpreter: new AiSummaryInterpreter(),
 });
 
 const app = new Hono();

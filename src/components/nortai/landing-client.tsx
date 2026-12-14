@@ -771,7 +771,7 @@ curl -sf ${origin}/v1/assets/GOOGL/state | \\
                 name: "Confidential explanations",
                 status: "Ready to activate",
                 tone: "amber" as const,
-                body: "Optional plain-English briefs through OffRouter, with signed receipts. Never changes observations.",
+                body: "Optional plain-English summaries from a model running in a confidential GPU enclave, each with a signed receipt. Never changes observations.",
               },
               {
                 name: "Specialised risk models",

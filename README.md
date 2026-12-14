@@ -1,6 +1,6 @@
 # NortAI (`nortai`)
 
-A **read-only, session-aware, agent-readable proof and signal layer** for tokenized financial assets, starting with **Stock Tokens on Robinhood Chain (chain ID 4663)** and optional **OffRouter** confidential inference (`locksley-27b`).
+A **read-only, session-aware, agent-readable proof and signal layer** for tokenized financial assets, starting with **Stock Tokens on Robinhood Chain (chain ID 4663)** and optional **verifiable AI summaries** (a model running in a confidential GPU enclave, returning a signed inference receipt).
 
 Answers one question cleanly:
 > *What is the current, evidence-backed state of this Stock Token, in this session, according to these sources — and can another agent inspect how that answer was produced?*
@@ -14,7 +14,7 @@ Every response (`agent-evidence/asset-state@0.1`) strictly separates four layers
 1. **`observations`** — raw facts as collected, each with its source provenance, observation timestamp, source timestamp, raw HTTP body `keccak256` hash, or single-block Multicall3 anchor (`block.number` + `block.hash`).
 2. **`derivations`** — deterministic exact BigInt (`1e18` fixed-point) transformations over `observations` (e.g., normalising raw underlying-equity `bid/ask` by `uiMultiplier()` before comparing with Chainlink's multiplier-adjusted Total Return Value).
 3. **`signals`** — deterministic rule evaluations (`identity_check`, `session_availability`, `data_freshness`, `source_agreement`, `corporate_action_context`, `infrastructure_health`) with explicit input IDs, rules, thresholds, and `rules_version`.
-4. **`interpretation`** — optional LLM summary via OffRouter (`locksley-27b`), strictly labelled `model_interpretation` with receipt ID, attestation URL, and privacy boundary notes. Never mixed into observations or signals.
+4. **`interpretation`** — optional plain-English LLM summary run in an attested confidential GPU enclave, strictly labelled `model_interpretation` with receipt ID, attestation URL, and privacy boundary notes. Never mixed into observations or signals.
 
 The `agent_session` slot carries Phase 2 stateful agent sessions (saved watchlists, change cursors, hash-chained transcripts; see [Agent Sessions](#agent-sessions-phase-2)). It stays `null` for stateless calls. x402 payments are still planned.
 
@@ -126,10 +126,11 @@ npm run verify -- package.json --onchain --expected-signer 0x...
 | `BUILDER_TIER_MIN_TOKENS` | No | `100000` | Minimum whole-token balance for `Builder` tier |
 | `AUTH_SECRET` | No | Random per boot | HMAC-SHA256 secret for signing wallet auth bearer tokens |
 | `SEQUENCER_UPTIME_FEED` | No | Unconfigured | Optional Chainlink L2 Sequencer Uptime Feed proxy address when published for chain 4663 |
-| `OFFROUTER_API_KEY` | No | Disabled | Enables `?explain=true` / `include_interpretation` via OffRouter |
-| `OFFROUTER_MODEL` | No | `locksley-27b` | OffRouter model ID |
+| `AI_SUMMARY_API_KEY` | No | Disabled | Enables `?explain=true` / `include_interpretation` (verifiable AI summary) |
+| `AI_SUMMARY_BASE_URL` | No | Built-in gateway | Confidential inference gateway base URL |
+| `AI_SUMMARY_MODEL` | No | Built-in enclave model | Model ID used for summaries |
 
-See [NortAI_Architecture_Utility_and_OffRouter_Roadmap.docx](docs/NortAI_Architecture_Utility_and_OffRouter_Roadmap.docx) for the full architecture, user adoption, utility token design, and 4-stage OffRouter integration roadmap.
+See [NortAI_Architecture_Utility_and_Verifiable_AI_Roadmap.docx](docs/NortAI_Architecture_Utility_and_Verifiable_AI_Roadmap.docx) for the full architecture, user adoption, utility token design, and 4-stage verifiable AI roadmap.
 
 ---
 
@@ -141,7 +142,7 @@ The site is a Next.js app ([vercel.json](vercel.json) sets `"framework": "nextjs
 2. Add persistent Environment Variables in Vercel Project Settings (see [.env.example](.env.example)):
    - `EVIDENCE_SIGNER_KEY` — persistent `0x` 32-byte private key so every serverless instance signs with the same EIP-712 signer address.
    - `AUTH_SECRET` — persistent random secret for verifying wallet-auth bearer tokens across instances.
-   - *(Optional later)* `UTILITY_TOKEN_ADDRESS`, `ROBINHOOD_RPC_URL`, `OFFROUTER_API_KEY`.
+   - *(Optional later)* `UTILITY_TOKEN_ADDRESS`, `ROBINHOOD_RPC_URL`, `AI_SUMMARY_API_KEY`.
 3. Deploy — the pages above are served by Next.js and `/v1/*` serves the CORS-enabled REST API.
 
 [src/index.ts](src/index.ts) still exports a plain Hono app for running the API on other hosts; Vercel doesn't use it.
@@ -172,4 +173,4 @@ NortAI ships a canonical 9-section [`DESIGN.md`](DESIGN.md) at the repository ro
 
 - **Read-only, not financial advice.** No custody, transaction signing, or buy/sell recommendations.
 - **Integrity ≠ truth.** The RFC 8785 hash and EIP-712 signature prove integrity and origin from the signing key; on-chain reads are independently reproducible at the pinned block, while off-chain REST responses are attested as the exact bytes observed (`raw_hash`).
-- **OffRouter receipts.** A signed OffRouter receipt attests enclave execution over hashed payloads, not factual correctness. Plain `locksley-27b` calls transit OffRouter's gateway in memory (not stored, not E2EE yet per OffRouter docs).
+- **AI summary receipts.** A signed inference receipt attests enclave execution over hashed payloads, not factual correctness. Plain calls transit the inference gateway in memory (not stored, not end-to-end encrypted yet).

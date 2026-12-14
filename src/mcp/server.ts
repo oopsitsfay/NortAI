@@ -12,7 +12,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import type { Hex } from "viem";
 import { generatePrivateKey } from "viem/accounts";
 import { z } from "zod";
-import { OffRouterInterpreter } from "../adapters/offrouter";
+import { AiSummaryInterpreter } from "../adapters/ai-summary";
 import { normaliseWatchlist, verifyAgentSessionExport, type AgentSessionExport } from "../core/agent-session";
 import { ENGINE_VERSION, type AssetStateEvidence } from "../schema/types";
 import { EvidenceService } from "../service";
@@ -64,14 +64,14 @@ export function createMcpServer(service: EvidenceService): McpServer {
     "get_asset_state",
     {
       description:
-        "Returns a signed, evidence-backed state package for one Robinhood Chain Stock Token (by ticker symbol or 0x contract address), separating raw observations, deterministic derivations, deterministic signals, and optional OffRouter model interpretation.",
+        "Returns a signed, evidence-backed state package for one Robinhood Chain Stock Token (by ticker symbol or 0x contract address), separating raw observations, deterministic derivations, deterministic signals, and an optional verifiable AI summary.",
       inputSchema: {
         symbol_or_address: z.string().describe("Ticker symbol (e.g. NVDA, AAPL, GOOGL) or 0x contract address on Robinhood Chain (4663)."),
         include_interpretation: z
           .boolean()
           .optional()
           .default(false)
-          .describe("Optional: request an OffRouter Locksley natural-language summary with signed inference receipt (requires OFFROUTER_API_KEY)."),
+          .describe("Optional: request a plain-English AI summary, run in a confidential GPU enclave, with a signed inference receipt (requires AI_SUMMARY_API_KEY)."),
       },
     },
     async ({ symbol_or_address, include_interpretation }) => {
@@ -278,7 +278,7 @@ if (isMain) {
   const signerKey = (process.env.EVIDENCE_SIGNER_KEY as Hex | undefined) ?? generatePrivateKey();
   const service = new EvidenceService({
     signerPrivateKey: signerKey,
-    interpreter: new OffRouterInterpreter(),
+    interpreter: new AiSummaryInterpreter(),
   });
   const server = createMcpServer(service);
   const transport = new StdioServerTransport();

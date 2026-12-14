@@ -23,7 +23,7 @@ export function NortAIProofPipelineDiagram() {
           NortAI Verifiable Proof &amp; Signal Architecture on Robinhood Chain
         </title>
         <desc id="nortai-arch-desc">
-          Architecture showing live Robinhood REST, Robinhood Chain Multicall3 RPC, and Chainlink oracle feeds flowing through deterministic 18-decimal normalisation, signal rules, and an EIP-712 proof seal to agents, zero-trust verifiers, and an optional isolated OffRouter enclave.
+          Architecture showing live Robinhood REST, Robinhood Chain Multicall3 RPC, and Chainlink oracle feeds flowing through deterministic 18-decimal normalisation, signal rules, and an EIP-712 proof seal to agents, zero-trust verifiers, and an optional isolated confidential AI enclave.
         </desc>
 
         <defs>
@@ -735,7 +735,7 @@ export function NortAIProofPipelineDiagram() {
           offline + block re-read
         </text>
 
-        {/* C3: Optional OffRouter Enclave (dashed boundary) */}
+        {/* C3: Optional confidential AI enclave (dashed boundary) */}
         <rect x="776" y="244" width="216" height="68" rx="6" fill="var(--card)" />
         <rect
           x="776"
@@ -778,7 +778,7 @@ export function NortAIProofPipelineDiagram() {
           fontFamily="var(--font-sans)"
           textAnchor="middle"
         >
-          OffRouter Enclave
+          Confidential AI Enclave
         </text>
         <text
           x="884"
@@ -788,7 +788,7 @@ export function NortAIProofPipelineDiagram() {
           fontFamily="var(--font-mono)"
           textAnchor="middle"
         >
-          locksley-27b · isolated
+          AI summary · isolated
         </text>
 
         {/* 6. Bottom Horizontal Legend Strip */}
@@ -902,7 +902,7 @@ export function NortAIFeeLoopDiagram() {
           NortAI Non-Custodial $NORT Fee-to-Infrastructure Loop
         </title>
         <desc id="nortai-loop-desc">
-          Reinforcing operational loop showing how public Stock Token proofs drive $NORT hold-to-access tier adoption, funding a transparent treasury that pays for dedicated archive RPCs, OffRouter TEE enclaves, and deeper market coverage.
+          Reinforcing operational loop showing how public Stock Token proofs drive $NORT hold-to-access tier adoption, funding a transparent treasury that pays for dedicated archive RPCs, confidential AI enclaves, and deeper market coverage.
         </desc>
 
         <defs>
@@ -1241,7 +1241,7 @@ export function NortAIFeeLoopDiagram() {
           fontFamily="var(--font-mono)"
           textAnchor="middle"
         >
-          Archive RPC · OffRouter TEE · New RWA Adapters
+          Archive RPC · Confidential AI · New RWA Adapters
         </text>
 
         {/* 5. Legend Strip */}

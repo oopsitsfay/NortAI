@@ -23,7 +23,7 @@ function buildOpenApiSpec() {
       title: "NortAI — Robinhood Chain Stock Tokens",
       version: ENGINE_VERSION,
       description:
-        "Read-only, session-aware, agent-readable proof and signal layer for Stock Tokens on Robinhood Chain (chain ID 4663). Separates raw observations, deterministic derivations/signals, and optional OffRouter model interpretation.",
+        "Read-only, session-aware, agent-readable proof and signal layer for Stock Tokens on Robinhood Chain (chain ID 4663). Separates raw observations, deterministic derivations/signals, and an optional verifiable AI summary (model interpretation).",
     },
     paths: {
       "/": { get: { summary: "Live Stock Token Proof Explorer web UI", responses: { "200": { description: "HTML Explorer" } } } },
@@ -148,7 +148,7 @@ Read-only, session-aware proof and signal layer for Stock Tokens on Robinhood Ch
 - GET / — Live Stock Token Proof Explorer web UI
 - GET /v1/session[?at=ISO8601] — Current Robinhood end-user session, Chainlink 24/5 oracle clock, and CET/CEST tokenization window (computed from documented rules only).
 - GET /v1/assets[?with_feeds=true] — Official Robinhood Chain Stock Tokens (212 total) and matched Chainlink feeds.
-- GET /v1/assets/{symbolOrAddress}/state[?explain=true] — Signed evidence package (${SCHEMA_ID}) separating observations, derivations, signals, and optional OffRouter model_interpretation.
+- GET /v1/assets/{symbolOrAddress}/state[?explain=true] — Signed evidence package (${SCHEMA_ID}) separating observations, derivations, signals, and an optional verifiable AI summary (model_interpretation).
 - GET /v1/assets/states?symbols=NVDA,GOOGL,TSLA — Bulk signed states (capped by hold-to-access tier).
 - GET /v1/alerts[?severity=warning&symbol=GOOGL&scan=true] — Proof-linked alerts with X and Telegram bot formatting.
 - POST /v1/verify — Independently verify hash, EIP-712 signature (signer: ${service.signerAddress ?? "unsigned"}), deterministic derivations/signals, and optional on-chain block anchor.
@@ -248,8 +248,8 @@ export function createApp(service: EvidenceService): Hono<AppEnv> {
       engine_version: ENGINE_VERSION,
       chain_id: ROBINHOOD_CHAIN_ID,
       signer: service.signerAddress,
-      offrouter_interpretation_enabled: Boolean(service.interpreter?.enabled),
-      offrouter_model: service.interpreter?.enabled ? service.interpreter.model : null,
+      ai_summary_enabled: Boolean(service.interpreter?.enabled),
+      ai_summary_model: service.interpreter?.enabled ? service.interpreter.model : null,
       token_gating_mode: service.tokenGate.isActive ? "active" : "pre_launch",
       tracked_alert_assets: service.alertMonitor.trackedCount,
       read_only: true,
@@ -399,14 +399,14 @@ export function createApp(service: EvidenceService): Hono<AppEnv> {
     const session = c.get("authSession");
     const tier = c.get("tier");
 
-    // Enforce weekly funded OffRouter quota when token gating is active and caller requests ?explain=true.
+    // Enforce weekly funded AI summary quota when token gating is active and caller requests ?explain=true.
     if (explain && service.tokenGate.isActive && service.interpreter?.enabled) {
       if (!session) {
         return c.json(
           {
             error: {
               code: "explain_requires_holder_tier",
-              message: "Funded OffRouter explanations require a verified Holder or Builder wallet session (/v1/auth/nonce -> /v1/auth/verify).",
+              message: "Funded AI summaries require a verified Holder or Builder wallet session (/v1/auth/nonce -> /v1/auth/verify).",
             },
           },
           403,

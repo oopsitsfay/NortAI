@@ -17,8 +17,8 @@ export interface HealthResponse {
   engine_version: string;
   chain_id: number;
   signer: string | null;
-  offrouter_interpretation_enabled: boolean;
-  offrouter_model: string | null;
+  ai_summary_enabled: boolean;
+  ai_summary_model: string | null;
   token_gating_mode: "active" | "pre_launch";
   tracked_alert_assets: number;
   read_only: boolean;

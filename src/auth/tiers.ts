@@ -4,7 +4,7 @@
 //   2. POST /v1/auth/verify -> verifies EIP-191 signature, reads ERC-20 balanceOf() on chain 4663,
 //                              resolves tier (free / holder / builder), and returns a signed bearer token.
 //   3. Middleware attaches tier + enforces per-tier rate limits, bulk batch caps, and weekly
-//      OffRouter explanation allowances without requiring staking, lockups, or custody.
+//      AI summary allowances without requiring staking, lockups, or custody.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { createPublicClient, http, parseAbi, verifyMessage, type PublicClient } from "viem";
 import { DEFAULT_ROBINHOOD_RPC_URL, ROBINHOOD_CHAIN_ID, robinhoodChain } from "../adapters/chain-rpc";
@@ -103,7 +103,7 @@ export class TokenGateManager {
         alerts_access: "realtime",
         weekly_explain_quota: 25,
         x402_discount_pct: 25,
-        description: "Hold-to-access (non-custodial): all 36 Chainlink-fed tokens in one bulk call, higher rate limits, real-time alert feeds, and funded OffRouter explanation allowance.",
+        description: "Hold-to-access (non-custodial): all 36 Chainlink-fed tokens in one bulk call, higher rate limits, real-time alert feeds, and a funded weekly AI summary allowance.",
       },
       builder: {
         id: "builder",
@@ -115,7 +115,7 @@ export class TokenGateManager {
         alerts_access: "realtime_webhooks",
         weekly_explain_quota: 150,
         x402_discount_pct: 50,
-        description: "Protocol-grade limits: full 212+ Stock Token bulk queries, webhook alert slots, 50% x402 discount, and priority funded OffRouter enclave quota.",
+        description: "Protocol-grade limits: full 212+ Stock Token bulk queries, webhook alert slots, 50% x402 discount, and a larger funded weekly AI summary allowance.",
       },
     };
 
@@ -291,7 +291,7 @@ export class TokenGateManager {
     };
   }
 
-  /** Tracks weekly funded OffRouter explanation allowance per wallet. */
+  /** Tracks weekly funded AI summary allowance per wallet. */
   consumeExplainQuota(walletAddress: string, tier: TierId, nowMs = Date.now()): { allowed: boolean; used: number; quota: number } {
     const quota = this.policies[tier].weekly_explain_quota;
     const weekKey = String(Math.floor(nowMs / (7 * 86_400_000)));

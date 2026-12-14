@@ -1,4 +1,4 @@
-// Service orchestrator wiring live adapters, pure evidence engine, proof signer, and optional OffRouter interpreter.
+// Service orchestrator wiring live adapters, pure evidence engine, proof signer, and optional verifiable AI summary interpreter.
 import type { Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { ROBINHOOD_CHAIN_ID, RobinhoodChainReader } from "./adapters/chain-rpc";
@@ -17,6 +17,8 @@ import type { AssetStateEvidence, Interpretation } from "./schema/types";
 export interface InterpreterAdapter {
   readonly enabled: boolean;
   readonly model: string;
+  /** Inference endpoint recorded as the source of the summary. */
+  readonly endpoint?: string;
   explain(evidence: UnsignedAssetStateEvidence): Promise<Interpretation>;
 }
 
@@ -197,26 +199,26 @@ export class EvidenceService {
         const interpretation = await this.interpreter.explain(unsigned);
         unsigned.interpretation = interpretation;
         unsigned.sources.push({
-          id: "src_offrouter_inference",
+          id: "src_ai_summary_inference",
           kind: "inference_gateway",
-          name: `OffRouter (${interpretation.model})`,
-          endpoint: "https://offrouter.org/v1/chat/completions",
+          name: `Confidential AI summary (${interpretation.model})`,
+          endpoint: this.interpreter.endpoint,
           observed_at: interpretation.generated_at,
         });
       } catch (err) {
         const failedAt = new Date().toISOString();
         unsigned.sources.push({
-          id: "src_offrouter_inference",
+          id: "src_ai_summary_inference",
           kind: "inference_gateway",
-          name: `OffRouter (${this.interpreter.model})`,
-          endpoint: "https://offrouter.org/v1/chat/completions",
+          name: `Confidential AI summary (${this.interpreter.model})`,
+          endpoint: this.interpreter.endpoint,
           observed_at: failedAt,
         });
         unsigned.observations.push({
-          id: "obs_offrouter_interpretation",
+          id: "obs_ai_summary_interpretation",
           type: "model_interpretation_attempt",
           status: "error",
-          source_id: "src_offrouter_inference",
+          source_id: "src_ai_summary_inference",
           value: null,
           observed_at: failedAt,
           error: err instanceof Error ? err.message : String(err),

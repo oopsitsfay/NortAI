@@ -349,7 +349,7 @@ console.log(check.valid, pkg.signals);`,
                   <li>Rate limit: {t.rate_limit_per_min} req/min</li>
                   <li>Bulk query cap: {t.max_bulk_assets} tokens</li>
                   <li>Alerts: {t.alerts_access}</li>
-                  <li>OffRouter quota: {t.weekly_explain_quota}/week</li>
+                  <li>AI summaries: {t.weekly_explain_quota}/week</li>
                   <li>x402 USDG discount: {t.x402_discount_pct}%</li>
                 </ul>
                 <p className="text-[12.5px] leading-relaxed text-muted-foreground pt-1">
@@ -368,8 +368,8 @@ console.log(check.valid, pkg.signals);`,
             higher throughput via signed EIP-191 messages and live{" "}
             <span className="font-mono text-foreground">balanceOf()</span> reads
             (zero staking lockup, zero custody). Protocol fees transparently
-            fund dedicated archive RPCs, OffRouter confidential GPU enclave
-            allowances (<span className="font-mono text-foreground">locksley-27b</span>),
+            fund dedicated archive RPCs, verifiable AI summary allowances run in
+            confidential GPU enclaves,
             hardware-attested TEE signing, and new RWA adapters — never promised
             as yield or dividends.
           </div>
