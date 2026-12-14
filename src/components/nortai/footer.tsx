@@ -3,6 +3,7 @@ import Link from "next/link";
 import { NortAIMark } from "./brand-mark";
 
 const COUNCIL_LINKS = [
+  { href: "/#check", label: "Rug check any token" },
   { href: "/#brief", label: "nortAI's brief" },
   { href: "/#markets", label: "Gainers, losers & memes" },
   { href: "/#pools", label: "Hot Solana pools" },

@@ -23,6 +23,8 @@ export const PLATFORM_SOLANA = "solana";
 export const COINGECKO_MARKETS_CACHE_SEC = 60;
 export const COINGECKO_ONCHAIN_CACHE_SEC = 30;
 export const COINGECKO_COIN_LIST_CACHE_SEC = 6 * 3600;
+/** When CoinGecko errors or rate-limits, the last good copy is served for up to this long, marked stale. */
+export const COINGECKO_MAX_STALE_SEC = 30 * 60;
 
 const num = z.number().nullable().optional();
 
@@ -73,6 +75,8 @@ export interface CoinGeckoClientOptions {
   baseUrl?: string;
   fetchImpl?: FetchLike;
   timeoutMs?: number;
+  /** Wait before the one retry on HTTP 429 or 5xx (default 700 ms). */
+  retryDelayMs?: number;
 }
 
 interface RawFetch<T> {
@@ -102,6 +106,7 @@ export class CoinGeckoClient {
   private readonly apiKey: string | undefined;
   private readonly fetchImpl: FetchLike;
   private readonly timeoutMs: number;
+  private readonly retryDelayMs: number;
   private readonly marketsCache = new TtlCache<RawFetch<CgMarket[]>>(COINGECKO_MARKETS_CACHE_SEC * 1000);
   private readonly coinListCache = new TtlCache<RawFetch<z.infer<typeof CgCoinListSchema>>>(COINGECKO_COIN_LIST_CACHE_SEC * 1000);
   private readonly onchainCache = new TtlCache<RawFetch<Record<string, OnchainTokenQuote>>>(COINGECKO_ONCHAIN_CACHE_SEC * 1000);
@@ -114,6 +119,7 @@ export class CoinGeckoClient {
     this.baseUrl = (opts.baseUrl ?? (this.plan === "demo" ? COINGECKO_DEMO_BASE_URL : COINGECKO_PRO_BASE_URL)).replace(/\/+$/, "");
     this.fetchImpl = opts.fetchImpl ?? fetch;
     this.timeoutMs = opts.timeoutMs ?? 10_000;
+    this.retryDelayMs = opts.retryDelayMs ?? 700;
     this.enabled = Boolean(this.apiKey);
   }
 
@@ -174,8 +180,29 @@ export class CoinGeckoClient {
     if (hit) {
       return { ok: true, data: hit.value.data, endpoint, observedAt: hit.value.observedAt, rawHash: hit.value.rawHash, cacheWindowSec, fromCache: true };
     }
-    const res = await this.fetchJson(endpoint, schema);
-    if (!res.ok) return { ok: false, endpoint, observedAt: res.observedAt, cacheWindowSec, statusCode: res.statusCode, error: res.error };
+    let res = await this.fetchJson(endpoint, schema);
+    // One quick retry on rate limits and server errors.
+    if (!res.ok && (res.statusCode === 429 || (res.statusCode ?? 0) >= 500)) {
+      await new Promise((r) => setTimeout(r, this.retryDelayMs));
+      res = await this.fetchJson(endpoint, schema);
+    }
+    if (!res.ok) {
+      const old = cache.getStale(key);
+      if (old && Date.now() - old.fetchedAtMs < COINGECKO_MAX_STALE_SEC * 1000) {
+        return {
+          ok: true,
+          data: old.value.data,
+          endpoint,
+          observedAt: old.value.observedAt,
+          rawHash: old.value.rawHash,
+          cacheWindowSec,
+          fromCache: true,
+          stale: true,
+          staleReason: res.error,
+        };
+      }
+      return { ok: false, endpoint, observedAt: res.observedAt, cacheWindowSec, statusCode: res.statusCode, error: res.error };
+    }
     const entry: RawFetch<T> = { data: map(res.value.data), rawHash: res.value.rawHash, observedAt: res.value.observedAt };
     cache.set(key, entry);
     return { ok: true, data: entry.data, endpoint, observedAt: entry.observedAt, rawHash: entry.rawHash, cacheWindowSec, fromCache: false };

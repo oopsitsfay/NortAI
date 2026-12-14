@@ -13,7 +13,8 @@
     "mcp": "tsx src/mcp/server.ts",
     "verify": "tsx scripts/verify.ts",
     "smoke": "tsx scripts/smoke-live.ts",
-    "alert-bot": "tsx scripts/alert-bot.ts"
+    "alert-bot": "tsx scripts/alert-bot.ts",
+    "keygen": "tsx scripts/keygen.ts"
   },
   "keywords": [
     "robinhood-chain",

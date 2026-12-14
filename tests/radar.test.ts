@@ -62,3 +62,40 @@ describe("market radar brief", () => {
     expect(b.mood).toBe("quiet");
   });
 });
+
+describe("resilience", () => {
+  it("works out gainers and losers from the top coins, skipping thin volume", async () => {
+    const { moversFromMarkets } = await import("../src/markets/radar.js");
+    const row = (id: string, ch: number | null, vol: number) => ({ id, symbol: id, name: id, image: null, current_price: 1, total_volume: vol, market_cap_rank: 1, price_change_percentage_24h: ch });
+    const out = moversFromMarkets([row("a", 12, 5e6), row("b", -20, 5e6), row("c", 50, 10), row("d", 3, 2e6), row("e", null, 9e9), row("f", -1, 3e6)]);
+    expect(out.gainers.map((m) => m.id)).toEqual(["a", "d"]);
+    expect(out.losers.map((m) => m.id)).toEqual(["b", "f"]);
+  });
+
+  it("serves the last good copy, marked stale, when CoinGecko fails", async () => {
+    const { CoinGeckoClient } = await import("../src/adapters/coingecko.js");
+    const { z } = await import("zod");
+    let status = 200;
+    let calls = 0;
+    const cg = new CoinGeckoClient({
+      apiKey: "k",
+      retryDelayMs: 0,
+      fetchImpl: async () => {
+        calls++;
+        return new Response(status === 200 ? '{"v":1}' : "{}", { status });
+      },
+    });
+    const schema = z.object({ v: z.number() });
+    const first = await cg.getPath("/x", schema, (r) => r.v, 0.001);
+    expect(first.ok && first.data).toBe(1);
+    await new Promise((r) => setTimeout(r, 5));
+    status = 429;
+    calls = 0;
+    const second = await cg.getPath("/x", schema, (r) => r.v, 0.001);
+    expect(calls).toBe(2); // one retry
+    expect(second.ok && second.stale).toBe(true);
+    expect(second.ok && second.data).toBe(1);
+    const never = await cg.getPath("/y", schema, (r) => r.v, 0.001);
+    expect(never.ok).toBe(false);
+  });
+});

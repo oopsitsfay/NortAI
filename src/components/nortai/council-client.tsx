@@ -44,6 +44,7 @@ import { cn } from "@/lib/utils";
 import { Mascot, type MascotName } from "./mascot";
 import { CountUp, Reveal, Typewriter, useInView, usePrefersReducedMotion } from "./motion";
 import { ActivityDock, BriefSection, fmtPct, fmtPrice, MoversSection, PoolsSection } from "./market-radar";
+import { TokenCheckSection } from "./token-check";
 import type { MarketRadar } from "@/markets/radar";
 
 const DEFAULT_SYMBOLS = ["NVDA", "TSLA", "AAPL", "GOOGL", "AMZN"] as const;
@@ -1151,7 +1152,10 @@ export function CouncilClient() {
       </div>
 
       <div className="mx-auto w-full max-w-[1180px] space-y-6 px-4 pt-12 sm:space-y-8 sm:px-6 sm:pt-16 lg:px-8">
-        {/* 3 · NORTAI'S BRIEF */}
+        {/* 3 · CHECK ANY TOKEN */}
+        <TokenCheckSection />
+
+        {/* 4 · NORTAI'S BRIEF */}
         <BriefSection radar={radar} loading={radarLoading} />
 
         {/* 4 · WHAT'S MOVING */}
@@ -1354,6 +1358,12 @@ export function CouncilClient() {
                   </div>
                 ))}
               </dl>
+              {status && (status.signer_persistent === false || status.storage === "memory_only") && (
+                <p className="mt-3 rounded-lg border border-amber-border/60 bg-amber-soft/20 px-3 py-2 text-[12.5px] text-white/80">
+                  {status.signer_persistent === false && "This server signs with a temporary key, so its signer address changes when it restarts. "}
+                  {status.storage === "memory_only" && "Runs are kept in memory only, so older runs can't be looked up after a restart."}
+                </p>
+              )}
               <div className="mt-6">
                 <div className="mb-2 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] text-white/50">
                   <span>The chain · scroll →</span>

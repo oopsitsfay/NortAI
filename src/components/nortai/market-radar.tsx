@@ -75,13 +75,13 @@ const AGENT_TINT: Record<BriefAgent, string> = {
   market: "bg-[#fcebea]",
   super: "bg-emerald-soft",
 };
-const TONE_TEXT: Record<BriefTone, string> = {
+export const TONE_TEXT: Record<BriefTone, string> = {
   clear: "text-emerald-accent",
   caution: "text-amber-accent",
   problem: "text-crimson-accent",
   info: "text-muted-foreground",
 };
-const TONE_DOT: Record<BriefTone, string> = {
+export const TONE_DOT: Record<BriefTone, string> = {
   clear: "bg-emerald-accent",
   caution: "bg-amber-accent",
   problem: "bg-crimson-accent",
@@ -89,7 +89,7 @@ const TONE_DOT: Record<BriefTone, string> = {
 };
 
 /** A coin's logo, or its first letter when there's no picture. Remote images, so a plain img. */
-function CoinLogo({ src, symbol, size = 28 }: { src: string | null; symbol: string; size?: number }) {
+export function CoinLogo({ src, symbol, size = 28 }: { src: string | null; symbol: string; size?: number }) {
   const [broken, setBroken] = useState(false);
   if (!src || broken) {
     return (

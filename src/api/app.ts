@@ -11,6 +11,7 @@ import type { StockTokenCouncil } from "../council/council";
 import type { EvidenceService } from "../service";
 import { registerCouncilRoutes } from "./council-routes";
 import { registerRadarRoutes } from "./radar-routes";
+import type { KvStore } from "../store/kv";
 
 type AppEnv = {
   Variables: {
@@ -157,6 +158,35 @@ function buildOpenApiSpec() {
           responses: { "200": { description: "Trades" }, "400": { description: "Not a Solana address" } },
         },
       },
+      "/v1/tokens/{network}/{address}": {
+        get: {
+          summary:
+            "Rug check for any token: mint and freeze authority, honeypot flag, creator wallet holdings and recent sells, top holders, pool liquidity and age, buy/sell flow, and a 0-100 safety score with reasons (?ai=false to skip the AI explanation)",
+          parameters: [
+            { name: "network", in: "path", required: true, schema: { type: "string", enum: ["solana", "base", "eth", "bsc"] } },
+            { name: "address", in: "path", required: true, schema: { type: "string" } },
+          ],
+          responses: { "200": { description: "Token check" }, "400": { description: "Bad network or address" }, "404": { description: "Token not found on that network" } },
+        },
+      },
+      "/v1/tokens/{address}": {
+        get: {
+          summary: "Same as /v1/tokens/{network}/{address}, guessing the network (base58 is Solana, 0x is Base)",
+          parameters: [{ name: "address", in: "path", required: true, schema: { type: "string" } }],
+          responses: { "302": { description: "Redirect to the network-specific check" } },
+        },
+      },
+      "/v1/tokens/search": {
+        get: {
+          summary: "Find tokens by name, symbol or address, with network, contract address, price and liquidity",
+          parameters: [
+            { name: "q", in: "query", required: true, schema: { type: "string" } },
+            { name: "network", in: "query", required: false, schema: { type: "string", enum: ["solana", "base", "eth", "bsc"] } },
+          ],
+          responses: { "200": { description: "Search results" } },
+        },
+      },
+      "/v1/tokens/rules": { get: { summary: "The token check's rules version, thresholds and networks", responses: { "200": { description: "Rules" } } } },
       "/v1/council/status": { get: { summary: "Council setup (CoinGecko key set, summary model) and recent runs", responses: { "200": { description: "Status" } } } },
       "/v1/council/latest": { get: { summary: "Most recent council run", responses: { "200": { description: "Council run" }, "404": { description: "No runs yet" } } } },
       "/v1/council/runs/{id}": {
@@ -203,6 +233,7 @@ Read-only, session-aware proof and signal layer for Stock Tokens on Robinhood Ch
 - POST /v1/agent-sessions/import — Restore a saved export after hash-chain verification · POST /v1/agent-sessions/verify — Verify an export offline.
 - GET /v1/council[?symbols=NVDA,TSLA&venues=solana,robinhood_chain&summary=false&fresh=true] — Stock token council: price, peg, liquidity and market agents check each stock token on Solana (xStocks, default) and optionally Robinhood Chain using CoinGecko data and nortAI's signed proof; a super agent writes one plain verdict per ticker. Every input, finding and decision is in a signed, hash-linked record.
 - GET /v1/markets[?ai=false] — Market radar: top gainers and losers, meme coins and trending Solana pools from CoinGecko, plus nortAI's brief (each agent's line and one overall mood). GET /v1/markets/pools/{address}/trades — latest trades in one pool. GET /v1/markets/rules — brief thresholds.
+- GET /v1/tokens/{network}/{address}[?ai=false] — Rug check for any token (network: solana, base, eth, bsc): mint and freeze authority, honeypot flag, creator wallet holdings and recent sells, top holders, liquidity, pool age and buy/sell flow, with a 0-100 safety score and plain reasons. GET /v1/tokens/{address} guesses the network. GET /v1/tokens/search?q=bonk finds contract addresses. GET /v1/tokens/rules — thresholds.
 - GET /v1/council/status · GET /v1/council/latest · GET /v1/council/runs/{id} · POST /v1/council/verify — Council setup, past runs, and offline re-verification (hashes, signature, and a full re-run of every agent).
 - GET /openapi.json — OpenAPI 3.1 schema.
 
@@ -212,9 +243,16 @@ Read-only, session-aware proof and signal layer for Stock Tokens on Robinhood Ch
 `;
 }
 
+/** Requests per minute for the website's own browser calls (outside API callers keep their tier's limit). */
+export const SITE_RATE_LIMIT_PER_MIN = 150;
+
 export interface CreateAppOptions {
   /** Stock token council (agent track). When absent, /v1/council routes answer 503. */
   council?: StockTokenCouncil;
+  /** False when the signing key is temporary (made up at start). Reported on /v1/health. */
+  signerPersistent?: boolean;
+  /** Shared store, reported on /v1/health and used for caching. */
+  kv?: KvStore;
 }
 
 export function createApp(service: EvidenceService, opts: CreateAppOptions = {}): Hono<AppEnv> {
@@ -252,8 +290,11 @@ export function createApp(service: EvidenceService, opts: CreateAppOptions = {})
     const path = c.req.path;
     if (path !== "/v1/health" && path !== "/v1/tiers") {
       const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? c.req.header("x-real-ip") ?? "local";
-      const rateKey = session ? `wallet:${session.address.toLowerCase()}` : `ip:${ip}`;
-      const rl = service.tokenGate.checkRateLimit(rateKey, tier);
+      // The website's own pages make many small calls (radar, charts, live trades, search as you type), so
+      // browser requests from this site get their own, larger allowance. Sec-Fetch-Site is set by the browser.
+      const fromSite = c.req.header("sec-fetch-site") === "same-origin";
+      const rateKey = session ? `wallet:${session.address.toLowerCase()}` : `${fromSite ? "site" : "ip"}:${ip}`;
+      const rl = service.tokenGate.checkRateLimit(rateKey, tier, Date.now(), fromSite ? SITE_RATE_LIMIT_PER_MIN : 0);
       c.header("X-RateLimit-Tier", rl.tier);
       c.header("X-RateLimit-Limit", String(rl.limit));
       c.header("X-RateLimit-Remaining", String(rl.remaining));
@@ -282,10 +323,11 @@ export function createApp(service: EvidenceService, opts: CreateAppOptions = {})
     c.json({
       name: "NortAI API",
       description:
-        "Read-only proof layer for Stock Tokens on Robinhood Chain (chain ID 4663).",
-      chain_id: 4663,
+        "nortAI: an agent council that reads market and on-chain data, checks tokens for rug risk, and signs what it finds.",
       links: {
         health: "/v1/health",
+        markets: "/v1/markets",
+        council: "/v1/council",
         assets: "/v1/assets",
         openapi: "/openapi.json",
         llms: "/llms.txt",
@@ -300,6 +342,8 @@ export function createApp(service: EvidenceService, opts: CreateAppOptions = {})
       engine_version: ENGINE_VERSION,
       chain_id: ROBINHOOD_CHAIN_ID,
       signer: service.signerAddress,
+      signer_persistent: opts.signerPersistent ?? false,
+      storage: opts.kv?.kind === "redis" ? "redis" : "memory_only",
       ai_summary_enabled: Boolean(service.interpreter?.enabled),
       ai_summary_provider: service.interpreter?.enabled ? service.interpreter.provider ?? null : null,
       ai_summary_model: service.interpreter?.enabled ? service.interpreter.model : null,
@@ -549,8 +593,8 @@ export function createApp(service: EvidenceService, opts: CreateAppOptions = {})
   });
 
   registerAgentSessionRoutes(app, service);
-  registerCouncilRoutes(app, opts.council, service.signerAddress);
-  registerRadarRoutes(app, opts.council);
+  registerCouncilRoutes(app, opts.council, service.signerAddress, opts.signerPersistent ?? false);
+  registerRadarRoutes(app, opts.council, opts.kv);
 
   app.get("/openapi.json", (c) => c.json(buildOpenApiSpec()));
   app.get("/llms.txt", (c) => c.text(buildLlmsTxt(service)));

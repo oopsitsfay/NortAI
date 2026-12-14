@@ -8,17 +8,17 @@
 //   - create_agent_session / update_agent_watchlist / get_agent_session_states /
 //     get_agent_session_transcript / export_agent_session / import_agent_session / verify_agent_session
 //   - run_stock_token_council / verify_council_run (when a council is passed in)
+//   - check_token / search_tokens / get_market_radar (rug check and market radar, same CoinGecko key)
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import type { Hex } from "viem";
-import { generatePrivateKey } from "viem/accounts";
 import { z } from "zod";
-import { AiSummaryInterpreter } from "../adapters/ai-summary";
-import { CoinGeckoClient } from "../adapters/coingecko";
-import { createDefaultCouncil, normaliseCouncilSymbols, normaliseCouncilVenues, type StockTokenCouncil } from "../council/council";
+import { createNortaiRuntime } from "../bootstrap";
+import { normaliseCouncilSymbols, normaliseCouncilVenues, type StockTokenCouncil } from "../council/council";
 import { verifyCouncilRun } from "../council/record";
 import type { CouncilRun } from "../council/types";
 import { normaliseWatchlist, verifyAgentSessionExport, type AgentSessionExport } from "../core/agent-session";
+import { MarketRadarService } from "../markets/radar";
+import { guessNetwork, isTokenNetwork, TOKEN_NETWORKS, TokenCheckService, validTokenAddress } from "../markets/token-check";
 import { ENGINE_VERSION, type AssetStateEvidence } from "../schema/types";
 import { EvidenceService } from "../service";
 
@@ -319,15 +319,67 @@ function registerCouncilTools(server: McpServer, council: StockTokenCouncil) {
       return json(await verifyCouncilRun(run, { expectedSigner: expected_signer }));
     },
   );
+
+  const tokens = new TokenCheckService(council.coingecko, council.chat);
+  const radar = new MarketRadarService(council.coingecko, council.chat);
+  const networks = Object.keys(TOKEN_NETWORKS).join(", ");
+
+  server.registerTool(
+    "check_token",
+    {
+      description:
+        "Rug check for any token by contract address. The safety, liquidity, market and price agents read CoinGecko on-chain data (mint and freeze authority, honeypot flag, creator wallet holdings and recent sells, top holders, pool liquidity and age, buy/sell flow) and nortAI gives a 0-100 safety score with plain reasons. A high score means no checked warning sign showed up, never that a token is safe. Not financial advice.",
+      inputSchema: {
+        address: z.string().describe("The token's contract address (Solana base58 or 0x)."),
+        network: z.string().optional().describe(`One of: ${networks}. Optional: base58 means solana, 0x defaults to base.`),
+        include_ai: z.boolean().optional().default(false).describe("Also ask the configured AI model for a plain-English explanation."),
+      },
+    },
+    async ({ address, network, include_ai }) => {
+      const a = address.trim();
+      const net = network ? network.trim().toLowerCase() : guessNetwork(a);
+      if (!net || !isTokenNetwork(net)) return fail(`Unknown network. Use one of: ${networks}.`);
+      if (!validTokenAddress(net, a)) return fail(`That isn't a ${TOKEN_NETWORKS[net].label} token address.`);
+      if (!tokens.enabled) return fail("The token check needs COINGECKO_API_KEY on this server.");
+      return json(await tokens.check(net, a, { ai: include_ai }));
+    },
+  );
+
+  server.registerTool(
+    "search_tokens",
+    {
+      description: "Finds tokens by name, symbol or address on CoinGecko's on-chain data, with network, contract address, price and liquidity. Use it to get a contract address for check_token.",
+      inputSchema: {
+        query: z.string().describe("Name, symbol or address, e.g. \"bonk\"."),
+        network: z.string().optional().describe(`Limit to one network: ${networks}.`),
+      },
+    },
+    async ({ query, network }) => {
+      if (query.trim().length < 2) return fail("Search for at least 2 characters.");
+      if (network && !isTokenNetwork(network)) return fail(`Unknown network. Use one of: ${networks}.`);
+      const res = await tokens.search(query, network && isTokenNetwork(network) ? network : undefined);
+      return res.ok ? json(res.data) : fail(`CoinGecko search failed: ${res.error}`);
+    },
+  );
+
+  server.registerTool(
+    "get_market_radar",
+    {
+      description:
+        "The market radar: top gainers and losers, top meme coins, hot Solana pools, and nortAI's brief from the price, liquidity and market agents with an overall mood (risk_on, risk_off, mixed or quiet).",
+      inputSchema: {},
+    },
+    async () => {
+      if (!radar.enabled) return fail("The market radar needs COINGECKO_API_KEY on this server.");
+      return json(await radar.run({ ai: false }));
+    },
+  );
 }
 
 // Launch stdio transport when invoked directly as a CLI entrypoint.
 const isMain = import.meta.url === `file://${process.argv[1]}`;
 if (isMain) {
-  const signerKey = (process.env.EVIDENCE_SIGNER_KEY as Hex | undefined) ?? generatePrivateKey();
-  const interpreter = new AiSummaryInterpreter();
-  const service = new EvidenceService({ signerPrivateKey: signerKey, interpreter });
-  const council = createDefaultCouncil(service, new CoinGeckoClient(), interpreter.chat);
+  const { service, council } = createNortaiRuntime();
   const server = createMcpServer(service, council);
   const transport = new StdioServerTransport();
   await server.connect(transport);

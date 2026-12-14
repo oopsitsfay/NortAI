@@ -75,6 +75,10 @@ export interface AdapterResult<T> {
   rawHash: string;
   cacheWindowSec: number;
   fromCache: boolean;
+  /** True when the live call failed and this is the last good copy, served instead. */
+  stale?: boolean;
+  /** Why the live call failed, when `stale` is true. */
+  staleReason?: string;
 }
 
 export interface AdapterError {

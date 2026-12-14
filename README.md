@@ -7,6 +7,35 @@ Answers one question cleanly:
 
 ---
 
+## Rug check (any token)
+
+Paste a contract address (or search a name) on the home page and the council checks it, on **Solana, Base, Ethereum and BNB Chain**, from CoinGecko's on-chain data:
+
+| Agent | Checks |
+|---|---|
+| Safety | Mint authority, freeze authority, honeypot flag, how much the creator holds and whether the creator's wallet sold in recent trades, top-10 holder share, holder count, socials, GeckoTerminal trust score |
+| Liquidity | Pool liquidity, liquidity against the token's value, still on a launchpad |
+| Market | Pool age (most rugs happen in the first hours), sell pressure, a crash in the last hour |
+| Price | 24h move (context only) |
+
+nortAI turns this into a **0-100 safety score** (low, some or high risk) with every reason and its points. A honeypot, or a creator who can both print and freeze, is always high risk; a token with almost no safety data can never score as low risk. The rules are fixed ([src/markets/token-check.ts](src/markets/token-check.ts)). With an AI model set, nortAI also explains the result in plain words, labelled and hashed. A low-risk score only means none of the checked warning signs showed up.
+
+Watched tokens and recent checks are kept in the visitor's browser. On each visit the watched tokens are re-checked and flagged when their risk went up. A check can be shared as a link: `/#check=solana:<address>`.
+
+- `GET /v1/tokens/:network/:address[?ai=false]`, `GET /v1/tokens/:address` (guesses the network), `GET /v1/tokens/search?q=bonk`, `GET /v1/tokens/rules`
+- MCP tools: `check_token`, `search_tokens`, `get_market_radar`
+
+## Production setup
+
+| Setting | Why |
+|---|---|
+| `COINGECKO_API_KEY` (and `COINGECKO_API_PLAN=demo` for a Demo key) | All market data. On a Demo key, gainers and losers are worked out from the top 250 coins. |
+| `EVIDENCE_SIGNER_KEY` | The EIP-712 signing key. Without it a temporary key is made at every start, so signatures can't be tied to nortAI over time. Make one with `npm run keygen` on your own computer and add it in Vercel → Settings → Environment Variables. |
+| Redis (`KV_REST_API_URL` + `KV_REST_API_TOKEN`, or `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`) | Keeps council runs and the record's chain for 30 days across restarts, and shares the radar and token checks between server instances for a minute so CoinGecko is called less. In Vercel, add a Redis database (Upstash) from the Marketplace; it sets these for you. Without it, everything is in memory. |
+| `AI_SUMMARY_API_KEY` (+ `AI_SUMMARY_PROVIDER`, `AI_SUMMARY_MODEL`) | Optional. Lets nortAI explain the brief, the council and token checks in plain words. |
+
+`GET /v1/health` shows `signer_persistent` and `storage`. When CoinGecko errors or rate-limits, nortAI retries once and then serves its last good copy for up to 30 minutes, marked `stale`.
+
 ## Market radar
 
 Beyond stock tokens, the home page shows what moves across crypto, all from CoinGecko:
