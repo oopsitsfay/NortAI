@@ -20,6 +20,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { VerificationReport } from "@/core/proof";
+import { buildVerdict } from "@/core/verdict";
 import type { AssetStateEvidence } from "@/schema/types";
 import { useWatchlist } from "@/hooks/use-watchlist";
 import {
@@ -37,6 +38,7 @@ import { cn } from "@/lib/utils";
 import { SessionTimeline } from "./session-timeline";
 import { StatusBadge, signalToTone } from "./status-badge";
 import { StockTokenAvatar } from "./token-avatar";
+import { VerdictLine } from "./verdict-line";
 
 type ProofTab = "summary" | "signals" | "raw";
 
@@ -232,6 +234,7 @@ export function ExplorerClient() {
   };
 
   const summary = pkg ? extractAssetSummary(pkg) : null;
+  const verdict = pkg ? buildVerdict(pkg) : null;
   const notice = summary ? identityNotice(summary.identityStatus) : null;
   // While another token loads, hide the previous dossier instead of showing it
   // under the new token's name. Refreshing the same token keeps it on screen.
@@ -655,6 +658,13 @@ export function ExplorerClient() {
                       </button>
                     </div>
                   </div>
+
+                  {/* Plain verdict: what the signals add up to, before hashes and tables */}
+                  {verdict && (
+                    <div className="border-b border-border bg-card px-4 pt-4 pb-4 sm:px-6">
+                      <VerdictLine verdict={verdict} />
+                    </div>
+                  )}
 
                   {/* Verification Actions Strip */}
                   <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-6 bg-card">
