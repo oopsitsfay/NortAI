@@ -15,6 +15,7 @@ import {
 } from "../adapters/coingecko";
 import type { FetchOutcome } from "../adapters/robinhood-rhj";
 import { buildVerdict } from "../core/verdict";
+import { MemoryKv, type KvStore } from "../store/kv";
 import type { AssetStateEvidence } from "../schema/types";
 import type { EvidenceService } from "../service";
 import { runAgents } from "./agents";
@@ -137,7 +138,23 @@ export interface StockTokenCouncilOptions {
   cacheTtlSec?: number;
   /** Runs kept in memory (default 50). */
   maxRuns?: number;
+  /** Where runs and the record's chain head are saved so they survive restarts (default: memory only). */
+  kv?: KvStore;
 }
+
+export interface CouncilRunListing {
+  run_id: string;
+  checked_at: string;
+  symbols: string[];
+  head_hash: string;
+  prev_run_head: string | null;
+}
+
+const KV_RUN = (id: string) => `nortai:council:run:${id}`;
+const KV_RUNS = "nortai:council:runs";
+const KV_HEAD = "nortai:council:head";
+/** Saved runs are kept for 30 days. */
+const KV_RUN_TTL_SEC = 30 * 24 * 3600;
 
 export interface CouncilRunOptions {
   nowMs?: number;
@@ -159,6 +176,7 @@ export class StockTokenCouncil {
   private readonly runs: CouncilRun[] = [];
   private readonly cacheKeys = new Map<string, { run: CouncilRun; atMs: number }>();
   private chainTail: Promise<unknown> = Promise.resolve();
+  readonly kv: KvStore;
 
   constructor(opts: StockTokenCouncilOptions) {
     this.coingecko = opts.coingecko;
@@ -168,28 +186,52 @@ export class StockTokenCouncil {
     this.thresholds = { ...DEFAULT_COUNCIL_THRESHOLDS, ...opts.thresholds };
     this.cacheTtlMs = (opts.cacheTtlSec ?? 60) * 1000;
     this.maxRuns = opts.maxRuns ?? 50;
+    this.kv = opts.kv ?? new MemoryKv();
+  }
+
+  /** True when runs are saved somewhere that survives a restart. */
+  get persistent(): boolean {
+    return this.kv.kind !== "memory";
   }
 
   get summaryEnabled(): boolean {
     return Boolean(this.chat?.enabled);
   }
 
-  latest(): CouncilRun | null {
-    return this.runs[this.runs.length - 1] ?? null;
+  /** The newest run, from this instance or the saved store. */
+  async latest(): Promise<CouncilRun | null> {
+    const head = await this.kv.get<{ run_id: string }>(KV_HEAD).catch(() => null);
+    const local = this.runs[this.runs.length - 1] ?? null;
+    if (head && head.run_id !== local?.run_id) return (await this.get(head.run_id)) ?? local;
+    return local;
   }
 
-  get(runId: string): CouncilRun | null {
-    return this.runs.find((r) => r.run_id === runId) ?? null;
+  async get(runId: string): Promise<CouncilRun | null> {
+    const local = this.runs.find((r) => r.run_id === runId);
+    if (local) return local;
+    if (!/^cr_[0-9a-f]{16}$/.test(runId)) return null;
+    return this.kv.get<CouncilRun>(KV_RUN(runId)).catch(() => null);
   }
 
-  history(): { run_id: string; checked_at: string; symbols: string[]; head_hash: string; prev_run_head: string | null }[] {
-    return this.runs.map((r) => ({
-      run_id: r.run_id,
-      checked_at: r.checked_at,
-      symbols: r.symbols,
-      head_hash: r.head_hash,
-      prev_run_head: r.entries[0]?.prev_hash ?? null,
-    }));
+  /** Recent runs, newest first. */
+  async history(limit = 50): Promise<CouncilRunListing[]> {
+    const saved = await this.kv.list(KV_RUNS, limit).catch(() => [] as string[]);
+    const out: CouncilRunListing[] = [];
+    const seen = new Set<string>();
+    for (const raw of saved) {
+      try {
+        const l = JSON.parse(raw) as CouncilRunListing;
+        if (!seen.has(l.run_id)) out.push(l), seen.add(l.run_id);
+      } catch {
+        // skip a damaged entry
+      }
+    }
+    for (const r of [...this.runs].reverse()) {
+      if (seen.has(r.run_id)) continue;
+      out.push(listing(r));
+      seen.add(r.run_id);
+    }
+    return out.sort((a, b) => b.checked_at.localeCompare(a.checked_at)).slice(0, limit);
   }
 
   async run(symbols: string[], opts: CouncilRunOptions = {}): Promise<CouncilRun> {
@@ -238,7 +280,7 @@ export class StockTokenCouncil {
           rules_version: COUNCIL_RULES_VERSION,
           thresholds: this.thresholds,
           sources: gathered.sources,
-          prev_run_head: this.latest()?.head_hash ?? null,
+          prev_run_head: await this.headHash(),
         },
         inputs: gathered.inputs,
         findings,
@@ -250,10 +292,28 @@ export class StockTokenCouncil {
       this.runs.push(run);
       if (this.runs.length > this.maxRuns) this.runs.splice(0, this.runs.length - this.maxRuns);
       this.cacheKeys.set(key, { run, atMs: nowMs });
+      await this.save(run);
       return run;
     });
     this.chainTail = sealed.catch(() => undefined);
     return sealed;
+  }
+
+  /** The head hash the next run links to: the saved head if there is one, else this instance's last run. */
+  private async headHash(): Promise<string | null> {
+    const saved = await this.kv.get<{ run_id: string; head_hash: string }>(KV_HEAD).catch(() => null);
+    return saved?.head_hash ?? this.runs[this.runs.length - 1]?.head_hash ?? null;
+  }
+
+  /** Saves a run. A store failure never fails the run: it stays in memory and the record is still valid. */
+  private async save(run: CouncilRun): Promise<void> {
+    try {
+      await this.kv.set(KV_RUN(run.run_id), run, { ttlSec: KV_RUN_TTL_SEC });
+      await this.kv.pushCapped(KV_RUNS, JSON.stringify(listing(run)), 200);
+      await this.kv.set(KV_HEAD, { run_id: run.run_id, head_hash: run.head_hash });
+    } catch (err) {
+      console.warn(`[nortai] could not save council run ${run.run_id}: ${err instanceof Error ? err.message : String(err)}`);
+    }
   }
 
   /** Collects every agent input and the sources they came from. */
@@ -330,7 +390,11 @@ export class StockTokenCouncil {
   }
 }
 
+function listing(r: CouncilRun): CouncilRunListing {
+  return { run_id: r.run_id, checked_at: r.checked_at, symbols: r.symbols, head_hash: r.head_hash, prev_run_head: r.entries[0]?.prev_hash ?? null };
+}
+
 /** Builds the council from environment settings (COINGECKO_API_KEY, COINGECKO_API_PLAN) and nortAI's service. */
-export function createDefaultCouncil(service: EvidenceService, coingecko: CoinGeckoClient, chat?: ChatModel): StockTokenCouncil {
-  return new StockTokenCouncil({ coingecko, evidence: service, chat, signerPrivateKey: service.signerPrivateKey });
+export function createDefaultCouncil(service: EvidenceService, coingecko: CoinGeckoClient, chat?: ChatModel, kv?: KvStore): StockTokenCouncil {
+  return new StockTokenCouncil({ coingecko, evidence: service, chat, signerPrivateKey: service.signerPrivateKey, kv });
 }

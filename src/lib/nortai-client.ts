@@ -6,6 +6,7 @@ import type { AssetStateEvidence } from "@/schema/types";
 import type { CouncilVerification } from "@/council/record";
 import type { CouncilRun, Venue } from "@/council/types";
 import type { Candle, MarketRadar, PoolTrade } from "@/markets/radar";
+import type { TokenCheck, TokenNetwork, TokenSearchResult } from "@/markets/token-check";
 
 export interface SessionResponse {
   checked_at: string;
@@ -103,6 +104,10 @@ export interface CouncilStatusResponse {
   coingecko: { key_set: boolean; plan: string };
   summary_model: { provider: string | null; model: string | null; enabled: boolean; note: string | null };
   signer: string | null;
+  /** False when the server signs with a temporary key that changes on restart. */
+  signer_persistent?: boolean;
+  /** "saved" when runs survive restarts, "memory_only" when they don't. */
+  storage?: "saved" | "memory_only";
   runs: { run_id: string; checked_at: string; symbols: string[]; head_hash: string; prev_run_head: string | null }[];
 }
 
@@ -251,12 +256,25 @@ export const nortaiApi = {
   },
   getMarkets: (opts: { ai?: boolean } = {}) =>
     fetchJson<MarketRadar>(`/v1/markets${opts.ai === false ? "?ai=false" : ""}`),
-  getPoolTrades: (address: string) =>
+  getPoolTrades: (address: string, network = "solana") =>
     fetchJson<{ address: string; observed_at: string; raw_hash: string; trades: PoolTrade[] }>(
-      `/v1/markets/pools/${encodeURIComponent(address)}/trades`,
+      `/v1/markets/pools/${encodeURIComponent(address)}/trades?network=${encodeURIComponent(network)}`,
     ),
-  getPoolCandles: (address: string, hours = 48) =>
-    fetchJson<{ candles: Candle[] }>(`/v1/markets/pools/${encodeURIComponent(address)}/candles?hours=${hours}`),
+  getPoolCandles: (address: string, hours = 48, network = "solana") =>
+    fetchJson<{ candles: Candle[] }>(
+      `/v1/markets/pools/${encodeURIComponent(address)}/candles?hours=${hours}&network=${encodeURIComponent(network)}`,
+    ),
+  /** Checks one token for rug-pull signs. A token CoinGecko doesn't know comes back with found: false. */
+  checkToken: (network: TokenNetwork, address: string, opts: { ai?: boolean } = {}) =>
+    fetchJson<TokenCheck>(
+      `/v1/tokens/${encodeURIComponent(network)}/${encodeURIComponent(address)}${opts.ai === false ? "?ai=false" : ""}`,
+      undefined,
+      { allowStatuses: [404] },
+    ),
+  searchTokens: (q: string, network?: TokenNetwork) =>
+    fetchJson<{ query: string; results: TokenSearchResult[] }>(
+      `/v1/tokens/search?q=${encodeURIComponent(q)}${network ? `&network=${network}` : ""}`,
+    ),
   getCoinCandles: (id: string, hours = 48) =>
     fetchJson<{ candles: Candle[] }>(`/v1/markets/coins/${encodeURIComponent(id)}/candles?hours=${hours}`),
   getCouncilStatus: () => fetchJson<CouncilStatusResponse>("/v1/council/status"),

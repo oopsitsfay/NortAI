@@ -301,7 +301,7 @@ describe("council run and record", () => {
     expect(first.summary).toBeNull();
     expect(first.summary_note).toContain("AI summary off");
     expect(second.entries[0]?.prev_hash).toBe(first.head_hash);
-    expect(council.history().map((h) => h.run_id)).toEqual([first.run_id, second.run_id]);
+    expect((await council.history()).map((h) => h.run_id)).toEqual([second.run_id, first.run_id]);
     // Within the cache window the same tickers reuse the last run.
     expect((await council.run(["NVDA"])).run_id).toBe(second.run_id);
   });

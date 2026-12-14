@@ -5,12 +5,12 @@ import { verifyCouncilRun } from "../council/record";
 import type { CouncilRun } from "../council/types";
 import { AGENTS, COUNCIL_RULES_VERSION, COUNCIL_SCHEMA } from "../council/types";
 
-export function registerCouncilRoutes<E extends Env>(app: Hono<E>, council: StockTokenCouncil | undefined, signer: string | null): void {
+export function registerCouncilRoutes<E extends Env>(app: Hono<E>, council: StockTokenCouncil | undefined, signer: string | null, signerPersistent = false): void {
   const off = () => ({
     error: { code: "council_unavailable", message: "The stock token council is not configured on this server." },
   });
 
-  app.get("/v1/council/status", (c) => {
+  app.get("/v1/council/status", async (c) => {
     if (!council) return c.json(off(), 503);
     return c.json({
       schema: COUNCIL_SCHEMA,
@@ -24,8 +24,10 @@ export function registerCouncilRoutes<E extends Env>(app: Hono<E>, council: Stoc
         ? { provider: council.chat.provider, model: council.chat.model || null, enabled: council.chat.enabled, note: council.chat.disabledReason }
         : { provider: null, model: null, enabled: false, note: "no model configured" },
       signer,
+      signer_persistent: signerPersistent,
       thresholds: council.thresholds,
-      runs: council.history(),
+      storage: council.persistent ? "saved" : "memory_only",
+      runs: await council.history(),
     });
   });
 
@@ -47,16 +49,16 @@ export function registerCouncilRoutes<E extends Env>(app: Hono<E>, council: Stoc
     return c.json(run);
   });
 
-  app.get("/v1/council/latest", (c) => {
+  app.get("/v1/council/latest", async (c) => {
     if (!council) return c.json(off(), 503);
-    const run = council.latest();
+    const run = await council.latest();
     if (!run) return c.json({ error: { code: "no_runs", message: "The council hasn't run yet. Call GET /v1/council." } }, 404);
     return c.json(run);
   });
 
-  app.get("/v1/council/runs/:id", (c) => {
+  app.get("/v1/council/runs/:id", async (c) => {
     if (!council) return c.json(off(), 503);
-    const run = council.get(c.req.param("id"));
+    const run = await council.get(c.req.param("id"));
     if (!run) return c.json({ error: { code: "not_found", message: "No council run with that id on this server." } }, 404);
     return c.json(run);
   });

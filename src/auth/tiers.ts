@@ -266,8 +266,9 @@ export class TokenGateManager {
     }
   }
 
-  checkRateLimit(key: string, tier: TierId, nowMs = Date.now()): RateLimitResult {
-    const limit = this.policies[tier].rate_limit_per_min;
+  /** `minLimit` raises the tier's limit for this call (used for the website's own page requests). */
+  checkRateLimit(key: string, tier: TierId, nowMs = Date.now(), minLimit = 0): RateLimitResult {
+    const limit = Math.max(this.policies[tier].rate_limit_per_min, minLimit);
     const windowMs = 60_000;
     const existing = this.rateWindows.get(key);
     if (!existing || nowMs - existing.windowStartMs >= windowMs) {

@@ -7,6 +7,7 @@ import { z } from "zod";
 import type { ChatModel } from "../adapters/ai-summary";
 import type { CoinGeckoClient } from "../adapters/coingecko";
 import type { FetchOutcome } from "../adapters/robinhood-rhj";
+import type { KvStore } from "../store/kv";
 
 export const RADAR_SCHEMA = "nortai/market-radar@0.1";
 export const RADAR_RULES_VERSION = "radar-rules@1.0.0";
@@ -87,6 +88,8 @@ export interface RadarSource {
   raw_hash: string | null;
   ok: boolean;
   error?: string;
+  /** True when CoinGecko failed and nortAI served its last good copy instead. */
+  stale?: boolean;
 }
 
 export interface RadarBrief {
@@ -109,6 +112,10 @@ export interface MarketRadar {
   sources: RadarSource[];
   /** keccak256 of the sources' raw hashes, in order: one value that pins every input. */
   input_hash: string;
+  /** True when any section is an older copy because CoinGecko didn't answer. */
+  stale: boolean;
+  /** How gainers and losers were picked: CoinGecko's own list, or nortAI's fallback from the top 250 coins. */
+  movers_method: "coingecko_top_gainers_losers" | "computed_from_top_250";
 }
 
 /* ------------------------------------------------------------------ parsing */
@@ -147,7 +154,7 @@ const MemeSchema = z.array(
 
 const strNum = z.union([z.string(), z.number()]).nullable().optional();
 const TxSchema = z.object({ buys: z.number().optional(), sells: z.number().optional() }).optional();
-const PoolsSchema = z.object({
+export const PoolsSchema = z.object({
   data: z.array(
     z.object({
       id: z.string(),
@@ -175,7 +182,7 @@ const PoolsSchema = z.object({
     .optional(),
 });
 
-const TradesSchema = z.object({
+export const TradesSchema = z.object({
   data: z.array(
     z.object({
       attributes: z.object({
@@ -196,7 +203,7 @@ const PoolOhlcvSchema = z.object({
 });
 const CoinOhlcSchema = z.array(z.array(z.number()));
 
-function num(v: unknown): number | null {
+export function num(v: unknown): number | null {
   if (v === null || v === undefined || v === "") return null;
   const x = typeof v === "number" ? v : Number(v);
   return Number.isFinite(x) ? x : null;
@@ -207,6 +214,41 @@ function thin(points: (number | null)[], target = 42): number[] {
   if (clean.length <= target) return clean;
   const step = (clean.length - 1) / (target - 1);
   return Array.from({ length: target }, (_, i) => clean[Math.round(i * step)] as number);
+}
+
+/** Top 250 coins by market cap, used to work out gainers and losers when the dedicated endpoint isn't available. */
+const MarketsSchema = z.array(
+  z.object({
+    id: z.string(),
+    symbol: z.string(),
+    name: z.string(),
+    image: s,
+    current_price: n,
+    total_volume: n,
+    market_cap_rank: n,
+    price_change_percentage_24h: n,
+  }),
+);
+
+/** Gainers and losers from a market list. Coins under $1M of daily volume are left out, like CoinGecko's own list. */
+export function moversFromMarkets(rows: z.infer<typeof MarketsSchema>, count = 10): { gainers: Mover[]; losers: Mover[] } {
+  const list: Mover[] = rows
+    .filter((r) => r.price_change_percentage_24h != null && (r.total_volume ?? 0) >= 1_000_000)
+    .map((r) => ({
+      id: r.id,
+      symbol: r.symbol.toUpperCase(),
+      name: r.name,
+      image: r.image ?? null,
+      price_usd: r.current_price ?? null,
+      change_24h_pct: r.price_change_percentage_24h ?? null,
+      volume_24h_usd: r.total_volume ?? null,
+      rank: r.market_cap_rank ?? null,
+    }));
+  const byChange = [...list].sort((a, b) => b.change_24h_pct! - a.change_24h_pct!);
+  return {
+    gainers: byChange.filter((m) => m.change_24h_pct! > 0).slice(0, count),
+    losers: byChange.filter((m) => m.change_24h_pct! < 0).reverse().slice(0, count),
+  };
 }
 
 function toMover(m: z.infer<typeof MoverSchema>): Mover {
@@ -224,6 +266,22 @@ function toMover(m: z.infer<typeof MoverSchema>): Mover {
 
 function tx(v: z.infer<typeof TxSchema>): TxCount {
   return { buys: v?.buys ?? 0, sells: v?.sells ?? 0 };
+}
+
+/** Newest trades first. CoinGecko returns up to 300 trades from the last 24 hours. */
+export function parseTrades(raw: z.infer<typeof TradesSchema>): PoolTrade[] {
+  return raw.data.map((t) => {
+    const a = t.attributes;
+    const kind = a.kind === "sell" ? "sell" : "buy";
+    return {
+      tx_hash: a.tx_hash,
+      at: a.block_timestamp,
+      kind,
+      volume_usd: num(a.volume_in_usd),
+      price_usd: num(kind === "buy" ? a.price_to_in_usd : a.price_from_in_usd),
+      trader: a.tx_from_address,
+    };
+  });
 }
 
 export function parsePools(raw: z.infer<typeof PoolsSchema>): HotPool[] {
@@ -267,7 +325,7 @@ export const RADAR_THRESHOLDS = {
   newPoolHours: 48,
 } as const;
 
-function money(v: number | null): string {
+export function money(v: number | null): string {
   if (v === null) return "an unknown amount";
   const a = Math.abs(v);
   if (a >= 1e9) return `$${(v / 1e9).toFixed(1)}B`;
@@ -276,7 +334,7 @@ function money(v: number | null): string {
   return `$${v.toFixed(0)}`;
 }
 
-function pct(v: number | null): string {
+export function pct(v: number | null): string {
   if (v === null) return "an unknown amount";
   const r = Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2);
   return `${v > 0 ? "+" : ""}${r}%`;
@@ -419,6 +477,8 @@ export class MarketRadarService {
   constructor(
     private readonly cg: CoinGeckoClient,
     private readonly chat?: ChatModel,
+    /** Shared store so every server instance reuses one radar for a minute instead of each calling CoinGecko. */
+    private readonly kv?: KvStore,
   ) {}
 
   get enabled(): boolean {
@@ -426,8 +486,21 @@ export class MarketRadarService {
   }
 
   async run(opts: { ai?: boolean } = {}): Promise<MarketRadar> {
+    // Only share through Redis: an in-memory store adds nothing over CoinGecko's own caches.
+    const shared = this.kv && this.kv.kind !== "memory" ? this.kv : null;
+    const key = `nortai:radar:${opts.ai ? "ai" : "rules"}`;
+    if (shared) {
+      const hit = await shared.get<MarketRadar>(key).catch(() => null);
+      if (hit) return hit;
+    }
+    const radar = await this.build(opts);
+    if (shared && !radar.stale) await shared.set(key, radar, { ttlSec: 60 }).catch(() => undefined);
+    return radar;
+  }
+
+  private async build(opts: { ai?: boolean }): Promise<MarketRadar> {
     const checkedAt = new Date().toISOString();
-    const [movers, memes, pools] = await Promise.all([
+    const [moversDirect, memes, pools] = await Promise.all([
       this.cg.getPath("/coins/top_gainers_losers?vs_currency=usd&duration=24h&top_coins=1000", MoversSchema, (r) => ({
         gainers: r.top_gainers.slice(0, 10).map(toMover),
         losers: r.top_losers.slice(0, 10).map(toMover),
@@ -454,15 +527,32 @@ export class MarketRadarService {
       this.cg.getPath("/onchain/networks/solana/trending_pools?page=1&include=base_token,dex", PoolsSchema, (r) => parsePools(r).slice(0, 12), 60),
     ]);
 
+    // The dedicated gainers/losers endpoint is on paid plans only; otherwise work it out from the top 250 coins.
+    let movers: FetchOutcome<{ gainers: Mover[]; losers: Mover[] }> = moversDirect;
+    let moversMethod: MarketRadar["movers_method"] = "coingecko_top_gainers_losers";
+    if (!moversDirect.ok) {
+      movers = await this.cg.getPath(
+        "/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1&price_change_percentage=24h",
+        MarketsSchema,
+        (r) => moversFromMarkets(r),
+        120,
+      );
+      moversMethod = "computed_from_top_250";
+    }
+
     const src = (name: string, o: FetchOutcome<unknown>): RadarSource => ({
       name,
       endpoint: o.endpoint.replace(/^https?:\/\/[^/]+\/api\/v3/, ""),
       observed_at: o.observedAt,
       raw_hash: o.ok ? o.rawHash : null,
       ok: o.ok,
-      ...(o.ok ? {} : { error: o.error }),
+      ...(o.ok ? (o.stale ? { stale: true } : {}) : { error: o.error }),
     });
-    const sources = [src("CoinGecko · top gainers and losers", movers), src("CoinGecko · meme coins", memes), src("CoinGecko · Solana trending pools", pools)];
+    const sources = [
+      src(moversMethod === "coingecko_top_gainers_losers" ? "CoinGecko · top gainers and losers" : "CoinGecko · top 250 coins (gainers and losers worked out by nortAI)", movers),
+      src("CoinGecko · meme coins", memes),
+      src("CoinGecko · Solana trending pools", pools),
+    ];
     const data = {
       gainers: movers.ok ? movers.data.gainers : [],
       losers: movers.ok ? movers.data.losers : [],
@@ -499,35 +589,25 @@ export class MarketRadarService {
       brief: { ...base, ai, ai_note: aiNote },
       sources,
       input_hash: keccak256(stringToBytes(sources.map((x) => x.raw_hash ?? "0x").join("|"))),
+      stale: sources.some((x) => x.stale),
+      movers_method: moversMethod,
     };
   }
 
-  async trades(address: string): Promise<FetchOutcome<PoolTrade[]>> {
+  async trades(address: string, network = "solana", limit = 40): Promise<FetchOutcome<PoolTrade[]>> {
     return this.cg.getPath(
-      `/onchain/networks/solana/pools/${encodeURIComponent(address)}/trades`,
+      `/onchain/networks/${encodeURIComponent(network)}/pools/${encodeURIComponent(address)}/trades`,
       TradesSchema,
-      (r): PoolTrade[] =>
-        r.data.slice(0, 40).map((t) => {
-          const a = t.attributes;
-          const kind = a.kind === "sell" ? "sell" : "buy";
-          return {
-            tx_hash: a.tx_hash,
-            at: a.block_timestamp,
-            kind,
-            volume_usd: num(a.volume_in_usd),
-            price_usd: num(kind === "buy" ? a.price_to_in_usd : a.price_from_in_usd),
-            trader: a.tx_from_address,
-          };
-        }),
+      (r): PoolTrade[] => parseTrades(r).slice(0, limit),
       8,
     );
   }
 
   /** Hourly candles with USD volume for one Solana pool, oldest first. */
-  async poolCandles(address: string, hours = 48): Promise<FetchOutcome<Candle[]>> {
+  async poolCandles(address: string, hours = 48, network = "solana"): Promise<FetchOutcome<Candle[]>> {
     const limit = Math.max(6, Math.min(200, hours));
     return this.cg.getPath(
-      `/onchain/networks/solana/pools/${encodeURIComponent(address)}/ohlcv/hour?aggregate=1&limit=${limit}&currency=usd`,
+      `/onchain/networks/${encodeURIComponent(network)}/pools/${encodeURIComponent(address)}/ohlcv/hour?aggregate=1&limit=${limit}&currency=usd`,
       PoolOhlcvSchema,
       (r): Candle[] =>
         r.data.attributes.ohlcv_list
