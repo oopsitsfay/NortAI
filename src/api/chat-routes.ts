@@ -8,12 +8,15 @@ import type { StockTokenCouncil } from "../council/council";
 import { MarketRadarService } from "../markets/radar";
 import { isTokenNetwork, TokenCheckService, validTokenAddress } from "../markets/token-check";
 import type { KvStore } from "../store/kv";
+import { validSolanaWallet } from "../agents/wallet";
+import { createWalletWatch } from "./agent-routes";
 
 const BodySchema = z.object({
   message: z.string().min(1).max(MAX_CHAT_MESSAGE * 2),
   context: z
     .object({
       token: z.object({ network: z.string(), address: z.string().max(64), symbol: z.string().max(40).nullable().optional() }).nullable().optional(),
+      wallets: z.array(z.string().max(64)).max(5).nullable().optional(),
     })
     .optional(),
   history: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(2000) })).max(12).optional(),
@@ -27,6 +30,7 @@ export function createChatService(council: StockTokenCouncil | undefined, kv?: K
     new MarketRadarService(council.coingecko, council.chat, kv),
     council,
     council.chat,
+    createWalletWatch(council, kv),
   );
 }
 
@@ -50,7 +54,8 @@ export function registerChatRoutes<E extends Env>(app: Hono<E>, council: StockTo
     // Only keep a context token that is a real address on a supported network.
     const t = body.data.context?.token;
     const token = t && isTokenNetwork(t.network) && validTokenAddress(t.network, t.address) ? { network: t.network, address: t.address, symbol: t.symbol ?? null } : null;
-    const res = await chat.reply({ message: body.data.message, context: { token }, history: body.data.history, ai: body.data.ai });
+    const wallets = (body.data.context?.wallets ?? []).filter(validSolanaWallet);
+    const res = await chat.reply({ message: body.data.message, context: { token, wallets }, history: body.data.history, ai: body.data.ai });
     return c.json(res);
   });
 }

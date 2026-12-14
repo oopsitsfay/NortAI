@@ -17,7 +17,9 @@ export type ChatStep =
   | { tool: "compare"; a: TokenRef; b: TokenRef }
   | { tool: "radar"; focus: RadarFocus }
   | { tool: "stocks" }
-  | { tool: "help"; reason: "greeting" | "unknown" | "need_token" };
+  /** A wallet's tokens and their risk: addresses from the message, or the user's own ("my bag"). */
+  | { tool: "wallet"; wallets: string[] | "context" }
+  | { tool: "help"; reason: "greeting" | "unknown" | "need_token" | "need_wallet" };
 
 export interface ChatContextToken {
   network: TokenNetwork;
@@ -28,6 +30,8 @@ export interface ChatContextToken {
 export interface ChatContext {
   /** The token the conversation is about, so "who holds it?" works as a follow-up. */
   token?: ChatContextToken | null;
+  /** The user's own wallets (from their watch agent), so "how's my bag?" works. */
+  wallets?: string[] | null;
 }
 
 export const MAX_CHAT_MESSAGE = 500;
@@ -57,6 +61,8 @@ const TOPIC = {
   brief: /\b(market|brief|mood|sentiment|overview|today|happening|vibe|how'?s it going)\b/i,
   stocks: /\b(stocks?|xstocks?|tokeni[sz]ed stocks?|equit\w+)\b/i,
   greeting: /^\s*(hi|hey|hello|yo|gm|sup|hola|help|what can you do\??|who are you\??)\s*[!.?]*\s*$/i,
+  wallet: /\b(wallets?|portfolio|holdings|bags?|positions)\b|\bwhat (?:do|does)\b.*\b(?:hold|own)\b/i,
+  mine: /\b(my|mine|i|i'm|im)\b/i,
   // A follow-up about the token already on the table.
   pronoun: /\b(it|this|that|this token|that token|the token|this coin|that coin|this one|that one)\b/i,
 };
@@ -122,6 +128,13 @@ export function planMessage(message: string, context: ChatContext = {}): ChatSte
   const hint = networkHint(text);
   const addresses = findAddresses(text);
   const ref = (a: string): TokenRef => ({ kind: "address", address: a, network: hint ?? guessNetwork(a) });
+
+  // Wallets: "check wallet <address>", "what does <address> hold?", "how's my bag?".
+  const aboutWallet = TOPIC.wallet.test(text) && !/\btop wallets?\b|\bwho (?:holds|owns)\b/i.test(text);
+  if (aboutWallet && addresses.length >= 1 && addresses.every((a) => SOLANA_RE.test(a))) return [{ tool: "wallet", wallets: addresses.slice(0, 5) }];
+  if (aboutWallet && addresses.length === 0 && TOPIC.mine.test(text)) {
+    return [context.wallets?.length ? { tool: "wallet", wallets: "context" } : { tool: "help", reason: "need_wallet" }];
+  }
 
   // Two tokens and a comparison word: compare them.
   if (addresses.length >= 2) return [{ tool: "compare", a: ref(addresses[0]!), b: ref(addresses[1]!) }];

@@ -9,6 +9,18 @@ import type { Candle, MarketRadar, PoolTrade } from "@/markets/radar";
 import type { TokenCheck, TokenNetwork, TokenSearchResult } from "@/markets/token-check";
 import type { ChatContext } from "@/chat/intent";
 import type { ChatResponse, ChatTurn } from "@/chat/service";
+import type { PortfolioScan, TokenSnapshot, WatchAlert, WatchedToken, WatchRules } from "@/agents/wallet";
+import type { AgentInput, AgentProfile } from "@/agents/store";
+
+export interface AgentStatus {
+  privy_enabled: boolean;
+  privy_app_id: string | null;
+  storage: "redis" | "memory_only";
+  scheduled_scans: boolean;
+  scan_enabled: boolean;
+  solana_rpc: "custom" | "public";
+  limits: { wallets: number; tokens: number };
+}
 
 export interface SessionResponse {
   checked_at: string;
@@ -280,6 +292,22 @@ export const nortaiApi = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
+  agentStatus: () => fetchJson<AgentStatus>("/v1/agents/status"),
+  scanWallets: (body: { wallets: string[]; tokens: WatchedToken[]; previous?: Record<string, TokenSnapshot>; rules?: Partial<WatchRules> }) =>
+    fetchJson<PortfolioScan>("/v1/wallet/scan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  getMyAgent: (privyToken: string) =>
+    fetchJson<{ profile: AgentProfile | null; last_scan: PortfolioScan | null; alerts: WatchAlert[]; storage: string }>("/v1/me/agent", {
+      headers: { "X-Privy-Token": privyToken },
+    }),
+  saveMyAgent: (privyToken: string, body: AgentInput) =>
+    fetchJson<{ profile: AgentProfile; problem: string | null }>("/v1/me/agent", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", "X-Privy-Token": privyToken },
+      body: JSON.stringify(body),
+    }),
+  deleteMyAgent: (privyToken: string) => fetchJson<{ deleted: boolean }>("/v1/me/agent", { method: "DELETE", headers: { "X-Privy-Token": privyToken } }),
+  scanMyAgent: (privyToken: string) =>
+    fetchJson<{ scan: PortfolioScan; cached: boolean; alerts: WatchAlert[] }>("/v1/me/agent/scan", { method: "POST", headers: { "X-Privy-Token": privyToken } }),
   searchTokens: (q: string, network?: TokenNetwork) =>
     fetchJson<{ query: string; results: TokenSearchResult[] }>(
       `/v1/tokens/search?q=${encodeURIComponent(q)}${network ? `&network=${network}` : ""}`,

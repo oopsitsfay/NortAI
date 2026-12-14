@@ -21,6 +21,7 @@ import {
   type TokenSearchResult,
   normSymbol,
 } from "../markets/token-check";
+import type { PortfolioScan, TokenSnapshot, WalletWatchService } from "../agents/wallet";
 import { MAX_CHAT_MESSAGE, planMessage, type ChatContext, type ChatStep, type RadarFocus, type TokenFocus, type TokenRef } from "./intent";
 
 export const CHAT_SCHEMA = "nortai/chat@0.1";
@@ -60,7 +61,14 @@ export type ChatCard =
   | { kind: "movers"; title: string; items: Mover[] }
   | { kind: "pools"; title: string; network: TokenNetwork; items: HotPool[] }
   | { kind: "compare"; a: TokenCard; b: TokenCard }
-  | { kind: "stocks"; items: { symbol: string; tone: string; line: string }[] };
+  | { kind: "stocks"; items: { symbol: string; tone: string; line: string }[] }
+  | {
+      kind: "portfolio";
+      title: string;
+      total_value_usd: number;
+      skipped: number;
+      holdings: Pick<TokenSnapshot, "network" | "address" | "symbol" | "name" | "image" | "score" | "level" | "value_usd" | "price_change_24h_pct">[];
+    };
 
 export interface ChatReply {
   agent: ChatAgent;
@@ -381,6 +389,48 @@ function compareText(a: TokenCard, b: TokenCard): string {
   return `${s(a)}; ${s(b)}. ${hi.symbol} shows fewer of the warning signs nortAI checks. ${lo.symbol}: ${lo.headline.replace(/^[^:]*:\s*/, "")}`;
 }
 
+/** A wallet scan in the agents' words: the bag, the risky ones, and what to look at next. */
+export function walletReplies(scan: PortfolioScan, mine: boolean): ChatReply[] {
+  const failed = scan.wallets.filter((w) => !w.ok);
+  if (scan.holdings.length === 0) {
+    const why = failed.length ? ` ${failed[0]!.error}` : scan.skipped ? ` ${scan.skipped} small or unpriced token${scan.skipped > 1 ? "s" : ""} weren't checked.` : "";
+    return [{ agent: "super", text: `I didn't find tokens worth checking in ${mine ? "your wallets" : "that wallet"}.${why}`.trim() }];
+  }
+  const out: ChatReply[] = [];
+  const risky = scan.holdings.filter((h) => h.level === "high");
+  const medium = scan.holdings.filter((h) => h.level === "medium");
+  const name = (h: TokenSnapshot) => h.symbol ?? `${h.address.slice(0, 4)}…`;
+  if (risky.length) {
+    out.push({
+      agent: "safety",
+      text: risky
+        .slice(0, 4)
+        .map((h) => `${name(h)} is high risk${h.score !== null ? ` (${h.score}/100)` : ""}: ${h.headline.replace(/^High rug risk on [^:]+:\s*/i, "")}`)
+        .join("\n"),
+    });
+  } else {
+    out.push({ agent: "safety", text: medium.length ? `No high-risk tokens. ${medium.map(name).slice(0, 4).join(", ")} ${medium.length > 1 ? "are" : "is"} medium risk.` : "No high-risk tokens in this bag." });
+  }
+  const movers = scan.holdings.filter((h) => h.price_change_24h_pct !== null && Math.abs(h.price_change_24h_pct) >= 15);
+  if (movers.length) {
+    out.push({ agent: "price", text: movers.slice(0, 3).map((h) => `${name(h)} ${h.price_change_24h_pct! > 0 ? "+" : ""}${h.price_change_24h_pct!.toFixed(1)}% in 24h`).join(", ") + "." });
+  }
+  out.push({
+    agent: "super",
+    text: scan.headline,
+    cards: [
+      {
+        kind: "portfolio",
+        title: mine ? "Your bag" : "Wallet holdings",
+        total_value_usd: scan.total_value_usd,
+        skipped: scan.skipped,
+        holdings: scan.holdings.map(({ network, address, symbol, name: n, image, score, level, value_usd, price_change_24h_pct }) => ({ network, address, symbol, name: n, image, score, level, value_usd, price_change_24h_pct })),
+      },
+    ],
+  });
+  return out;
+}
+
 function suggestionsFor(step: ChatStep | undefined, sym: string | null): string[] {
   if (step?.tool === "token" || step?.tool === "compare") {
     const s = sym ?? "it";
@@ -388,6 +438,7 @@ function suggestionsFor(step: ChatStep | undefined, sym: string | null): string[
     const skip = step.tool === "token" ? { holders: 0, creator: 1, chart: 2, liquidity: 3, full: 4 }[step.focus] : -1;
     return all.filter((_, i) => i !== skip).slice(0, 4);
   }
+  if (step?.tool === "wallet") return ["Top gainers today", "Hot meme coins", "How's the market?"];
   if (step?.tool === "radar") return ["How's the market?", "Top gainers today", "Top losers today", "Hot Solana pools", "Best meme coins"].filter((x) => !x.toLowerCase().includes(step.focus === "brief" ? "market" : step.focus.slice(0, 4))).slice(0, 4);
   return CHAT_DEFAULT_SUGGESTIONS.slice(0, 4);
 }
@@ -400,6 +451,7 @@ export class ChatService {
     private readonly radar: MarketRadarService,
     private readonly council?: StockTokenCouncil,
     private readonly chat?: ChatModel,
+    private readonly wallets?: WalletWatchService,
   ) {}
 
   get enabled(): boolean {
@@ -408,7 +460,7 @@ export class ChatService {
 
   async reply(req: ChatRequest): Promise<ChatResponse> {
     const message = req.message.trim().slice(0, MAX_CHAT_MESSAGE);
-    const context: ChatContext = { token: req.context?.token ?? null };
+    const context: ChatContext = { token: req.context?.token ?? null, wallets: req.context?.wallets ?? null };
     const useAi = req.ai !== false && Boolean(this.chat?.enabled);
     let steps = planMessage(message, context);
     let planned = false;
@@ -496,16 +548,36 @@ export class ChatService {
       const text =
         step.reason === "need_token"
           ? "Which token? Paste its contract address or tell me its name, like BONK or WIF."
+          : step.reason === "need_wallet"
+            ? "Which wallet? Paste a Solana wallet address, or set up your agent on the Agent page so I know your wallets."
           : step.reason === "greeting"
             ? "gm. Ask me about any token: paste a contract address or a name, and the agents check it for rug signs, holders, the creator wallet, liquidity and the chart. I can also show today's gainers, losers, meme coins and hot pools."
             : "I can check any token (paste a contract or a name), compare two tokens, or show gainers, losers, meme coins, hot pools and the market brief. Try one of the suggestions.";
       return { replies: [{ agent: "super", text }] };
     }
 
+    if (step.tool === "wallet") {
+      const list = step.wallets === "context" ? context.wallets ?? [] : step.wallets;
+      if (!list.length) return { replies: [{ agent: "super", text: "Which wallet? Paste a Solana wallet address, or set up your agent on the Agent page." }] };
+      if (!this.wallets) return { replies: [{ agent: "super", text: "Wallet scans aren't set up on this server." }] };
+      const scan = await this.wallets.scan({ wallets: list });
+      return { replies: walletReplies(scan, step.wallets === "context") };
+    }
+
     if (step.tool === "token") {
       const t = await this.resolve(step.token, context);
       if (!t.ok) return { replies: [{ agent: "super", text: t.text }] };
       const check = await this.tokens.check(t.network, t.address, { ai: false });
+      // A pasted Solana address that isn't a token may be a wallet: show what it holds.
+      if (!check.found && this.wallets && t.network === "solana" && step.token.kind === "address") {
+        const scan = await this.wallets.scan({ wallets: [t.address] });
+        const w = scan.wallets[0];
+        if (w?.ok && w.tokens_found > 0) {
+          const replies = walletReplies(scan, false);
+          replies.unshift({ agent: "super", text: "That's a wallet, not a token. Here's what it holds." });
+          return { replies };
+        }
+      }
       const replies = tokenReplies(check, step.focus, t.alternatives);
       return { replies, token: check.found ? { network: t.network, address: t.address, symbol: check.facts.symbol } : undefined };
     }

@@ -29,10 +29,12 @@
     "@base-ui/react": "^1.9.0",
     "@hono/node-server": "^2.1.11",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@privy-io/react-auth": "^3.53.1",
     "canonicalize": "^5.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "hono": "^5.0.1",
+    "jose": "^6.3.1",
     "lucide-react": "^1.90.0",
     "next": "^16.5.1",
     "react": "^19.3.1",
@@ -52,5 +54,10 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "permissionless": {
+      "ox": "0.16.4"
+    }
   }
 }

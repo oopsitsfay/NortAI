@@ -6,6 +6,7 @@ import { ArrowRight, ArrowUp, Loader2, RotateCcw, Sparkles } from "lucide-react"
 import type { ChatContext } from "@/chat/intent";
 import type { ChatAgent, ChatCard, ChatReply, ChatResponse, ChatTurn, TokenCard } from "@/chat/service";
 import { describeError, nortaiApi } from "@/lib/nortai-client";
+import { agentWallets } from "@/lib/agent-local";
 import { cn } from "@/lib/utils";
 import { LiveCandles } from "./candle-chart";
 import { CoinLogo, fmtPct, fmtPrice, fmtUsd } from "./market-radar";
@@ -216,6 +217,43 @@ function Card({ card, onAsk }: { card: ChatCard; onAsk: (q: string) => void }) {
     );
   }
 
+  const LEVEL_SHORT = { low: "Low", medium: "Medium", high: "High", unknown: "No data" } as const;
+  if (card.kind === "portfolio") {
+    return (
+      <div className="rounded-2xl border border-border bg-card p-1.5">
+        <div className="flex items-baseline justify-between px-2 pb-1 pt-1.5 text-[12px] text-muted-foreground">
+          <span>{card.title} · tap to check one</span>
+          <span className="font-mono tabular-nums text-foreground">{fmtUsd(card.total_value_usd)}</span>
+        </div>
+        <ul>
+          {card.holdings.map((h) => {
+            const L = LEVEL[h.level];
+            return (
+              <li key={`${h.network}:${h.address}`}>
+                <button
+                  type="button"
+                  onClick={() => onAsk(`check ${h.address} on ${h.network}`)}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-muted"
+                >
+                  <CoinLogo src={h.image} symbol={h.symbol ?? "?"} size={22} />
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">
+                    {h.symbol ?? `${h.address.slice(0, 4)}…`} <span className="font-normal text-muted-foreground">{h.name}</span>
+                  </span>
+                  <span className="text-[12px] text-muted-foreground">{h.value_usd !== null ? fmtUsd(h.value_usd) : "—"}</span>
+                  <span className={cn("w-[78px] rounded-full border px-2 py-0.5 text-center text-[11.5px] font-medium", L.soft, L.text)}>
+                    {h.score !== null ? `${h.score} · ` : ""}
+                    {LEVEL_SHORT[h.level]}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {card.skipped > 0 && <p className="px-2 pb-1.5 pt-1 text-[11.5px] text-muted-foreground">{card.skipped} small or unpriced token{card.skipped > 1 ? "s" : ""} not checked.</p>}
+      </div>
+    );
+  }
+
   if (card.kind === "compare") {
     return (
       <div className="grid gap-2 sm:grid-cols-2">
@@ -371,7 +409,8 @@ export function ChatClient() {
         .filter((m) => m.role === "user" || (m.role === "agent" && m.reply.agent === "super"))
         .slice(-6)
         .map((m) => (m.role === "user" ? { role: "user" as const, text: m.text } : { role: "assistant" as const, text: (m as Extract<Message, { role: "agent" }>).reply.text }));
-      const ctx = contextRef.current;
+      // The user's agent wallets ride along so "how's my bag?" works.
+      const ctx = { ...contextRef.current, wallets: agentWallets() };
       setMessages((ms) => [...ms, userMsg]);
       setWaiting(true);
       try {
