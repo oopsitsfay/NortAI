@@ -28,23 +28,23 @@ const instrumentSerif = Instrument_Serif({
 export const metadata: Metadata = {
   metadataBase: new URL("https://nortai.vercel.app"),
   title: {
-    default: "NortAI — An Agent Council for the Market",
+    default: "NortAI — Don't get rugged. Ask the agents first.",
     template: "%s · NortAI",
   },
   description:
-    "Five agents read CoinGecko market and on-chain data: top gainers and losers, meme coins, hot Solana pools and stock tokens. Every stock token check is signed into a verifiable record.",
+    "Agents that keep you from getting rugged. Paste any token on Solana, Base, Ethereum or BNB Chain and nortAI checks the contract, the creator wallet, the holders and the liquidity. Ask in plain words, or set up an agent that watches your wallets.",
   openGraph: {
-    title: "NortAI — Five agents read the market before you trade it",
+    title: "NortAI — Don't get rugged. Ask the agents first.",
     description:
-      "Five agents read CoinGecko market and on-chain data: top gainers and losers, meme coins, hot Solana pools and stock tokens. Every stock token check is signed into a verifiable record.",
+      "Agents that keep you from getting rugged. Paste any token on Solana, Base, Ethereum or BNB Chain and nortAI checks the contract, the creator wallet, the holders and the liquidity. Ask in plain words, or set up an agent that watches your wallets.",
     type: "website",
     siteName: "NortAI",
   },
   twitter: {
     card: "summary_large_image",
-    title: "NortAI — Five agents read the market before you trade it",
+    title: "NortAI — Don't get rugged. Ask the agents first.",
     description:
-      "Five agents read CoinGecko market and on-chain data: top gainers and losers, meme coins, hot Solana pools and stock tokens. Every stock token check is signed into a verifiable record.",
+      "Agents that keep you from getting rugged. Paste any token on Solana, Base, Ethereum or BNB Chain and nortAI checks the contract, the creator wallet, the holders and the liquidity. Ask in plain words, or set up an agent that watches your wallets.",
   },
 };
 

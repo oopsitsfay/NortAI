@@ -44,6 +44,7 @@ import { cn } from "@/lib/utils";
 import { Mascot, type MascotName } from "./mascot";
 import { CountUp, Reveal, Typewriter, useInView, usePrefersReducedMotion } from "./motion";
 import { ActivityDock, BriefSection, fmtPct, fmtPrice, MoversSection, PoolsSection } from "./market-radar";
+import { HomeHero, StocksTeaser } from "./home-hero";
 import { TokenCheckSection } from "./token-check";
 import type { MarketRadar } from "@/markets/radar";
 
@@ -962,7 +963,9 @@ function ruleSummary(run: CouncilRun): string {
    PAGE
    ========================================================================== */
 
-export function CouncilClient() {
+/** The home page (meme coin safety) or the stock token council page, which share the agents and data. */
+export function CouncilClient({ mode = "home" }: { mode?: "home" | "stocks" }) {
+  const stocks = mode === "stocks";
   const [symbols, setSymbols] = useState<string[]>([...DEFAULT_SYMBOLS]);
   const [radar, setRadar] = useState<MarketRadar | null>(null);
   const [radarLoading, setRadarLoading] = useState(true);
@@ -1003,12 +1006,14 @@ export function CouncilClient() {
     [symbols],
   );
 
+  // Only the stock page runs the council.
   useEffect(() => {
-    void load(false);
-  }, [load]);
+    if (stocks) void load(false);
+  }, [load, stocks]);
 
   // The market radar: movers, meme coins, hot pools and nortAI's brief. Refreshes every two minutes.
   useEffect(() => {
+    if (stocks) return;
     let stop = false;
     const pull = () =>
       nortaiApi
@@ -1022,7 +1027,7 @@ export function CouncilClient() {
       stop = true;
       window.clearInterval(id);
     };
-  }, []);
+  }, [stocks]);
 
   const verify = async () => {
     if (!run) return;
@@ -1075,6 +1080,8 @@ export function CouncilClient() {
   return (
     <main className="w-full pb-16">
       {/* 1 · HERO */}
+      {!stocks && <HomeHero radar={radar} />}
+      {stocks && (
       <section aria-labelledby="hero-title" className="mx-auto w-full max-w-[1180px] px-4 pt-10 sm:px-6 sm:pt-16 lg:px-8">
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="min-w-0 space-y-6 lg:col-span-6">
@@ -1094,40 +1101,39 @@ export function CouncilClient() {
             </Reveal>
             <Reveal delay={80}>
               <h1 id="hero-title" className="type-display text-foreground">
-                Five agents read the market{" "}
-                <span className="text-muted-foreground">before you trade it.</span>
+                Stock tokens,{" "}
+                <span className="text-muted-foreground">checked against the real stock.</span>
               </h1>
             </Reveal>
             <Reveal delay={160}>
               <p className="type-lede max-w-[540px]">
-                Four specialist agents watch CoinGecko&apos;s data on top gainers and losers, meme coins, the hottest
-                Solana pools and stock tokens. nortAI, the super agent, turns what they see into one plain brief, and
-                every stock token check is signed into a record anyone can re-check.
+                A tokenized stock on Solana should track the real share. Five agents check its price, peg, liquidity and
+                market hours, and every check is signed into a record anyone can re-check.
               </p>
             </Reveal>
             <Reveal delay={240}>
               <div className="flex flex-wrap items-center gap-3">
                 <a
-                  href="#brief"
+                  href="#council"
                   className="group inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 text-[14.5px] font-medium text-primary-foreground transition-transform hover:-translate-y-0.5 active:translate-y-0"
                 >
-                  Read today&apos;s brief
+                  See the verdicts
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                 </a>
                 <a
-                  href="#pools"
+                  href="#record"
                   className="inline-flex h-12 items-center gap-2 rounded-xl border border-border-strong bg-card px-5 text-[14.5px] font-medium text-foreground transition-colors hover:bg-muted"
                 >
-                  Watch the pools
+                  Check the record
                 </a>
               </div>
             </Reveal>
             <Reveal delay={320}>
               <dl className="grid max-w-[520px] grid-cols-3 divide-x divide-border border-t border-border pt-5">
                 {[
-                  ["Coins on the radar", radar ? radar.gainers.length + radar.losers.length + radar.memes.length : 0],
-                  ["Hot pools", radar?.pools.length ?? 0],
                   ["Stock tokens", run?.decisions.length ?? 0],
+                  ["Signed entries", run?.entries.length ?? 0],
+                  ["Agents", 5],
                 ].map(([k, v]) => (
                   <div key={k as string} className="px-4 first:pl-0">
                     <dd className="text-[28px] font-semibold tracking-tight text-foreground">
@@ -1145,13 +1151,18 @@ export function CouncilClient() {
           </Reveal>
         </div>
       </section>
+      )}
 
       {/* 2 · TICKER */}
-      <div className="mt-12 sm:mt-16">
-        <VerdictTicker run={run} radar={radar} />
-      </div>
+      {!stocks && (
+        <div className="mt-12 sm:mt-16">
+          <VerdictTicker run={null} radar={radar} />
+        </div>
+      )}
 
       <div className="mx-auto w-full max-w-[1180px] space-y-6 px-4 pt-12 sm:space-y-8 sm:px-6 sm:pt-16 lg:px-8">
+        {!stocks && (
+          <>
         {/* 3 · CHECK ANY TOKEN */}
         <TokenCheckSection variant="teaser" />
 
@@ -1163,6 +1174,13 @@ export function CouncilClient() {
 
         {/* 5 · HOT POOLS */}
         <PoolsSection radar={radar} loading={radarLoading} />
+
+        <StocksTeaser />
+          </>
+        )}
+
+        {stocks && (
+          <>
 
         {/* 3 · HOW A RUN WORKS */}
         <Reveal as="section">
@@ -1423,6 +1441,9 @@ export function CouncilClient() {
           </p>
         </Reveal>
 
+          </>
+        )}
+
         {/* 8 · CLOSING CTA */}
         <Reveal as="section" className="relative overflow-hidden rounded-[22px] border border-border bg-card px-5 py-12 text-center sm:px-10 sm:py-16">
           <div className="flex items-end justify-center gap-1 sm:gap-3" aria-hidden="true">
@@ -1432,13 +1453,18 @@ export function CouncilClient() {
               </div>
             ))}
           </div>
-          <h2 className="type-title mx-auto mt-6 max-w-[620px] text-foreground">Don&apos;t trade blind. Ask the council.</h2>
+          <h2 className="type-title mx-auto mt-6 max-w-[620px] text-foreground">Don&apos;t trade blind. Ask the agents.</h2>
           <p className="type-body mx-auto mt-3 max-w-[520px]">
-            Run the council in your browser, or call it from your own agent over the API and MCP.
+            {stocks
+              ? "Run the council in your browser, or call it from your own agent over the API and MCP."
+              : "Set up an agent that watches your bag, or call the same checks from your own agent over the API and MCP."}
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <a href="#council" className="group inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 text-[14px] font-medium text-primary-foreground transition-transform hover:-translate-y-0.5">
-              Run the council
+            <a
+              href={stocks ? "#council" : "/agent"}
+              className="group inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 text-[14px] font-medium text-primary-foreground transition-transform hover:-translate-y-0.5"
+            >
+              {stocks ? "Run the council" : "Set up your agent"}
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </a>
             <a href="/openapi.json" target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-2 rounded-xl border border-border-strong bg-card px-5 text-[14px] font-medium text-foreground hover:bg-muted">
@@ -1447,7 +1473,7 @@ export function CouncilClient() {
           </div>
         </Reveal>
       </div>
-      <ActivityDock radar={radar} />
+      {!stocks && <ActivityDock radar={radar} />}
     </main>
   );
 }

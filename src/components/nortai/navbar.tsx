@@ -8,17 +8,13 @@ import { cn } from "@/lib/utils";
 import { NortAIMark } from "./brand-mark";
 
 const NAV_ITEMS = [
-  { href: "/agent", label: "My agent" },
-  { href: "/chat", label: "Chat" },
   { href: "/check", label: "Rug check" },
-  { href: "/#brief", label: "Brief" },
+  { href: "/chat", label: "Chat" },
+  { href: "/agent", label: "My agent" },
   { href: "/#markets", label: "Markets" },
-  { href: "/#pools", label: "Pools" },
-  { href: "/#council", label: "Stock tokens" },
-  { href: "/#agents", label: "Agents" },
 ];
 
-const CTA = { href: "/#council", label: "Run the council", short: "Run council" };
+const CTA = { href: "/check", label: "Check a token", short: "Check" };
 
 function isActive(href: string, pathname: string): boolean {
   if (href.includes("#")) return false;
