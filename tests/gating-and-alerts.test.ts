@@ -242,7 +242,7 @@ describe("Non-Custodial Token Gating, Bulk Caps & Explorer UI", () => {
     expect(ver.policy.id).toBe("free");
   });
 
-  it("detects session transitions between snapshots and serves the Live Proof Explorer HTML at /", async () => {
+  it("detects session transitions between snapshots and serves an API index at /", async () => {
     const service = makeGatedService();
     const tReg = zonedToEpoch(2026, 12, 11, 15, 59, "America/New_York");
     const tPost = zonedToEpoch(2026, 12, 11, 16, 1, "America/New_York");
@@ -265,14 +265,10 @@ describe("Non-Custodial Token Gating, Bulk Caps & Explorer UI", () => {
     expect(alerts.some((a) => a.kind === "session_transition" && a.title.includes("regular → after_hours"))).toBe(true);
 
     const app = createApp(service);
-    const uiRes = await app.request("/");
-    expect(uiRes.status).toBe(200);
-    const html = await uiRes.text();
-    expect(html).toContain("NortAI");
-    expect(html).toContain("Verify Proof (Offline)");
-    expect(html).toContain("Tamper Test");
-    expect(html).toContain("Verify Any Proof");
-    expect(html).toContain("Price Basis Reconciliation");
-    expect(html).toContain("24-Hour US Eastern Session Map");
+    const indexRes = await app.request("/");
+    expect(indexRes.status).toBe(200);
+    const index = (await indexRes.json()) as { name: string; links: Record<string, string> };
+    expect(index.name).toContain("NortAI");
+    expect(index.links.health).toBe("/v1/health");
   });
 });

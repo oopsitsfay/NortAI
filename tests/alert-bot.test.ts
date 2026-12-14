@@ -33,9 +33,11 @@ function sampleAlert(id: string, severity: EvidenceAlert["severity"], symbol: st
 
 describe("Vercel Hono Entrypoint & Alert Bot Dispatcher", () => {
   it("exports a working default Hono app at src/index.ts with CORS on /v1/*", async () => {
-    const ui = await vercelApp.request("/");
-    expect(ui.status).toBe(200);
-    expect(await ui.text()).toContain("NortAI");
+    const index = await vercelApp.request("/");
+    expect(index.status).toBe(200);
+    const body = (await index.json()) as { name: string; links: Record<string, string> };
+    expect(body.name).toContain("NortAI");
+    expect(body.links.openapi).toBe("/openapi.json");
 
     const health = await vercelApp.request("/v1/health", {
       headers: { Origin: "https://example.com" },

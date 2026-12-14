@@ -39,14 +39,21 @@ npm test            # unit tests + fault-injection, gating, alert & agent-sessio
 npm run smoke       # live mainnet check across all 36 Chainlink-fed Stock Tokens
 ```
 
-### Run the Live Proof Explorer & REST API
+### Run the website & REST API
 
 ```bash
-npm run dev         # serves Live Proof Explorer at / and REST API at /v1/*
+npm run dev         # Next.js site (/, /explorer, /alerts, /verify, /developers) + REST API at /v1/*
+npm run api         # optional: the REST API alone on a standalone Hono server (GET / returns an API index)
 ```
 
+Pages:
+- `/` — overview with a live proof card and session clocks
+- `/explorer` — Stock Token Proof Explorer (directory, dossier, offline & on-chain verification, tamper test); `?symbol=NVDA` opens a token directly
+- `/alerts` — live alert feed
+- `/verify` — paste any proof package and verify it
+- `/developers` — API, MCP and $NORT tier docs
+
 Endpoints:
-- `GET /` — **Live Stock Token Proof Explorer** web UI (session clocks, 36/212 token ledger, offline & on-chain proof verification, live Tamper Test, Alert Scanner, and Wallet Tier Sign-In)
 - `GET /v1/health`
 - `GET /v1/session[?at=ISO8601]`
 - `GET /v1/assets[?with_feeds=true]`
@@ -110,7 +117,7 @@ npm run verify -- package.json --onchain --expected-signer 0x...
 
 | Env var | Required | Default | Purpose |
 |---|---|---|---|
-| `PORT` | No | `3000` | REST + Explorer server port |
+| `PORT` | No | `3000` | Standalone API server port (`npm run api`) |
 | `ROBINHOOD_RPC_URL` | No | `https://rpc.mainnet.chain.robinhood.com` | Robinhood Chain (4663) JSON-RPC (use an archive RPC like Alchemy for production) |
 | `EVIDENCE_SIGNER_KEY` | No | Ephemeral dev key | `0x`-prefixed 32-byte private key for EIP-712 attestations |
 | `UTILITY_TOKEN_ADDRESS` | No | Pre-launch (`null`) | ERC-20 utility token contract on Robinhood Chain (4663) to activate hold-to-access `Holder` / `Builder` tiers |
@@ -126,16 +133,18 @@ See [NortAI_Architecture_Utility_and_OffRouter_Roadmap.docx](docs/NortAI_Archite
 
 ---
 
-## Deploying to Vercel (Zero Config)
+## Deploying to Vercel
 
-Vercel detects the default Hono export in [src/index.ts](src/index.ts) automatically (Node.js Fluid Compute, US East `iad1` via [vercel.json](vercel.json)):
+The site is a Next.js app ([vercel.json](vercel.json) sets `"framework": "nextjs"` and region `iad1`). The REST API is served by the same deployment through the catch-all route in [src/app/v1/[[...route]]/route.ts](src/app/v1/[[...route]]/route.ts).
 
 1. Push this repository to GitHub and import it at [vercel.com/new](https://vercel.com/new).
 2. Add persistent Environment Variables in Vercel Project Settings (see [.env.example](.env.example)):
    - `EVIDENCE_SIGNER_KEY` — persistent `0x` 32-byte private key so every serverless instance signs with the same EIP-712 signer address.
    - `AUTH_SECRET` — persistent random secret for verifying wallet-auth bearer tokens across instances.
    - *(Optional later)* `UTILITY_TOKEN_ADDRESS`, `ROBINHOOD_RPC_URL`, `OFFROUTER_API_KEY`.
-3. Deploy — `GET /` serves the Live Proof Explorer UI and `/v1/*` serves the CORS-enabled REST API.
+3. Deploy — the pages above are served by Next.js and `/v1/*` serves the CORS-enabled REST API.
+
+[src/index.ts](src/index.ts) still exports a plain Hono app for running the API on other hosts; Vercel doesn't use it.
 
 ## X & Telegram Alert Bot
 

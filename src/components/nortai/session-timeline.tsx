@@ -201,7 +201,7 @@ export function SessionTimeline({
           </div>
           <div
             style={{ width: "27.08%" }}
-            className="flex items-center justify-center border-r border-border bg-emerald-accent/15 dark:bg-emerald-accent/20 text-emerald-accent font-semibold px-1 truncate"
+            className="flex items-center justify-center border-r border-border bg-emerald-accent/15 text-emerald-accent font-semibold px-1 truncate"
             title="09:30 – 16:00 ET: Regular NYSE / NASDAQ Market Hours"
           >
             <span className="hidden sm:inline">Regular (09:30–16:00)</span>

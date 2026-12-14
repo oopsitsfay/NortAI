@@ -8,7 +8,6 @@ import { normaliseWatchlist, verifyAgentSessionExport, type AgentSessionExport }
 import type { AlertKind } from "../core/alerts";
 import { ENGINE_VERSION, SCHEMA_ID, type AssetStateEvidence } from "../schema/types";
 import type { EvidenceService } from "../service";
-import { renderExplorerHtml } from "../ui/explorer";
 
 type AppEnv = {
   Variables: {
@@ -226,8 +225,21 @@ export function createApp(service: EvidenceService): Hono<AppEnv> {
     await next();
   });
 
-  // Live Stock Token Proof Explorer UI
-  app.get("/", (c) => c.html(renderExplorerHtml(service)));
+  // API index: the web UI is the Next.js app; this standalone server is API-only.
+  app.get("/", (c) =>
+    c.json({
+      name: "NortAI API",
+      description:
+        "Read-only proof layer for Stock Tokens on Robinhood Chain (chain ID 4663).",
+      chain_id: 4663,
+      links: {
+        health: "/v1/health",
+        assets: "/v1/assets",
+        openapi: "/openapi.json",
+        llms: "/llms.txt",
+      },
+    }),
+  );
 
   app.get("/v1/health", (c) => {
     return c.json({
