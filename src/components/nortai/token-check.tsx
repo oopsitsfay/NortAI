@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, Check, Copy, Loader2, RefreshCw, Search, ShieldCheck, ShieldAlert, Sparkles, Star, X } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, ArrowRight, Check, Copy, Loader2, RefreshCw, Search, ShieldCheck, ShieldAlert, Sparkles, Star, X } from "lucide-react";
 import type { BriefTone } from "@/markets/radar";
 import type { RugLevel, TokenAgent, TokenCheck, TokenNetwork, TokenSearchResult } from "@/markets/token-check";
 import { describeError, nortaiApi } from "@/lib/nortai-client";
@@ -501,7 +503,25 @@ function SavedChips({
   );
 }
 
-export function TokenCheckSection() {
+/** Link to a token's check on the rug check page. */
+export function checkHref(network: TokenNetwork, address: string): string {
+  return `/check?t=${network}:${address}`;
+}
+
+const WHAT_WE_CHECK: { agent: TokenAgent; title: string; body: string }[] = [
+  { agent: "safety", title: "Contract and creator", body: "Can the creator still print or freeze tokens? Is it a honeypot? How much does the creator hold, and did they just sell?" },
+  { agent: "liquidity", title: "Liquidity", body: "How much money sits in the pools, how that compares with the token's value, and whether it's still on a launchpad." },
+  { agent: "market", title: "Trading", body: "How old the main pool is, whether sellers outnumber buyers, and whether the price just crashed." },
+  { agent: "super", title: "One score", body: "nortAI adds it up into a 0-100 safety score and shows exactly which reasons cost points." },
+];
+
+/**
+ * The rug check. `page` is the full tool on /check: search, results, watchlist. `teaser` is the short
+ * version on the home page: the search box only, and any check opens on the /check page.
+ */
+export function TokenCheckSection({ variant = "page" }: { variant?: "page" | "teaser" }) {
+  const teaser = variant === "teaser";
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [network, setNetwork] = useState<TokenNetwork | "auto">("auto");
   const [results, setResults] = useState<TokenSearchResult[]>([]);
@@ -531,7 +551,7 @@ export function TokenCheckSection() {
           recent.upsert(toSaved(c));
           if (watch.items.some((w) => w.network === net && w.address === address)) watch.update(toSaved(c));
         }
-        if (typeof window !== "undefined") window.history.replaceState(null, "", `#check=${net}:${address}`);
+        if (typeof window !== "undefined") window.history.replaceState(null, "", checkHref(net, address));
         if (opts.scroll) window.setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
       } catch (err) {
         setError(describeError(err));
@@ -542,12 +562,27 @@ export function TokenCheckSection() {
     [recent, watch],
   );
 
-  // Open a shared link: /#check=solana:<address>
+  /** On the home page, open the check on its own page; on the page, run it here. */
+  const open = useCallback(
+    (net: TokenNetwork, address: string) => {
+      if (teaser) router.push(checkHref(net, address));
+      else void run(net, address, { scroll: true });
+    },
+    [teaser, router, run],
+  );
+
+  // Open a shared link: /check?t=solana:<address> (or the older /#check=solana:<address>).
   useEffect(() => {
-    const m = /^#check=(solana|base|eth|bsc):([A-Za-z0-9]{32,44})$/.exec(window.location.hash);
+    if (teaser) {
+      const old = /^#check=(solana|base|eth|bsc):([A-Za-z0-9]{32,44})$/.exec(window.location.hash);
+      if (old) router.replace(checkHref(old[1] as TokenNetwork, old[2]!));
+      return;
+    }
+    const t = new URLSearchParams(window.location.search).get("t") ?? "";
+    const m = /^(solana|base|eth|bsc):([A-Za-z0-9]{32,44})$/.exec(t);
     if (m) {
       setQuery(m[2]!);
-      void run(m[1] as TokenNetwork, m[2]!, { scroll: true });
+      void run(m[1] as TokenNetwork, m[2]!);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -555,7 +590,7 @@ export function TokenCheckSection() {
   // Re-check watched tokens once per visit and flag any whose risk went up.
   const rechecked = useRef(false);
   useEffect(() => {
-    if (rechecked.current || watch.items.length === 0) return;
+    if (teaser || rechecked.current || watch.items.length === 0) return;
     rechecked.current = true;
     const list = watch.items.slice(0, 6);
     void (async () => {
@@ -596,9 +631,9 @@ export function TokenCheckSection() {
       const net: TokenNetwork = network !== "auto" ? network : isSol ? "solana" : "base";
       if (isSol && net !== "solana") return setError("That looks like a Solana address. Pick Solana or Auto.");
       if (isEvm && net === "solana") return setError("That's a 0x address. Pick Base, Ethereum or BNB Chain.");
-      void run(net, trimmed, { scroll: true });
+      open(net, trimmed);
     } else if (results[0]) {
-      void run(results[0].network, results[0].address, { scroll: true });
+      open(results[0].network, results[0].address);
     } else if (trimmed.length >= 2) {
       setError("Paste a contract address, or type a name and pick a token from the list.");
     }
@@ -614,13 +649,19 @@ export function TokenCheckSection() {
   );
 
   return (
-    <section id="check" aria-labelledby="check-title" className="scroll-mt-24">
+    <section
+      id="check"
+      aria-labelledby="check-title"
+      className={cn("scroll-mt-24", teaser && "rounded-[22px] border border-border bg-card p-5 sm:p-8")}
+    >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="type-eyebrow">Rug check · any token</div>
-          <h2 id="check-title" className="type-title mt-2 text-foreground">
-            Paste a contract. The council checks it.
-          </h2>
+          {React.createElement(
+            teaser ? "h2" : "h1",
+            { id: "check-title", className: cn("mt-2 text-foreground", teaser ? "type-title" : "type-display") },
+            "Paste a contract. The council checks it.",
+          )}
           <p className="type-body mt-2 max-w-[620px]">
             Mint and freeze authority, honeypot flag, creator wallet and sells, holder spread, liquidity and fresh-pool risk, on Solana, Base, Ethereum and BNB Chain.
           </p>
@@ -638,7 +679,7 @@ export function TokenCheckSection() {
                 setQuery(e.target.value);
                 setError(null);
               }}
-              placeholder="Paste a contract address, or search BONK, WIF…"
+              placeholder="Paste a contract or search a token"
               spellCheck={false}
               autoComplete="off"
               className="h-12 w-full rounded-xl border border-border-strong bg-card pl-10 pr-10 font-mono text-[14px] text-foreground placeholder:font-sans placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
@@ -683,7 +724,7 @@ export function TokenCheckSection() {
                   aria-selected={false}
                   onClick={() => {
                     setQuery(r.address);
-                    void run(r.network, r.address, { scroll: true });
+                    open(r.network, r.address);
                   }}
                   className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-muted"
                 >
@@ -708,8 +749,8 @@ export function TokenCheckSection() {
       </form>
 
       <div className="mt-3 space-y-2">
-        <SavedChips title="Watching" items={watch.items} onOpen={(t) => (setQuery(t.address), void run(t.network, t.address, { scroll: true }))} onRemove={(t) => watch.remove(t.network, t.address)} />
-        <SavedChips title="Recent" items={recent.items.filter((r) => !watch.items.some((w) => w.network === r.network && w.address === r.address))} onOpen={(t) => (setQuery(t.address), void run(t.network, t.address, { scroll: true }))} />
+        <SavedChips title="Watching" items={watch.items} onOpen={(t) => (setQuery(t.address), open(t.network, t.address))} onRemove={(t) => watch.remove(t.network, t.address)} />
+        <SavedChips title="Recent" items={recent.items.filter((r) => !watch.items.some((w) => w.network === r.network && w.address === r.address))} onOpen={(t) => (setQuery(t.address), open(t.network, t.address))} />
         {watch.items.length === 0 && recent.items.length === 0 && (
           <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
             <span className="font-medium text-muted-foreground">Try</span>
@@ -717,7 +758,7 @@ export function TokenCheckSection() {
               <button
                 key={x.label}
                 type="button"
-                onClick={() => (setQuery(x.address), void run(x.network, x.address, { scroll: true }))}
+                onClick={() => (setQuery(x.address), open(x.network, x.address))}
                 className="rounded-full border border-border bg-card px-2.5 py-1 font-medium text-foreground hover:bg-muted"
               >
                 {x.label} <span className="text-muted-foreground">· {NETWORK_LABEL[x.network]}</span>
@@ -727,7 +768,35 @@ export function TokenCheckSection() {
         )}
       </div>
 
-      <div ref={resultRef} className="mt-5 scroll-mt-24" aria-live="polite">
+      {teaser ? (
+        <div className="mt-5 flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+          {error ? (
+            <p className="flex items-center gap-2 text-[13.5px] text-crimson-accent">
+              <AlertTriangle className="size-4 shrink-0" aria-hidden="true" /> {error}
+            </p>
+          ) : (
+            <p className="text-[13px] text-muted-foreground">Results open on their own page, with the score, every reason, holders and the chart.</p>
+          )}
+          <Link href="/check" className="group inline-flex shrink-0 items-center gap-1.5 text-[13.5px] font-medium text-foreground hover:text-emerald-accent">
+            Open the rug check <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </Link>
+        </div>
+      ) : (
+      <div ref={resultRef} className="mt-6 scroll-mt-24" aria-live="polite">
+        {!check && !loading && !error && (
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="What the council checks">
+            {WHAT_WE_CHECK.map((w, i) => (
+              <li key={w.agent} className="anim-rise rounded-2xl border border-border bg-card p-4" style={{ animationDelay: `${i * 90}ms` }}>
+                <span className={cn("flex size-11 items-center justify-center rounded-full", AGENT[w.agent].tint)}>
+                  <Mascot name={AGENT[w.agent].mascot} size={38} decorative />
+                </span>
+                <div className="mt-3 text-[12px] font-medium text-muted-foreground">{AGENT[w.agent].label}</div>
+                <div className="text-[15px] font-semibold text-foreground">{w.title}</div>
+                <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{w.body}</p>
+              </li>
+            ))}
+          </ul>
+        )}
         {error && (
           <p className="flex items-center gap-2 rounded-xl border border-crimson-border bg-crimson-soft px-4 py-3 text-[13.5px] text-crimson-accent">
             <AlertTriangle className="size-4 shrink-0" aria-hidden="true" /> {error}
@@ -751,6 +820,7 @@ export function TokenCheckSection() {
           </div>
         )}
       </div>
+      )}
     </section>
   );
 }

@@ -9,7 +9,7 @@ Answers one question cleanly:
 
 ## Rug check (any token)
 
-Paste a contract address (or search a name) on the home page and the council checks it, on **Solana, Base, Ethereum and BNB Chain**, from CoinGecko's on-chain data:
+Paste a contract address (or search a name) on the home page or the `/check` page and the council checks it, on **Solana, Base, Ethereum and BNB Chain**, from CoinGecko's on-chain data:
 
 | Agent | Checks |
 |---|---|
@@ -20,7 +20,7 @@ Paste a contract address (or search a name) on the home page and the council che
 
 nortAI turns this into a **0-100 safety score** (low, some or high risk) with every reason and its points. A honeypot, or a creator who can both print and freeze, is always high risk; a token with almost no safety data can never score as low risk. The rules are fixed ([src/markets/token-check.ts](src/markets/token-check.ts)). With an AI model set, nortAI also explains the result in plain words, labelled and hashed. A low-risk score only means none of the checked warning signs showed up.
 
-Watched tokens and recent checks are kept in the visitor's browser. On each visit the watched tokens are re-checked and flagged when their risk went up. A check can be shared as a link: `/#check=solana:<address>`.
+Watched tokens and recent checks are kept in the visitor's browser. On each visit the watched tokens are re-checked and flagged when their risk went up. A check opens on its own page and can be shared as a link: `/check?t=solana:<address>`.
 
 - `GET /v1/tokens/:network/:address[?ai=false]`, `GET /v1/tokens/:address` (guesses the network), `GET /v1/tokens/search?q=bonk`, `GET /v1/tokens/rules`
 - MCP tools: `check_token`, `search_tokens`, `get_market_radar`
