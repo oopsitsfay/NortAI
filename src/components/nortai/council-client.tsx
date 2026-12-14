@@ -1153,7 +1153,7 @@ export function CouncilClient() {
 
       <div className="mx-auto w-full max-w-[1180px] space-y-6 px-4 pt-12 sm:space-y-8 sm:px-6 sm:pt-16 lg:px-8">
         {/* 3 · CHECK ANY TOKEN */}
-        <TokenCheckSection />
+        <TokenCheckSection variant="teaser" />
 
         {/* 4 · NORTAI'S BRIEF */}
         <BriefSection radar={radar} loading={radarLoading} />
