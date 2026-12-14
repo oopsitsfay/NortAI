@@ -77,12 +77,12 @@ export function AlertsClient() {
   return (
     <main className="mx-auto max-w-[1220px] px-4 pt-5 pb-12 sm:px-6 lg:px-8 space-y-6">
       {/* Header */}
-      <div className="glass-panel rounded-[28px] p-5 sm:p-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="glass-panel rounded-3xl p-5 sm:p-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+          <div className="type-eyebrow">
             Proof-Linked Feed · X &amp; Telegram Ready
           </div>
-          <h1 className="mt-1.5 text-[28px] font-semibold tracking-[-0.03em] text-foreground sm:text-[34px]">
+          <h1 className="mt-2 type-title text-foreground">
             Live Mainnet Alerts<span className="text-emerald-accent">.</span>
           </h1>
           <p className="mt-1.5 max-w-2xl text-[14.5px] text-muted-foreground">

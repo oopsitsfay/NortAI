@@ -10,8 +10,8 @@
 NortAI uses **Swiss Institutional Fintech** visual precision paired with **cryptographic proof transparency**. The interface feels like a financial ledger engineered for quantitative desks, auditors, and autonomous agents — never a speculative crypto landing page.
 
 - **One Theme: Mint & Prism Light**
-  - The site ships a single light theme. There is no dark mode, theme toggle or palette switcher (see "Mint & Prism Light Fluid Glass Canvas" below).
-  - Ink-black primary typography (`#0B0F17`) separated by razor-sharp `1px` hairlines (`#E4E7EC`) and whisper-light card elevation, floating above the fluid mint canvas in frosted glass panels.
+  - The site ships a single light theme. There is no dark mode, theme toggle or palette switcher (see "Refined Glass Canvas & Panels" below).
+  - Ink-black primary typography (`#0B0F17`) separated by razor-sharp `1px` hairlines (`#E4E7EC`) and whisper-light card elevation, on the mint canvas in calm frosted panels.
 - **Focal Signal Accent:** Institutional Emerald (`#047857` for text, `#10B981` for the mark and live dots), reserved strictly for verified proof states, live session pulses, editorial italic emphasis, and the directional apex of the NortAI mark.
 - **Density & Cadence:** High-clarity institutional density — generous macro whitespace around sections (`py-16` to `py-24`) combined with tightly structured, tabular-aligned micro-data cards (`tabular-nums` monospace for every price, basis-point spread, multiplier, block height, and EIP-712 hash).
 - **Brand Mark (`NortAIMark`):** An architectural angular `N` fused with a 4-point emerald North-Star apex (`#10B981`) inside a crisp rounded square (`bg-foreground text-background`), signifying "true north" and verifiable financial state.
@@ -46,17 +46,21 @@ NortAI uses **Swiss Institutional Fintech** visual precision paired with **crypt
 | **Critical / Rejected** (`crimson`) | `#DC2626` | `#FEF2F2` | `#FECACA` | `TAMPER REJECTED`, `HALT`, `PAUSED`, `MISMATCH`, `CRITICAL`, `ERROR` |
 | **Neutral** (`neutral`) | `#475467` | `#F2F4F7` | `#E4E7EC` | Metadata tags, inactive states, unranked labels |
 
-### Mint & Prism Light Fluid Glass Canvas & Rounded Panels
+### Refined Glass Canvas & Panels
 
-NortAI is locked strictly to one signature **Mint & Prism Light** aesthetic (no dark-mode toggle, no palette switcher — maximum brand consistency). Every route floats above one continuous **`FluidBackground`** canvas (`#EEF4F3` mint-mist ground, four slow-drifting `92px`-blurred Mint `#72E7BE`, Prism Sky `#8BC6FF`, Soft Apricot `#FFCAA8`, and Seafoam `#A8F0DA` orbs + subtle analog film grain) behind deeply rounded frosted-glass panels (**`GlassPanel`**, `rounded-[28px]`, specular white top rim + hairline ring) and tactile **box-shaped macOS window showcases (`MacWindow`)** with traffic lights (`#ff5f57`, `#febc2e`, `#28c840`), centered lock URL pills, and lowercase monospace captions.
+NortAI ships one light theme, "Refined Glass": the mint-mist ground (`#EEF4F3`) with one static mint and sky wash at the top of the page (`PageBackdrop`, `.page-backdrop`). There are no drifting orbs, no film grain and no fake browser windows. Each page section is one calm frosted panel; panels are never nested inside other panels or cards, and inside a panel, content is separated by hairlines (`border-border`) rather than more boxes.
 
 | Primitive | Component / Class | Visual Role |
 |---|---|---|
-| Fluid Canvas | `FluidBackground` (`.fluid-canvas`) | Fixed Light Mint & Prism ground with drifting blurred orbs & film grain |
-| Section Frame | `GlassPanel` (`.glass-panel`, `rounded-[28px]`) | Floating frosted-glass gallery card with mono index (`00 / 07`–`07 / 07`) |
-| Dark Film Stage | `GlassPanel dark` (`.glass-panel-dark`) | Smoked dark glass frame reserved exclusively for the 1080p Product Film |
-| Product Frame | `MacWindow` (`.mac-window`, `rounded-[16px]`) | Box-shaped macOS browser / dark terminal showcase with traffic lights + URL bar |
-| Section Footer | `PillBar` (`.pill-bar`, `rounded-full`) | Tactile pill strip pairing metadata with live endpoint links |
+| Backdrop | `PageBackdrop` (`.page-backdrop`) | One static mint and sky wash behind the top of the page |
+| Section | `GlassPanel` (`.glass-panel`, `rounded-3xl`) | One frosted panel per page section; never nested |
+| Section heading | `SectionHeader` | Eyebrow, title, one line of copy and an optional action |
+| Card | `.card-elevated` (`rounded-3xl` or `rounded-2xl`) | Proof receipts and standalone cards on the canvas |
+| Footer strip | `.pill-bar` | Footer metadata strip only |
+
+**Home page:** four sections, in order: hero with a live proof receipt, live token ledger (table plus session clocks), how it works, and what's next (roadmap, $NORT access, film and the closing call to action).
+
+**Proof receipt:** every token's evidence lives in one card, read top to bottom: token and identity, verdict stamp, normalised price, key facts in a hairline grid, verification, then evidence tabs (Summary, Signals, Raw proof) in the explorer.
 
 ### Diagram & Stock Token Brand Accents
 
@@ -75,16 +79,18 @@ All fonts are self-hosted via `next/font/google` in `src/app/layout.tsx` and map
 
 ### Type Hierarchy Table
 
-| Role | Font Family | Desktop Size | Mobile Size | Weight | Line Height | Letter Spacing | Usage |
+The scale lives in `src/app/globals.css` as `.type-*` classes. Use these instead of one-off pixel sizes.
+
+| Role | Class | Desktop | Mobile | Weight | Line Height | Letter Spacing | Usage |
 |---|---|---|---|---|---|---|---|
-| Hero Display (`H1`) | `Geist` + `Instrument Serif` italic accent | `56px` (`3.5rem`) | `36px` (`2.25rem`) | `600` (`400` italic accent) | `1.04` | `-0.035em` | Primary landing headline |
-| Section Headline (`H2`) | `Geist` | `32px–36px` | `24px–28px` | `600` | `1.12` | `-0.03em` | Numbered band titles (`01`–`06`), page headers |
-| Card / Dossier Title (`H3`) | `Geist` | `18px–22px` | `17px–20px` | `600` | `1.25` | `-0.02em` | Dossier masthead, sub-panels, feature headings |
-| Numeric Price Display | `Geist Mono` (`tabular-nums`) | `34px–40px` | `28px–32px` | `600` | `1.05` | `-0.03em` | Normalised USD mid-price on Hero & Explorer Dossier |
-| Lead Body Copy | `Geist` | `16px–17px` | `15px` | `400` | `1.6` | `-0.005em` | Hero subtitle, section introductions |
-| Standard UI / Body | `Geist` | `14px` | `14px` | `400–500` | `1.55` | `0` | Paragraphs, nav links (`13.5px`), table cells |
-| Section Eyebrow | `Geist Mono` | `11px` | `11px` | `500` | `1.3` | `+0.08em` | Uppercase numbered chapter labels (`01 · SESSION-AWARE MARKET CLOCKS`) |
-| Status Pill / Micro Data | `Geist Mono` (`tabular-nums`) | `10.5px–11.5px` | `10.5px–11px` | `500` | `1.2` | `-0.01em` | `StatusBadge`, ET clock, hashes, contract snippets |
+| Display (`H1` on home) | `.type-display` | `60px` (`52px` from 640px) | `40px` | `600` | `1.04` | `-0.035em` | Landing headline, with one `Instrument Serif` italic accent |
+| Title (`H1`/`H2`) | `.type-title` | `34px` | `28px` | `600` | `1.12` | `-0.028em` | Section titles and page headers |
+| Heading (`H3`) | `.type-heading` | `17px` | `17px` | `600` | `1.3` | `-0.01em` | Sub-headings inside a section |
+| Lede | `.type-lede` | `17px` | `17px` | `400` | `1.6` | `0` | Hero subtitle |
+| Body | `.type-body` | `15px` | `15px` | `400` | `1.65` | `0` | Section copy |
+| Eyebrow | `.type-eyebrow` | `12px` mono | `12px` | `500` | `1.3` | `+0.14em` | Uppercase labels above titles and facts |
+| Price | `Geist Mono` `tabular-nums` | `42px` | `36px` | `600` | `1.05` | `-0.03em` | Normalised price on proof receipts |
+| Micro data | `Geist Mono` `tabular-nums` | `11px–12px` | `11px–12px` | `500` | `1.2` | `0` | `StatusBadge`, hashes, table meta; never below `11px` |
 
 ---
 

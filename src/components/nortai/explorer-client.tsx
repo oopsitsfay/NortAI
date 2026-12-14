@@ -5,9 +5,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   Check,
-  CheckCircle2,
-  ChevronDown,
   ChevronRight,
+  CheckCircle2,
   Copy,
   Download,
   Link2,
@@ -38,6 +37,14 @@ import { cn } from "@/lib/utils";
 import { SessionTimeline } from "./session-timeline";
 import { StatusBadge, signalToTone } from "./status-badge";
 import { StockTokenAvatar } from "./token-avatar";
+
+type ProofTab = "summary" | "signals" | "raw";
+
+const PROOF_TABS: { id: ProofTab; label: string }[] = [
+  { id: "summary", label: "Summary" },
+  { id: "signals", label: "Signals" },
+  { id: "raw", label: "Raw proof" },
+];
 
 /** Tickers are case-insensitive; 0x contract addresses are passed through as typed. */
 function normaliseQuery(raw: string | null | undefined): string {
@@ -76,7 +83,7 @@ export function ExplorerClient() {
   const [verifying, setVerifying] = useState<boolean>(false);
   const [verifyError, setVerifyError] = useState<string | null>(null);
 
-  const [showRawJson, setShowRawJson] = useState<boolean>(false);
+  const [proofTab, setProofTab] = useState<ProofTab>("summary");
   const [copied, setCopied] = useState<string | null>(null);
 
   // Only the newest asset request may update the dossier, so a slow reply for an
@@ -243,12 +250,12 @@ export function ExplorerClient() {
             : ""}
       </p>
       {/* Page Header & Direct Lookup */}
-      <div className="glass-panel rounded-[28px] p-5 sm:p-7 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="glass-panel rounded-3xl p-5 sm:p-7 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <div className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+          <div className="type-eyebrow">
             Proof Explorer · Robinhood Chain (4663)
           </div>
-          <h1 className="mt-1.5 text-[28px] font-semibold tracking-[-0.03em] text-foreground sm:text-[34px]">
+          <h1 className="mt-2 type-title text-foreground">
             Stock Token Proof Explorer<span className="text-emerald-accent">.</span>
           </h1>
         </div>
@@ -508,8 +515,11 @@ export function ExplorerClient() {
                     </div>
                   </div>
                 )}
-                {/* Dossier Masthead Card */}
-                <div className="card-elevated rounded-2xl overflow-hidden">
+                {/* Proof receipt: one card per token, read top to bottom */}
+                <article
+                  aria-label={`Proof receipt for ${summary.symbol}`}
+                  className="card-elevated rounded-3xl overflow-hidden"
+                >
                   <div
                     className="h-[4px] w-full transition-colors duration-300"
                     style={{
@@ -797,11 +807,72 @@ export function ExplorerClient() {
                       </div>
                     </div>
                   )}
-                </div>
 
+                  {/* Evidence tabs */}
+                  <div
+                    role="tablist"
+                    aria-label="Proof evidence"
+                    className="flex flex-wrap gap-1 border-t border-border bg-surface/70 px-3 py-2.5 sm:px-5"
+                    onKeyDown={(e) => {
+                      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+                      e.preventDefault();
+                      const i = PROOF_TABS.findIndex((t) => t.id === proofTab);
+                      const next =
+                        PROOF_TABS[
+                          (i + (e.key === "ArrowRight" ? 1 : PROOF_TABS.length - 1)) %
+                            PROOF_TABS.length
+                        ];
+                      if (!next) return;
+                      setProofTab(next.id);
+                      document.getElementById(`proof-tab-${next.id}`)?.focus();
+                    }}
+                  >
+                    {PROOF_TABS.map((t) => {
+                      const active = proofTab === t.id;
+                      const count =
+                        t.id === "signals"
+                          ? pkg.signals.length
+                          : t.id === "raw"
+                            ? pkg.observations.length + pkg.derivations.length
+                            : null;
+                      return (
+                        <button
+                          key={t.id}
+                          id={`proof-tab-${t.id}`}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          aria-controls={`proof-panel-${t.id}`}
+                          tabIndex={active ? 0 : -1}
+                          onClick={() => setProofTab(t.id)}
+                          className={cn(
+                            "inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium transition-colors cursor-pointer",
+                            active
+                              ? "bg-card text-foreground shadow-sm ring-1 ring-border"
+                              : "text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          {t.label}
+                          {count !== null && (
+                            <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                              {count}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {proofTab === "summary" && (
+                  <div
+                    role="tabpanel"
+                    id="proof-panel-summary"
+                    aria-labelledby="proof-tab-summary"
+                    className="divide-y divide-border border-t border-border"
+                  >
                 {/* Price Basis Reconciliation (2-row layout) */}
-                <div className="card-elevated rounded-xl overflow-hidden">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-5 py-3.5">
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3.5 sm:px-6">
                     <div>
                       <h3 className="text-[14.5px] font-semibold text-foreground">
                         Price Basis Reconciliation
@@ -909,49 +980,9 @@ export function ExplorerClient() {
                   )}
                 </div>
 
-                {/* Deterministic Signals Table */}
-                <div className="card-elevated rounded-xl overflow-hidden">
-                  <div className="flex items-center justify-between border-b border-border bg-surface px-5 py-3.5">
-                    <h3 className="text-[14.5px] font-semibold text-foreground">
-                      Deterministic Signals ({pkg.signals.length})
-                    </h3>
-                    <span className="font-mono text-[11.5px] text-muted-foreground">
-                      rules {pkg.signals[0]?.rules_version ?? "v0.1"}
-                    </span>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[600px] border-collapse text-left">
-                      <thead>
-                        <tr className="border-b border-border bg-surface/50 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                          <th className="px-5 py-2.5 font-medium">Signal</th>
-                          <th className="px-4 py-2.5 font-medium">Status</th>
-                          <th className="px-5 py-2.5 font-medium">Reasoning</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-border text-[13px]">
-                        {pkg.signals.map((sig) => (
-                          <tr key={sig.id}>
-                            <td className="px-5 py-3 font-mono text-[12px] font-medium text-foreground align-top whitespace-nowrap">
-                              {sig.id}
-                            </td>
-                            <td className="px-4 py-3 align-top">
-                              <StatusBadge tone={signalToTone(sig.status)}>
-                                {sig.status}
-                              </StatusBadge>
-                            </td>
-                            <td className="px-5 py-3 text-muted-foreground align-top leading-relaxed">
-                              {sig.explanation}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
                 {/* Corporate Actions & On-Chain State */}
-                <div className="grid gap-5 md:grid-cols-2">
-                  <div className="card-elevated rounded-xl p-5">
+                <div className="grid divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
+                  <div className="p-5 sm:p-6">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="text-[14.5px] font-semibold text-foreground">
                         Corporate Actions
@@ -993,7 +1024,7 @@ export function ExplorerClient() {
                     )}
                   </div>
 
-                  <div className="card-elevated rounded-xl p-5">
+                  <div className="p-5 sm:p-6">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="text-[14.5px] font-semibold text-foreground">
                         On-Chain Contract State
@@ -1038,29 +1069,77 @@ export function ExplorerClient() {
                   </div>
                 </div>
 
-                {/* Collapsible Signed JSON Package */}
-                <div className="card-elevated rounded-xl overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => setShowRawJson((v) => !v)}
-                    className="flex w-full items-center justify-between bg-surface px-5 py-3.5 text-left hover:bg-muted/70 transition-colors cursor-pointer"
-                  >
-                    <span className="text-[14px] font-semibold text-foreground">
-                      Raw Signed Evidence Package ({pkg.observations.length} observations,{" "}
-                      {pkg.derivations.length} derivations)
-                    </span>
-                    {showRawJson ? (
-                      <ChevronDown className="size-4 text-muted-foreground" />
-                    ) : (
-                      <ChevronRight className="size-4 text-muted-foreground" />
-                    )}
-                  </button>
-                  {showRawJson && (
-                    <pre className="max-h-[480px] overflow-auto border-t border-border p-5 font-mono text-[11.5px] leading-relaxed text-foreground">
-                      {JSON.stringify(pkg, null, 2)}
-                    </pre>
+                  </div>
                   )}
+
+                {/* Signals tab */}
+                  {proofTab === "signals" && (
+                <div
+                  role="tabpanel"
+                  id="proof-panel-signals"
+                  aria-labelledby="proof-tab-signals"
+                  className="border-t border-border"
+                >
+                  <div className="flex items-center justify-between border-b border-border px-5 py-3.5 sm:px-6">
+                    <h3 className="text-[14.5px] font-semibold text-foreground">
+                      Deterministic Signals ({pkg.signals.length})
+                    </h3>
+                    <span className="font-mono text-[11.5px] text-muted-foreground">
+                      rules {pkg.signals[0]?.rules_version ?? "v0.1"}
+                    </span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[600px] border-collapse text-left">
+                      <thead>
+                        <tr className="border-b border-border bg-surface/50 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                          <th className="px-5 py-2.5 font-medium">Signal</th>
+                          <th className="px-4 py-2.5 font-medium">Status</th>
+                          <th className="px-5 py-2.5 font-medium">Reasoning</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border text-[13px]">
+                        {pkg.signals.map((sig) => (
+                          <tr key={sig.id}>
+                            <td className="px-5 py-3 font-mono text-[12px] font-medium text-foreground align-top whitespace-nowrap">
+                              {sig.id}
+                            </td>
+                            <td className="px-4 py-3 align-top">
+                              <StatusBadge tone={signalToTone(sig.status)}>
+                                {sig.status}
+                              </StatusBadge>
+                            </td>
+                            <td className="px-5 py-3 text-muted-foreground align-top leading-relaxed">
+                              {sig.explanation}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
+                  )}
+
+                  {proofTab === "raw" && (
+                    <div
+                      role="tabpanel"
+                      id="proof-panel-raw"
+                      aria-labelledby="proof-tab-raw"
+                      className="border-t border-border"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5">
+                        <h3 className="text-[14.5px] font-semibold text-foreground">
+                          Signed evidence package
+                        </h3>
+                        <span className="font-mono text-[11.5px] text-muted-foreground">
+                          {pkg.observations.length} observations · {pkg.derivations.length} derivations
+                        </span>
+                      </div>
+                      <pre className="max-h-[560px] overflow-auto border-t border-border bg-surface/50 p-5 font-mono text-[12px] leading-relaxed text-foreground">
+                        {JSON.stringify(pkg, null, 2)}
+                      </pre>
+                    </div>
+                  )}
+                </article>
               </>
             )
           )}

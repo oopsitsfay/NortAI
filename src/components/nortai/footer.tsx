@@ -5,7 +5,7 @@ import { NortAIMark } from "./brand-mark";
 export function Footer() {
   return (
     <footer className="mx-auto w-full max-w-[1220px] px-4 pb-8 pt-2 sm:px-6 lg:px-8">
-      <div className="glass-panel rounded-[28px] p-6 sm:p-8 lg:p-10">
+      <div className="glass-panel rounded-3xl p-6 sm:p-8 lg:p-10">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5 space-y-3">
             <div className="flex items-center gap-2.5">
@@ -29,7 +29,7 @@ export function Footer() {
           </div>
 
           <div className="md:col-span-2 space-y-2.5">
-            <div className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+            <div className="type-eyebrow">
               Platform
             </div>
             <ul className="space-y-2 text-[13.5px] text-muted-foreground">
@@ -69,7 +69,7 @@ export function Footer() {
           </div>
 
           <div className="md:col-span-2 space-y-2.5">
-            <div className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+            <div className="type-eyebrow">
               API &amp; Agent Docs
             </div>
             <ul className="space-y-2 text-[13px] text-muted-foreground">
@@ -117,7 +117,7 @@ export function Footer() {
           </div>
 
           <div className="md:col-span-3 space-y-2.5">
-            <div className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+            <div className="type-eyebrow">
               Proof Guarantees
             </div>
             <ul className="space-y-2 text-[13px] text-muted-foreground">
