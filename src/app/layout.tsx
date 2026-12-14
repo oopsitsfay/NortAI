@@ -28,23 +28,23 @@ const instrumentSerif = Instrument_Serif({
 export const metadata: Metadata = {
   metadataBase: new URL("https://nortai.vercel.app"),
   title: {
-    default: "NortAI — Don't get rugged. Ask the agents first.",
+    default: "NortAI — Stock tokens, checked against the real stock",
     template: "%s · NortAI",
   },
   description:
-    "Agents that keep you from getting rugged. Paste any token on Solana, Base, Ethereum or BNB Chain and nortAI checks the contract, the creator wallet, the holders and the liquidity. Ask in plain words, or set up an agent that watches your wallets.",
+    "Five agents check tokenized stocks against the real stock, aware of the market session, and sign every answer into a record anyone can re-check. Built on CoinGecko market and on-chain data, with a market radar, a rug check, a chat and watch agents.",
   openGraph: {
-    title: "NortAI — Don't get rugged. Ask the agents first.",
+    title: "NortAI — Stock tokens, checked against the real stock",
     description:
-      "Agents that keep you from getting rugged. Paste any token on Solana, Base, Ethereum or BNB Chain and nortAI checks the contract, the creator wallet, the holders and the liquidity. Ask in plain words, or set up an agent that watches your wallets.",
+      "Five agents check tokenized stocks against the real stock, aware of the market session, and sign every answer into a record anyone can re-check. Built on CoinGecko market and on-chain data, with a market radar, a rug check, a chat and watch agents.",
     type: "website",
     siteName: "NortAI",
   },
   twitter: {
     card: "summary_large_image",
-    title: "NortAI — Don't get rugged. Ask the agents first.",
+    title: "NortAI — Stock tokens, checked against the real stock",
     description:
-      "Agents that keep you from getting rugged. Paste any token on Solana, Base, Ethereum or BNB Chain and nortAI checks the contract, the creator wallet, the holders and the liquidity. Ask in plain words, or set up an agent that watches your wallets.",
+      "Five agents check tokenized stocks against the real stock, aware of the market session, and sign every answer into a record anyone can re-check. Built on CoinGecko market and on-chain data, with a market radar, a rug check, a chat and watch agents.",
   },
 };
 

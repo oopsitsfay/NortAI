@@ -277,7 +277,7 @@ function Card({ card, onAsk }: { card: ChatCard; onAsk: (q: string) => void }) {
           </li>
         ))}
       </ul>
-      <Link href="/stocks" className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-medium text-foreground hover:text-emerald-accent">
+      <Link href="/#council" className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-medium text-foreground hover:text-emerald-accent">
         Open the stock token council <ArrowRight className="size-3.5" aria-hidden="true" />
       </Link>
     </div>

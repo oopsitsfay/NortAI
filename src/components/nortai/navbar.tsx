@@ -8,13 +8,14 @@ import { cn } from "@/lib/utils";
 import { NortAIMark } from "./brand-mark";
 
 const NAV_ITEMS = [
+  { href: "/#council", label: "Council" },
+  { href: "/#markets", label: "Markets" },
   { href: "/check", label: "Rug check" },
   { href: "/chat", label: "Chat" },
   { href: "/agent", label: "My agent" },
-  { href: "/#markets", label: "Markets" },
 ];
 
-const CTA = { href: "/check", label: "Check a token", short: "Check" };
+const CTA = { href: "/#council", label: "Run the council", short: "Run council" };
 
 function isActive(href: string, pathname: string): boolean {
   if (href.includes("#")) return false;
@@ -93,7 +94,7 @@ export function Navbar() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative rounded-full px-3.5 py-1 text-[13px] font-medium transition-all",
+                  "relative whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-medium transition-all lg:px-3.5",
                   active
                     ? "bg-foreground text-background shadow-xs"
                     : "text-muted-foreground hover:text-foreground hover:bg-card/70",
@@ -108,7 +109,7 @@ export function Navbar() {
         {/* Right Controls (clean — no theme or palette toggles) */}
         <div className="flex items-center gap-2">
           <div
-            className="hidden lg:flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-1 font-mono text-[11px] text-muted-foreground tabular-nums"
+            className="hidden xl:flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-1 font-mono text-[11px] text-muted-foreground tabular-nums"
             title="Live US Eastern Time (NYSE session clock)"
           >
             <span className="size-1.5 rounded-full bg-emerald-accent" aria-hidden="true" />
@@ -118,7 +119,7 @@ export function Navbar() {
 
           <Link
             href={cta.href}
-            className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-4 text-[12.5px] font-medium text-primary-foreground hover:opacity-90 transition-opacity"
+            className="hidden sm:inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-4 text-[12.5px] font-medium text-primary-foreground hover:opacity-90 transition-opacity"
           >
             {cta.label}
             <ArrowUpRight className="size-3.5" />

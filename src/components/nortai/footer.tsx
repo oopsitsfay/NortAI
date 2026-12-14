@@ -3,13 +3,14 @@ import Link from "next/link";
 import { NortAIMark } from "./brand-mark";
 
 const COUNCIL_LINKS = [
-  { href: "/check", label: "Rug check any token" },
-  { href: "/chat", label: "Chat with the agents" },
-  { href: "/agent", label: "Your watch agent" },
+  { href: "/#council", label: "Stock token council" },
+  { href: "/#record", label: "Verify a run" },
   { href: "/#brief", label: "nortAI's brief" },
   { href: "/#markets", label: "Gainers, losers & memes" },
   { href: "/#pools", label: "Hot Solana pools" },
-  { href: "/stocks", label: "Stock token council" },
+  { href: "/check", label: "Rug check any token" },
+  { href: "/chat", label: "Chat with the agents" },
+  { href: "/agent", label: "Your watch agent" },
 ];
 
 export function Footer() {
@@ -25,12 +26,12 @@ export function Footer() {
                 NortAI<span className="text-emerald-accent">.</span>
               </span>
               <span className="font-mono text-[11px] text-muted-foreground">
-                · Meme coin safety
+                · Agent council
               </span>
             </div>
             <p className="max-w-sm text-[13.5px] leading-relaxed text-muted-foreground">
-              Agents that keep you from getting rugged: they check any token's contract, creator, holders and
-              liquidity, answer your questions, and watch your wallets for you.
+              Five agents check tokenized stocks against the real stock, aware of the market session, and sign
+              every answer into a record anyone can re-check. Built on CoinGecko&apos;s market and on-chain data.
             </p>
             <p className="font-mono text-[11px] text-muted-foreground">
               Non-custodial &amp; read-only · Not financial advice
