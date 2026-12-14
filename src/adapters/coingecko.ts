@@ -105,6 +105,7 @@ export class CoinGeckoClient {
   private readonly marketsCache = new TtlCache<RawFetch<CgMarket[]>>(COINGECKO_MARKETS_CACHE_SEC * 1000);
   private readonly coinListCache = new TtlCache<RawFetch<z.infer<typeof CgCoinListSchema>>>(COINGECKO_COIN_LIST_CACHE_SEC * 1000);
   private readonly onchainCache = new TtlCache<RawFetch<Record<string, OnchainTokenQuote>>>(COINGECKO_ONCHAIN_CACHE_SEC * 1000);
+  private readonly pathCaches = new Map<number, TtlCache<RawFetch<unknown>>>();
 
   constructor(opts: CoinGeckoClientOptions = {}) {
     this.apiKey = opts.apiKey ?? (process.env.COINGECKO_API_KEY || undefined);
@@ -228,7 +229,21 @@ export class CoinGeckoClient {
     );
   }
 
+  /**
+   * Any other read-only CoinGecko GET (market radar: movers, meme coins, trending pools, pool trades).
+   * `path` starts with "/" and is appended to the base URL; results are cached for `cacheSec`.
+   */
+  getPath<R, T>(path: string, schema: z.ZodType<R>, map: (raw: R) => T, cacheSec: number): Promise<FetchOutcome<T>> {
+    let cache = this.pathCaches.get(cacheSec) as TtlCache<RawFetch<T>> | undefined;
+    if (!cache) {
+      cache = new TtlCache<RawFetch<T>>(cacheSec * 1000);
+      this.pathCaches.set(cacheSec, cache as TtlCache<RawFetch<unknown>>);
+    }
+    return this.cached(cache, path, `${this.baseUrl}${path}`, schema, map, cacheSec);
+  }
+
   clearCache(): void {
+    this.pathCaches.forEach((c) => c.clear());
     this.marketsCache.clear();
     this.coinListCache.clear();
     this.onchainCache.clear();

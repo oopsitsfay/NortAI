@@ -353,6 +353,89 @@
   background-size: 18px 18px;
 }
 
+/* ---------- Market radar ---------- */
+
+/* Pool tank: liquid level, two drifting waves, bubbles for buys, drops for sells */
+.tank { position: relative; overflow: hidden; isolation: isolate; }
+.tank-liquid {
+  position: absolute; inset-inline: 0; bottom: 0;
+  transition: height 1200ms var(--ease-out);
+}
+.tank-wave {
+  position: absolute; left: 0; top: -14px; width: 200%; height: 16px;
+  animation: wave-drift 7s linear infinite;
+}
+.tank-wave.slow { animation-duration: 11s; opacity: 0.55; top: -10px; }
+@keyframes wave-drift { to { transform: translateX(-50%); } }
+.bubble {
+  position: absolute; bottom: -10px; border-radius: 999px;
+  animation: bubble-up linear infinite;
+}
+@keyframes bubble-up {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  15% { opacity: 0.9; }
+  100% { transform: translateY(calc(-1 * var(--rise, 120px))) scale(1); opacity: 0; }
+}
+.drop {
+  position: absolute; top: -8px; width: 4px; height: 9px; border-radius: 0 0 4px 4px;
+  animation: drop-fall ease-in infinite;
+}
+@keyframes drop-fall {
+  0% { transform: translateY(0); opacity: 0; }
+  10% { opacity: 0.9; }
+  100% { transform: translateY(var(--fall, 70px)); opacity: 0; }
+}
+
+/* A sparkline that draws itself */
+.spark-draw {
+  stroke-dasharray: var(--len, 600);
+  stroke-dashoffset: var(--len, 600);
+  animation: spark 1400ms var(--ease-out) forwards;
+}
+@keyframes spark { to { stroke-dashoffset: 0; } }
+
+/* Bars that grow from zero */
+.bar-grow { transform-origin: left; animation: fill-x 900ms var(--ease-out) both; }
+.bar-grow-r { transform-origin: right; animation: fill-x 900ms var(--ease-out) both; }
+
+/* Candles grow out from their middle, volume bars rise from the floor, the price pill pops */
+@keyframes candle-grow { from { transform: scaleY(0); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
+.candle-grow { transform-box: view-box; animation: candle-grow 520ms var(--ease-out) both; }
+.candle-rise { transform-box: view-box; animation: candle-grow 600ms var(--ease-out) both; }
+@keyframes pill-pop { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.pill-pop { transform-box: view-box; animation: pill-pop 420ms 900ms var(--ease-spring) both; }
+
+/* Mood gauge needle */
+.needle { transform-origin: 50% 100%; transition: transform 1400ms var(--ease-spring); }
+
+/* Row flash when something new arrives */
+@keyframes flash-in {
+  from { background-color: color-mix(in oklab, var(--emerald-accent) 16%, transparent); }
+  to { background-color: transparent; }
+}
+.flash { animation: flash-in 1600ms ease-out; }
+
+/* Highlight a row the brief points at */
+@keyframes spotlight {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  30% { box-shadow: 0 0 0 3px var(--emerald-accent); }
+}
+.spotlight { animation: spotlight 1600ms ease-out 2; }
+
+/* Pop-out sheet and dock */
+@keyframes sheet-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet-in { animation: sheet-in 420ms var(--ease-out) both; }
+@keyframes dock-in { from { transform: translateY(16px) scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
+.dock-in { animation: dock-in 360ms var(--ease-spring) both; transform-origin: bottom right; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.fade-in { animation: fade-in 300ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tank-wave, .bubble, .drop { animation: none !important; }
+  .bubble, .drop { display: none; }
+  .spark-draw { stroke-dashoffset: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; }
   .marquee-track, .anim-bob, .live-dot { animation: none !important; }

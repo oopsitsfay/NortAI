@@ -5,6 +5,7 @@ import type { MarketSession, TokenizationWindow } from "@/core/session";
 import type { AssetStateEvidence } from "@/schema/types";
 import type { CouncilVerification } from "@/council/record";
 import type { CouncilRun, Venue } from "@/council/types";
+import type { Candle, MarketRadar, PoolTrade } from "@/markets/radar";
 
 export interface SessionResponse {
   checked_at: string;
@@ -248,6 +249,16 @@ export const nortaiApi = {
     const qs = q.toString();
     return fetchJson<CouncilRun>(qs ? `/v1/council?${qs}` : "/v1/council");
   },
+  getMarkets: (opts: { ai?: boolean } = {}) =>
+    fetchJson<MarketRadar>(`/v1/markets${opts.ai === false ? "?ai=false" : ""}`),
+  getPoolTrades: (address: string) =>
+    fetchJson<{ address: string; observed_at: string; raw_hash: string; trades: PoolTrade[] }>(
+      `/v1/markets/pools/${encodeURIComponent(address)}/trades`,
+    ),
+  getPoolCandles: (address: string, hours = 48) =>
+    fetchJson<{ candles: Candle[] }>(`/v1/markets/pools/${encodeURIComponent(address)}/candles?hours=${hours}`),
+  getCoinCandles: (id: string, hours = 48) =>
+    fetchJson<{ candles: Candle[] }>(`/v1/markets/coins/${encodeURIComponent(id)}/candles?hours=${hours}`),
   getCouncilStatus: () => fetchJson<CouncilStatusResponse>("/v1/council/status"),
   verifyCouncil: (run: CouncilRun, expectedSigner?: string) =>
     fetchJson<CouncilVerification>(

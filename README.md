@@ -7,6 +7,16 @@ Answers one question cleanly:
 
 ---
 
+## Market radar
+
+Beyond stock tokens, the home page shows what moves across crypto, all from CoinGecko:
+
+- **Top gainers and losers** among the top 1,000 coins, and the **largest meme coins** with 7-day sparklines. Press a coin for hourly candles.
+- **Hot Solana pools** drawn as tanks: the level is the pool's liquidity, bubbles are buys, drops are sells, and the colour turns amber or red when 24h volume is 15× or 60× the pool. Press a pool for hourly candles with volume and its live trades.
+- **nortAI's brief**: the price, liquidity and market agents each say what they see, and the super agent gives one overall mood. The brief is fixed rules ([src/markets/radar.ts](src/markets/radar.ts)), so the same data always gives the same brief. With an AI model configured it is also rewritten in plain words, labelled and hashed.
+
+Endpoints: `GET /v1/markets`, `GET /v1/markets/rules`, `GET /v1/markets/pools/:address/trades`, `GET /v1/markets/pools/:address/candles`, `GET /v1/markets/coins/:id/candles`.
+
 ## Agent council (CoinGecko Long Tail, agent track)
 
 The home page is a **stock token council**: four specialist agents and a super agent that check tokenized stocks on **Solana (xStocks)** first, and on **Robinhood Chain** when asked (`venues=solana,robinhood_chain`).

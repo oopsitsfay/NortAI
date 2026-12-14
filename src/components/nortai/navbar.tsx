@@ -10,10 +10,11 @@ import { NortAIMark } from "./brand-mark";
 // The home page is the Solana agent council; the original Robinhood Chain build lives under /robinhood
 // and its tools (Explorer, Alerts, Verify, Developers). Each mode gets its own links.
 const AGENT_NAV_ITEMS = [
-  { href: "/", label: "Council" },
+  { href: "/#brief", label: "Brief" },
+  { href: "/#markets", label: "Markets" },
+  { href: "/#pools", label: "Pools" },
+  { href: "/#council", label: "Stock tokens" },
   { href: "/#agents", label: "Agents" },
-  { href: "/#record", label: "Record" },
-  { href: "/robinhood", label: "Robinhood Chain" },
 ];
 
 const ROBINHOOD_NAV_ITEMS = [
