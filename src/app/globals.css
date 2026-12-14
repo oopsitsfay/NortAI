@@ -222,6 +222,142 @@
   font-size: 12px;
 }
 
+/* ==========================================================================
+   Motion: one calm curve, short distances, nothing loops faster than 3s.
+   ========================================================================== */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Scroll reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 700ms var(--ease-out), transform 700ms var(--ease-out);
+}
+.reveal-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Gentle idle float for the characters (each one gets its own delay) */
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+.anim-bob { animation: bob 3.6s ease-in-out infinite; }
+
+/* A character "speaking": a quick hop */
+@keyframes hop {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-14px) scale(1.04); }
+  70% { transform: translateY(0) scale(0.98); }
+  100% { transform: translateY(0) scale(1); }
+}
+.anim-hop { animation: hop 520ms var(--ease-out); }
+
+/* Speech bubble pop */
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+.anim-pop { animation: pop-in 380ms var(--ease-spring) both; }
+
+/* Rise in (used for staggered lists; pair with animation-delay) */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.anim-rise { animation: rise 520ms var(--ease-out) both; }
+
+/* Live dot pulse */
+@keyframes ping-soft {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--emerald-accent) 45%, transparent); }
+  100% { box-shadow: 0 0 0 8px transparent; }
+}
+.live-dot { animation: ping-soft 1.8s ease-out infinite; }
+
+/* Typewriter caret */
+@keyframes caret { 50% { opacity: 0; } }
+.type-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: currentColor;
+  animation: caret 0.9s steps(1) infinite;
+}
+
+/* Endless ticker strip */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.marquee-track { animation: marquee 38s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+
+/* Step progress bar inside the "how a run works" stepper */
+@keyframes fill-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.anim-fill { transform-origin: left; animation: fill-x linear both; }
+
+/* Hash chain: links light up in order */
+@keyframes link-on {
+  from { background-color: var(--border-strong); }
+  to { background-color: var(--emerald-accent); }
+}
+
+/* Press feedback shared by every pressable card */
+.pressable {
+  transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out), border-color 160ms ease;
+}
+.pressable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 1px 0 var(--border), 0 12px 28px -18px rgb(12 16 15 / 0.35);
+}
+.pressable:active { transform: translateY(0) scale(0.985); }
+
+/* 3D flip card */
+.flip { perspective: 1200px; }
+.flip-inner {
+  position: relative;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 640ms var(--ease-out);
+}
+.flip[data-flipped="true"] .flip-inner { transform: rotateY(180deg); }
+.flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flip-back { transform: rotateY(180deg); }
+
+/* Accordion that animates its height */
+.grow-rows {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 420ms var(--ease-out);
+}
+.grow-rows[data-open="true"] { grid-template-rows: 1fr; }
+.grow-rows > * { overflow: hidden; min-height: 0; }
+
+/* Faint dotted paper texture for feature stages (no colour, no glow) */
+.paper-dots {
+  background-image: radial-gradient(circle at 1px 1px, rgb(12 16 15 / 0.07) 1px, transparent 0);
+  background-size: 18px 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; }
+  .marquee-track, .anim-bob, .live-dot { animation: none !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
