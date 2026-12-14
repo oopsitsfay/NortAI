@@ -298,7 +298,7 @@ export class StockTokenCouncil {
     }
 
     const inputs: CouncilAssetInput[] = symbols.map((symbol) => {
-      const pkg = evidence?.items.find((p) => (p.asset_identity.symbol ?? p.query).toUpperCase() === symbol) ?? null;
+      const pkg = evidence?.items.find((p) => (p.asset_identity.symbol ?? p.query.input).toUpperCase() === symbol) ?? null;
       const reference = pkg ? referenceFromEvidence(pkg, symbol) : null;
       if (pkg) {
         sources.push({
