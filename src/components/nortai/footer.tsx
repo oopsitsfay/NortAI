@@ -4,24 +4,24 @@ import { NortAIMark } from "./brand-mark";
 
 export function Footer() {
   return (
-    <footer className="mt-8 w-full border-t border-border bg-card">
-      <div className="mx-auto w-full max-w-[1220px] px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+    <footer className="mx-auto w-full max-w-[1220px] px-4 pb-8 pt-2 sm:px-6 lg:px-8">
+      <div className="glass-panel rounded-3xl p-6 sm:p-8 lg:p-10">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5 space-y-3">
             <div className="flex items-center gap-2.5">
               <NortAIMark size="sm" />
               <span className="text-[15.5px] font-semibold tracking-[-0.025em]">
-                NortAI
+                NortAI<span className="text-emerald-accent">.</span>
               </span>
               <span className="font-mono text-[11px] text-muted-foreground">
-                · Solana agents · Chain 4663
+                · Chain ID 4663
               </span>
             </div>
             <p className="max-w-sm text-[13.5px] leading-relaxed text-muted-foreground">
-              An agent council that checks stock tokens on Solana with
-              CoinGecko data, and signed, session-aware market state for Stock
-              Tokens on Robinhood Chain. Every record is canonicalised
-              (RFC 8785), EIP-712 signed and re-verifiable.
+              Session-aware market intelligence and cryptographic proof
+              infrastructure for Stock Tokens on Robinhood Chain. Every package
+              is canonicalised (RFC 8785), EIP-712 signed, and re-verifiable
+              on-chain.
             </p>
             <p className="font-mono text-[11px] text-muted-foreground">
               Non-custodial &amp; read-only · Not financial advice
