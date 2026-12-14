@@ -409,6 +409,29 @@ export interface TokenSearchResult {
   liquidity_usd: number | null;
   volume_24h_usd: number | null;
   pool: string;
+  /** True when CoinGecko lists this token as a coin: copycats with the same name usually aren't. */
+  listed: boolean;
+}
+
+/** A symbol without a leading "$", lower-cased, for comparing names. */
+export function normSymbol(s: string): string {
+  return s.trim().replace(/^\$+/, "").toLowerCase();
+}
+
+/**
+ * Orders search results so the real token comes first: an exact name match that CoinGecko lists, then any
+ * exact match, then listed tokens, then by 24h volume. Reported liquidity is not used: it can be faked.
+ */
+export function rankSearchResults(results: TokenSearchResult[], query: string): TokenSearchResult[] {
+  const q = normSymbol(query);
+  const exact = (r: TokenSearchResult) => normSymbol(r.symbol) === q || r.name.trim().toLowerCase() === q || r.address.toLowerCase() === q;
+  const key = (r: TokenSearchResult): number[] => [exact(r) && r.listed ? 1 : 0, exact(r) ? 1 : 0, r.listed ? 1 : 0, r.volume_24h_usd ?? 0];
+  return [...results].sort((a, b) => {
+    const ka = key(a);
+    const kb = key(b);
+    for (let i = 0; i < ka.length; i++) if (kb[i]! !== ka[i]!) return kb[i]! - ka[i]!;
+    return 0;
+  });
 }
 
 /* ------------------------------------------------------------------ runner */
@@ -441,7 +464,7 @@ export class TokenCheckService {
         const key = `${net}:${address}`;
         const reserve = num(p.attributes.reserve_in_usd);
         const prev = out.get(key);
-        if (prev && (prev.liquidity_usd ?? 0) >= (reserve ?? 0)) continue;
+        if (prev && (prev.volume_24h_usd ?? 0) >= (num(p.attributes.volume_usd?.h24) ?? 0)) continue;
         const t = tokens.get(baseId) ?? {};
         out.set(key, {
           network: net,
@@ -453,12 +476,10 @@ export class TokenCheckService {
           liquidity_usd: reserve,
           volume_24h_usd: num(p.attributes.volume_usd?.h24),
           pool: p.attributes.address,
+          listed: typeof t.coingecko_coin_id === "string" && t.coingecko_coin_id.length > 0,
         });
       }
-      // Exact symbol or name matches first, then by liquidity.
-      const ql = q.toLowerCase();
-      const exact = (r: TokenSearchResult) => (r.symbol.toLowerCase() === ql || r.name.toLowerCase() === ql || r.address.toLowerCase() === ql ? 1 : 0);
-      return [...out.values()].sort((a, b) => exact(b) - exact(a) || (b.liquidity_usd ?? 0) - (a.liquidity_usd ?? 0)).slice(0, 8);
+      return rankSearchResults([...out.values()], q).slice(0, 8);
     }, 300);
     return res;
   }

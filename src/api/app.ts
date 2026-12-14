@@ -10,6 +10,7 @@ import { ENGINE_VERSION, SCHEMA_ID, type AssetStateEvidence } from "../schema/ty
 import type { StockTokenCouncil } from "../council/council";
 import type { EvidenceService } from "../service";
 import { registerCouncilRoutes } from "./council-routes";
+import { registerChatRoutes } from "./chat-routes";
 import { registerRadarRoutes } from "./radar-routes";
 import type { KvStore } from "../store/kv";
 
@@ -186,6 +187,30 @@ function buildOpenApiSpec() {
           responses: { "200": { description: "Search results" } },
         },
       },
+      "/v1/chat": {
+        post: {
+          summary:
+            "Chat with the agents: ask in plain words (a contract address, a token name, 'who holds it?', 'did the dev sell?', 'bonk vs wif', 'top gainers', 'hot pools', 'how's the market?'). Agents reply with their findings and cards; nortAI sums up. Send back the returned context for follow-ups.",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["message"],
+                  properties: {
+                    message: { type: "string", maxLength: 500 },
+                    context: { type: "object", description: "The context from the previous reply, for follow-up questions." },
+                    history: { type: "array", items: { type: "object", properties: { role: { type: "string" }, text: { type: "string" } } } },
+                    ai: { type: "boolean", description: "false to skip the AI model" },
+                  },
+                },
+              },
+            },
+          },
+          responses: { "200": { description: "Agent replies, cards, context and suggestions" }, "400": { description: "Bad request" } },
+        },
+      },
       "/v1/tokens/rules": { get: { summary: "The token check's rules version, thresholds and networks", responses: { "200": { description: "Rules" } } } },
       "/v1/council/status": { get: { summary: "Council setup (CoinGecko key set, summary model) and recent runs", responses: { "200": { description: "Status" } } } },
       "/v1/council/latest": { get: { summary: "Most recent council run", responses: { "200": { description: "Council run" }, "404": { description: "No runs yet" } } } },
@@ -234,6 +259,7 @@ Read-only, session-aware proof and signal layer for Stock Tokens on Robinhood Ch
 - GET /v1/council[?symbols=NVDA,TSLA&venues=solana,robinhood_chain&summary=false&fresh=true] — Stock token council: price, peg, liquidity and market agents check each stock token on Solana (xStocks, default) and optionally Robinhood Chain using CoinGecko data and nortAI's signed proof; a super agent writes one plain verdict per ticker. Every input, finding and decision is in a signed, hash-linked record.
 - GET /v1/markets[?ai=false] — Market radar: top gainers and losers, meme coins and trending Solana pools from CoinGecko, plus nortAI's brief (each agent's line and one overall mood). GET /v1/markets/pools/{address}/trades — latest trades in one pool. GET /v1/markets/rules — brief thresholds.
 - GET /v1/tokens/{network}/{address}[?ai=false] — Rug check for any token (network: solana, base, eth, bsc): mint and freeze authority, honeypot flag, creator wallet holdings and recent sells, top holders, liquidity, pool age and buy/sell flow, with a 0-100 safety score and plain reasons. GET /v1/tokens/{address} guesses the network. GET /v1/tokens/search?q=bonk finds contract addresses. GET /v1/tokens/rules — thresholds.
+- POST /v1/chat {"message":"is bonk safe?","context":{...}} — Chat with the agents in plain words: any token by contract or name, holders, creator wallet sells, liquidity, chart, two-token comparisons, gainers, losers, meme coins, hot pools and the market brief. Each agent replies with its findings and cards, and nortAI sums up. Send back the returned context for follow-ups like "who holds it?".
 - GET /v1/council/status · GET /v1/council/latest · GET /v1/council/runs/{id} · POST /v1/council/verify — Council setup, past runs, and offline re-verification (hashes, signature, and a full re-run of every agent).
 - GET /openapi.json — OpenAPI 3.1 schema.
 
@@ -595,6 +621,7 @@ export function createApp(service: EvidenceService, opts: CreateAppOptions = {})
   registerAgentSessionRoutes(app, service);
   registerCouncilRoutes(app, opts.council, service.signerAddress, opts.signerPersistent ?? false);
   registerRadarRoutes(app, opts.council, opts.kv);
+  registerChatRoutes(app, opts.council, opts.kv);
 
   app.get("/openapi.json", (c) => c.json(buildOpenApiSpec()));
   app.get("/llms.txt", (c) => c.text(buildLlmsTxt(service)));

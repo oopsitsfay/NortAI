@@ -51,6 +51,8 @@ export interface HotPool {
   txns: { m5: TxCount; h1: TxCount; h24: TxCount };
   fdv_usd: number | null;
   created_at: string | null;
+  /** The base token's contract address, when CoinGecko says which token it is. */
+  base_address?: string | null;
 }
 
 export interface PoolTrade {
@@ -307,6 +309,7 @@ export function parsePools(raw: z.infer<typeof PoolsSchema>): HotPool[] {
       txns: { m5: tx(t.m5), h1: tx(t.h1), h24: tx(t.h24) },
       fdv_usd: num(a.fdv_usd),
       created_at: a.pool_created_at ?? null,
+      base_address: baseId.includes("_") ? baseId.slice(baseId.indexOf("_") + 1) : null,
     };
   });
 }

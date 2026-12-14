@@ -7,6 +7,8 @@ import type { CouncilVerification } from "@/council/record";
 import type { CouncilRun, Venue } from "@/council/types";
 import type { Candle, MarketRadar, PoolTrade } from "@/markets/radar";
 import type { TokenCheck, TokenNetwork, TokenSearchResult } from "@/markets/token-check";
+import type { ChatContext } from "@/chat/intent";
+import type { ChatResponse, ChatTurn } from "@/chat/service";
 
 export interface SessionResponse {
   checked_at: string;
@@ -271,6 +273,13 @@ export const nortaiApi = {
       undefined,
       { allowStatuses: [404] },
     ),
+  /** Chat mode: ask the agents in plain words. Send back `context` from the last answer for follow-ups. */
+  chat: (body: { message: string; context?: ChatContext; history?: ChatTurn[] }) =>
+    fetchJson<ChatResponse>("/v1/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
   searchTokens: (q: string, network?: TokenNetwork) =>
     fetchJson<{ query: string; results: TokenSearchResult[] }>(
       `/v1/tokens/search?q=${encodeURIComponent(q)}${network ? `&network=${network}` : ""}`,
