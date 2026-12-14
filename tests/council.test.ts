@@ -84,7 +84,8 @@ describe("council agents", () => {
     expect(rh?.headline).toBe("price stale (3 h old)");
     const both = f.find((x) => x.venue === "both");
     expect(both?.tone).toBe("problem"); // 150.2 vs 160 is ~6% apart
-    expect(both?.data.gap_bps).toBe(-612);
+    // The true gap is -612.5 bps; floating point can round it either way, so allow both.
+    expect([-612, -613]).toContain(both?.data.gap_bps);
   });
 
   it("price agent compares Robinhood tokens per share using the multiplier", () => {
