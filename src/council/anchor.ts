@@ -41,17 +41,45 @@ export function explorerTxUrl(signature: string, cluster: CouncilCluster): strin
 
 /** Reads a 64-byte Solana secret key from base58 text or a JSON byte array. */
 export function parseSolanaSecretKey(raw: string): Uint8Array {
+  // Every error here names the problem but never echoes the key: these messages reach logs.
   const text = raw.trim();
   let bytes: Uint8Array;
   if (text.startsWith("[")) {
-    const arr = JSON.parse(text) as unknown;
-    if (!Array.isArray(arr) || !arr.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) throw new Error("expected a JSON array of bytes");
+    let arr: unknown;
+    try {
+      arr = JSON.parse(text);
+    } catch {
+      throw new SecretKeyFormatError("looks like a JSON array but isn't valid JSON");
+    }
+    if (!Array.isArray(arr) || !arr.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) throw new SecretKeyFormatError("expected a JSON array of bytes");
     bytes = Uint8Array.from(arr as number[]);
   } else {
-    bytes = new Uint8Array(getBase58Encoder().encode(text));
+    const bad = [...text].filter((ch) => !BASE58_ALPHABET.includes(ch)).length;
+    if (bad > 0) {
+      throw new SecretKeyFormatError(
+        `has ${bad} character${bad === 1 ? "" : "s"} that base58 doesn't use (0, O, I, l, spaces, quotes or symbols); it was likely mistyped or copied with extra text`,
+      );
+    }
+    try {
+      bytes = new Uint8Array(getBase58Encoder().encode(text));
+    } catch {
+      throw new SecretKeyFormatError("isn't valid base58");
+    }
   }
-  if (bytes.length !== 64) throw new Error(`expected a 64-byte secret key, got ${bytes.length} bytes`);
+  if (bytes.length !== 64) throw new SecretKeyFormatError(`expected a 64-byte secret key, got ${bytes.length} bytes`);
   return bytes;
+}
+
+const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+
+/** A key problem whose message is safe to log: it never contains the key. */
+export class SecretKeyFormatError extends Error {}
+
+/** Turns any key error into text safe for logs and pages. Library errors can embed the key, so they're not passed on. */
+export function safeKeyError(err: unknown): string {
+  if (err instanceof SecretKeyFormatError) return err.message;
+  const code = (err as { context?: { __code?: unknown } } | null)?.context?.__code;
+  return typeof code === "number" ? `the key was rejected (Solana error ${code})` : "the key was rejected";
 }
 
 function parseCluster(raw: string | undefined): CouncilCluster {
@@ -128,7 +156,7 @@ export class SolanaAnchor {
       const cluster = parseCluster(env.SOLANA_ANCHOR_CLUSTER);
       return new SolanaAnchor({ secretKey: parseSolanaSecretKey(raw), cluster, rpcUrl: rpcUrlFor(cluster, env) });
     } catch (err) {
-      console.warn(`[nortai] SOLANA_ANCHOR_KEY ignored: ${err instanceof Error ? err.message : String(err)}`);
+      console.warn(`[nortai] SOLANA_ANCHOR_KEY ignored: ${safeKeyError(err)}`);
       return null;
     }
   }
