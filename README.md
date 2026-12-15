@@ -1,9 +1,68 @@
-# NortAI (`nortai`)
+# NortAI
 
-A **read-only, session-aware, agent-readable proof and signal layer** for tokenized financial assets, starting with **Stock Tokens on Robinhood Chain (chain ID 4663)** and optional **verifiable AI summaries** (a model running in a confidential GPU enclave, returning a signed inference receipt).
+**A council of agents that checks stock tokens on Solana against the real stock, before you or your agent trade, and signs every answer into a record anyone can re-check.**
 
-Answers one question cleanly:
-> *What is the current, evidence-backed state of this Stock Token, in this session, according to these sources — and can another agent inspect how that answer was produced?*
+Live: [nortai.vercel.app](https://nortai.vercel.app) · Built on CoinGecko market and on-chain data · Records anchored on Solana
+
+A tokenized stock should track one real share. On Solana it often doesn't: tokens trade all weekend while the real market is closed, and many sit in thin pools. An agent trading blind can't tell. NortAI asks four questions for every token, gives one plain verdict, checks a trade's size against the pools before any money moves, and keeps a signed, hash-chained record that anyone can verify and re-run.
+
+---
+
+## What it does
+
+| | |
+|---|---|
+| **Stock token council** | Four agents (Price, Peg, Liquidity, Market) check each of the 100+ stock tokens live on Solana, and nortAI turns their findings into one verdict: checks out, needs care or fails checks. |
+| **Pre-trade guardrail** | Before a trade, an agent sends the token, side and size. The council runs fresh, gets the price impact for that exact size from Jupiter, and answers **allow**, **caution** or **block**, with reasons. |
+| **Proof** | Every input, finding, verdict and trade check is a hash-linked entry. The run is signed (EIP-712), its head hash is written to Solana in a Memo transaction, and `verify` re-checks every hash and the signature, then re-runs the agents and the guardrail. |
+| **For agents** | Everything is a REST call or an MCP tool: `run_stock_token_council`, `check_trade`, `verify_council_run`, `list_solana_stock_tokens` and more. |
+| **Also** | A market radar, a rug check for any token on Solana, Base, Ethereum and BNB Chain, a chat with the agents, and watch agents that scan your wallet for rug signs. |
+
+Pages: `/` (radar and stock token council) · `/check` (rug check) · `/chat` (ask the council) · `/agent` (your watch agent)
+
+---
+
+## The stock token council
+
+| Agent | Reads | Checks |
+|---|---|---|
+| Price | CoinGecko on-chain token prices and last trade | Price age; per-share gap between chains |
+| Peg | Token price vs nortAI's signed real-stock price | Gap to one share, softened when the stock market is closed |
+| Liquidity | Pool reserves and 24h volume (CoinGecko on-chain) | Thin pools or low volume |
+| Market | nortAI session clocks, halts, corporate actions | Whether the market is open, halted or mid split/dividend |
+| nortAI (super agent) | All findings | One plain verdict per token, plus an optional AI summary |
+
+The agents are fixed rules ([src/council](src/council)), so the same inputs always give the same finding. The council covers **Solana (xStocks)** by default, and **Robinhood Chain** when asked (`venues=solana,robinhood_chain`). The token list comes live from CoinGecko, so new listings show up without a code change.
+
+- `GET /v1/council?symbols=NVDA,TSLA&venues=solana&summary=false&fresh=true`
+- `GET /v1/council/tokens` (every stock token on Solana), `GET /v1/council/status`, `GET /v1/council/latest`, `GET /v1/council/runs/:id`
+- MCP tools: `run_stock_token_council`, `list_solana_stock_tokens`
+
+## Pre-trade guardrail
+
+```bash
+curl -X POST https://nortai.vercel.app/v1/council/check-trade \
+  -H 'content-type: application/json' \
+  -d '{"symbol":"MRVLx","side":"buy","amount_usd":10000}'
+# → { "action": "block", "line": "Block: …", "reasons": [...], "estimate": { "price_impact_pct": 86.19, "price_impact_source": "jupiter" | "pool_estimate", ... }, ... }
+```
+
+The guardrail runs the council for that one token, then applies fixed rules ([src/council/trade-gate.ts](src/council/trade-gate.ts), `trade-gate@1.1.0`):
+
+- **Price impact** from Jupiter's quote for the exact size (buys: USDC in; sells: USDC out). Caution at 1%, block at 3%. If Jupiter can't be reached, it falls back to an estimate from pool depth and says so.
+- **Size against volume:** caution when the trade is 25% or more of the token's 24h volume.
+- **The council's verdict:** a token that fails checks is blocked.
+
+The check is logged as a `trade_check` entry in the run's record, with the intent and the quote, so `verify` can recompute it. Also `GET /v1/council/check-trade?symbol=…&side=…&amount_usd=…` and the MCP tool `check_trade`.
+
+## Proof: signed, chained, anchored
+
+- Each run is a chain of entries (`run_header`, inputs, each agent's findings, verdicts, trade checks), each hashed with keccak256 over canonical JSON and linked to the one before. Each run also links to the previous run.
+- The head hash is signed with EIP-712 (`CouncilAttestation`) by `EVIDENCE_SIGNER_KEY`.
+- With `SOLANA_ANCHOR_KEY` set, the head hash is written to Solana in one Memo transaction per run: `nortai:council:v1 run=<id> head=<head_hash>`.
+- `POST /v1/council/verify` (MCP: `verify_council_run`) runs 13 checks: payload and entry hashes, chain links, head hash, that findings, decisions, summary and header match the record, recomputed findings and decisions, the trade check against the record and recomputed, and the signature. If the run was anchored, it also reads the memo back from Solana.
+
+A signature proves the record came from nortAI's key and hasn't changed. It does not prove the data was right; re-running the agents shows the verdict follows from the logged inputs.
 
 ---
 
@@ -25,19 +84,6 @@ Watched tokens and recent checks are kept in the visitor's browser. On each visi
 - `GET /v1/tokens/:network/:address[?ai=false]`, `GET /v1/tokens/:address` (guesses the network), `GET /v1/tokens/search?q=bonk`, `GET /v1/tokens/rules`
 - MCP tools: `check_token`, `search_tokens`, `get_market_radar`
 
-## Production setup
-
-| Setting | Why |
-|---|---|
-| `COINGECKO_API_KEY` (and `COINGECKO_API_PLAN=demo` for a Demo key) | All market data. On a Demo key, gainers and losers are worked out from the top 250 coins. |
-| `EVIDENCE_SIGNER_KEY` | The EIP-712 signing key. Without it a temporary key is made at every start, so signatures can't be tied to nortAI over time. Make one with `npm run keygen` on your own computer and add it in Vercel → Settings → Environment Variables. |
-| Redis (`KV_REST_API_URL` + `KV_REST_API_TOKEN`, or `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`) | Keeps council runs and the record's chain for 30 days across restarts, and shares the radar and token checks between server instances for a minute so CoinGecko is called less. In Vercel, add a Redis database (Upstash) from the Marketplace; it sets these for you. Without it, everything is in memory. |
-| `SOLANA_ANCHOR_KEY` (+ `SOLANA_ANCHOR_CLUSTER`, `SOLANA_ANCHOR_RPC_URL`) | Optional. Writes each council run's head hash to Solana in a Memo transaction, and verify then checks it there. Make a wallet with `npm run keygen:solana` on your own computer, send it about 0.01 SOL (each anchor costs about 0.000006 SOL), and add the secret in Vercel. `SOLANA_ANCHOR_CLUSTER=devnet` uses devnet instead of mainnet. |
-| `JUPITER_API_KEY` (or `JUPITER_QUOTE_URL`) | Optional. The pre-trade guardrail asks Jupiter's free quote API for each trade's real price impact; a key gives higher limits. Without a reachable quote it falls back to a pool-depth estimate and says so. |
-| `AI_SUMMARY_API_KEY` (+ `AI_SUMMARY_PROVIDER`, `AI_SUMMARY_MODEL`) | Optional. Lets nortAI explain the brief, the council and token checks in plain words. |
-
-`GET /v1/health` shows `signer_persistent` and `storage`. When CoinGecko errors or rate-limits, nortAI retries once and then serves its last good copy for up to 30 minutes, marked `stale`.
-
 ## Market radar
 
 Beyond stock tokens, the home page shows what moves across crypto, all from CoinGecko:
@@ -48,29 +94,80 @@ Beyond stock tokens, the home page shows what moves across crypto, all from Coin
 
 Endpoints: `GET /v1/markets`, `GET /v1/markets/rules`, `GET /v1/markets/pools/:address/trades`, `GET /v1/markets/pools/:address/candles`, `GET /v1/markets/coins/:id/candles`.
 
-## Agent council (CoinGecko Long Tail, agent track)
+## Chat and watch agents
 
-The home page is a **stock token council**: four specialist agents and a super agent that check tokenized stocks on **Solana (xStocks)** first, and on **Robinhood Chain** when asked (`venues=solana,robinhood_chain`).
+- **`/chat`**: paste a contract or name a token and the agents answer, with rug checks, holders, creator sells, charts, gainers, losers and hot pools. `POST /v1/chat`; MCP tool `ask_nortai`.
+- **`/agent`**: sign in with Privy, give your watch agent your Solana wallets, and it checks every token you hold and alerts you when the dev sells, liquidity is pulled or the risk goes up. Without sign-in it runs locally in the browser. `GET|PUT|DELETE /v1/me/agent`, `POST /v1/me/agent/scan`, `POST /v1/wallet/scan`. A daily Vercel cron (`/v1/agents/cron`, protected by `CRON_SECRET`) scans agents that are due.
 
-| Agent | Reads | Checks |
+---
+
+## Quickstart
+
+```bash
+npm install
+npm run dev         # site at http://localhost:3000 and the REST API at /v1/*
+npm run typecheck
+npm test
+```
+
+Set at least `COINGECKO_API_KEY` (and `COINGECKO_API_PLAN=demo` for a Demo key). Copy [.env.example](.env.example) to `.env.local` for the rest.
+
+```bash
+npm run mcp         # MCP server over stdio
+npm run api         # the REST API alone on a standalone Hono server
+npm run keygen      # make an EVIDENCE_SIGNER_KEY (run it on your own computer)
+npm run keygen:solana  # make a Solana wallet for SOLANA_ANCHOR_KEY (run it on your own computer)
+```
+
+Never commit or share a private key. Put keys only in Vercel's Environment Variables or your local `.env.local`.
+
+## Configuration
+
+| Setting | Needed | What it does |
 |---|---|---|
-| Price | CoinGecko on-chain token prices and last trade (`/onchain/simple/networks/solana/token_price`), category markets | Price age; per-share gap between chains |
-| Peg | Token price vs nortAI's signed real-stock price | Gap to one share, softened when the stock market is closed |
-| Liquidity | Pool reserves and 24h volume (CoinGecko on-chain) | Thin pools or low volume |
-| Market | nortAI session clocks, halts, corporate actions | Whether the market is open, halted or mid split/dividend |
-| Super | All findings | One plain verdict per token, plus an optional AI summary |
+| `COINGECKO_API_KEY`, `COINGECKO_API_PLAN` | Yes | All market data. `pro` (default, pro-api.coingecko.com) or `demo`. The key is only sent as a request header. When CoinGecko errors or rate-limits, nortAI retries once, then serves its last good copy for up to 30 minutes, marked `stale`. |
+| `EVIDENCE_SIGNER_KEY` | For production | The EIP-712 signing key. Without it a temporary key is made at every start, so signatures can't be tied to nortAI over time. |
+| Redis: `KV_REST_API_URL` + `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`) | For production | Keeps runs and records for 30 days and shares caches between server instances. On Vercel, add Upstash Redis from the Marketplace. Without it, everything is in memory. |
+| `SOLANA_ANCHOR_KEY` (+ `SOLANA_ANCHOR_CLUSTER`, `SOLANA_ANCHOR_RPC_URL`) | Optional | Anchors each run's head hash on Solana. Fund the wallet with about 0.01 SOL; each anchor costs about 0.000006 SOL. `SOLANA_ANCHOR_CLUSTER=devnet` uses devnet. At most one anchor every 20 seconds per server. |
+| `JUPITER_API_KEY` (or `JUPITER_QUOTE_URL`) | Optional | Higher limits for the guardrail's Jupiter quotes. |
+| `PRIVY_APP_ID` / `NEXT_PUBLIC_PRIVY_APP_ID` | For `/agent` sign-in | Privy app id; no secret is needed. Never put a Privy app secret in a `NEXT_PUBLIC_` variable. |
+| `CRON_SECRET` | For scheduled scans | Protects `/v1/agents/cron`. |
+| `AI_SUMMARY_API_KEY` (+ `AI_SUMMARY_PROVIDER`, `AI_SUMMARY_MODEL`, `AI_SUMMARY_BASE_URL`) | Optional | Plain-words summaries, always labelled and hashed. Providers: `openai_compatible` (default model `gpt-4o-mini`), `anthropic`, `confidential_gateway`. |
+| `AUTH_SECRET` | Optional | Persistent secret for wallet-auth tokens on the Robinhood Chain API. |
+| `ROBINHOOD_RPC_URL`, `SEQUENCER_UPTIME_FEED`, `UTILITY_TOKEN_*`, `*_TIER_MIN_TOKENS` | Optional | The Robinhood Chain evidence layer (below). |
 
-The agents are fixed rules ([src/council](src/council)), so the same inputs always give the same finding. Every input, finding, verdict and summary is a hash-linked entry; the run's head hash is signed with EIP-712 (`CouncilAttestation`), and each run links to the previous one. `POST /v1/council/verify` re-checks every hash and the signature, then re-runs all five agents from the logged inputs.
+`GET /v1/health` shows `signer_persistent` and `storage`.
 
-- `GET /v1/council?symbols=NVDA,TSLA&venues=solana,robinhood_chain&summary=false&fresh=true`
-- `GET /v1/council/status`, `GET /v1/council/latest`, `GET /v1/council/runs/:id`, `POST /v1/council/verify`
-- MCP tools: `run_stock_token_council`, `verify_council_run`
+## Deploying to Vercel
 
-Set `COINGECKO_API_KEY` (and `COINGECKO_API_PLAN=demo` for a Demo key). The key is only ever sent as a request header.
+The site is a Next.js app ([vercel.json](vercel.json) sets the framework, region `iad1` and the daily agent cron). The REST API is served by the same deployment through [src/app/v1/[[...route]]/route.ts](src/app/v1/[[...route]]/route.ts).
 
-The Robinhood Chain pages (Explorer, Alerts, Verify, Developers) have been taken off the website for now and will be integrated again later; the API endpoints below still work.
+1. Import the repository at [vercel.com/new](https://vercel.com/new).
+2. Add `COINGECKO_API_KEY` and `EVIDENCE_SIGNER_KEY`, and a Redis database from the Marketplace.
+3. Optional: `SOLANA_ANCHOR_KEY`, `PRIVY_APP_ID`, `CRON_SECRET`, `AI_SUMMARY_API_KEY`.
+4. Deploy. `/v1/*` serves the CORS-enabled REST API; `/openapi.json` and `/llms.txt` describe it.
 
-## Architecture
+## Films
+
+[video/](video) holds two Remotion films in NortAI's brand, with an ElevenLabs voiceover: a brand film (about 1:13) and a product demo (about 1:54). Scripts and scene timings are in [video/scripts/voiceover.md](video/scripts/voiceover.md).
+
+```bash
+cd video && npm install && npm run render   # writes out/NortAI_Brand_Film.mp4 and out/NortAI_Demo_Film.mp4
+```
+
+---
+
+## Robinhood Chain evidence layer
+
+NortAI started as a read-only, session-aware evidence layer for **Stock Tokens on Robinhood Chain (chain ID 4663)**. Its pages are off the website for now, but the API and MCP tools still work:
+
+- `GET /v1/session[?at=ISO8601]`, `GET /v1/assets[?with_feeds=true]`, `GET /v1/assets/:symbolOrAddress/state[?explain=true]`, `GET /v1/assets/states?symbols=NVDA,GOOGL`
+- `GET /v1/alerts`, `POST /v1/verify`, `GET /v1/tiers`, `POST /v1/auth/nonce`, `POST /v1/auth/verify`
+- Agent sessions: `POST /v1/agent-sessions` and the routes below
+- MCP tools: `get_market_session`, `list_stock_tokens`, `get_asset_state`, `verify_evidence`, `get_alerts`, and the agent-session tools
+- `npm run smoke` checks all 36 Chainlink-fed Stock Tokens on mainnet.
+
+### Architecture
 
 Every response (`agent-evidence/asset-state@0.1`) strictly separates four layers:
 
@@ -79,9 +176,9 @@ Every response (`agent-evidence/asset-state@0.1`) strictly separates four layers
 3. **`signals`** — deterministic rule evaluations (`identity_check`, `session_availability`, `data_freshness`, `source_agreement`, `corporate_action_context`, `infrastructure_health`) with explicit input IDs, rules, thresholds, and `rules_version`.
 4. **`interpretation`** — optional plain-English LLM summary run in an attested confidential GPU enclave, strictly labelled `model_interpretation` with receipt ID, attestation URL, and privacy boundary notes. Never mixed into observations or signals.
 
-The `agent_session` slot carries Phase 2 stateful agent sessions (saved watchlists, change cursors, hash-chained transcripts; see [Agent Sessions](#agent-sessions-phase-2)). It stays `null` for stateless calls. x402 payments are still planned.
+The `agent_session` slot carries Phase 2 stateful agent sessions (saved watchlists, change cursors, hash-chained transcripts; see [Agent Sessions](#agent-sessions)). It stays `null` for stateless calls. x402 payments are still planned.
 
-### Documented Session Clocks
+#### Documented Session Clocks
 
 Three independent clocks are tracked without conflating them:
 
@@ -91,48 +188,7 @@ Three independent clocks are tracked without conflating them:
 
 Computed deterministically from documented Robinhood Help Center rules, Chainlink tokenized-equity docs, and the NYSE 2026–2027 holiday/early-close calendar. Dates outside calendar coverage resolve to `unknown`.
 
----
-
-## Quickstart
-
-```bash
-npm install
-npm run typecheck
-npm test            # unit tests + fault-injection, gating, alert & agent-session suites
-npm run smoke       # live mainnet check across all 36 Chainlink-fed Stock Tokens
-```
-
-### Run the website & REST API
-
-```bash
-npm run dev         # Next.js site (/) + REST API at /v1/*
-npm run api         # optional: the REST API alone on a standalone Hono server (GET / returns an API index)
-```
-
-Pages:
-- `/` — the agent council: nortAI's brief, gainers, losers and meme coins, hot Solana pools, and the stock token council
-
-Endpoints:
-- `GET /v1/health`
-- `GET /v1/session[?at=ISO8601]`
-- `GET /v1/assets[?with_feeds=true]`
-- `GET /v1/assets/:symbolOrAddress/state[?explain=true]`
-- `GET /v1/assets/states?symbols=NVDA,GOOGL,TSLA` (or `?with_feeds=true`, capped by hold-to-access tier)
-- `GET /v1/alerts[?severity=warning&symbol=GOOGL&scan=true]` (proof-linked alerts with X & Telegram formatting)
-- `POST /v1/verify`
-- `GET /v1/tiers` · `POST /v1/auth/nonce` · `POST /v1/auth/verify` (non-custodial hold-to-access wallet auth via live `balanceOf()`)
-- `POST /v1/agent-sessions` · `GET|DELETE /v1/agent-sessions/:id` · `PUT|PATCH /v1/agent-sessions/:id/watchlist` · `GET /v1/agent-sessions/:id/states[?only_changed=true]` · `GET /v1/agent-sessions/:id/transcript` · `GET /v1/agent-sessions/:id/export` · `POST /v1/agent-sessions/import` · `POST /v1/agent-sessions/verify` (see [Agent Sessions](#agent-sessions-phase-2))
-- `GET /openapi.json` · `GET /llms.txt`
-
-### Run the MCP Server (stdio)
-
-```bash
-npm run mcp
-```
-
-Tools: `get_market_session`, `list_stock_tokens`, `get_asset_state`, `verify_evidence`, `get_alerts`, plus agent sessions: `create_agent_session`, `update_agent_watchlist`, `get_agent_session_states`, `get_agent_session_transcript`, `export_agent_session`, `import_agent_session`, `verify_agent_session`.
-
-### Agent Sessions (Phase 2)
+### Agent Sessions
 
 A saved session gives an agent a watchlist it can re-read in one call, tells it what changed since its last read, and leaves a tamper-evident record of everything it was served.
 
@@ -158,7 +214,7 @@ How it fits the proof model:
 - **Saved sessions.** Sessions live in memory on the instance (idle expiry 7 days, 10,000 sessions, last 2,000 transcript entries each). An export holds the watchlist and transcript but never the key; import re-verifies the whole chain, keeps the session id, and issues a fresh key, so a session can survive restarts or move between serverless instances.
 - **Keys.** The session key goes in `X-Agent-Session-Key`. Only its SHA-256 is stored. A wrong key and a missing session both return 404.
 
-### Standalone Proof Verification
+### Standalone proof verification
 
 Verify any exported evidence package without trusting the API server:
 
@@ -170,51 +226,7 @@ npm run verify -- package.json
 npm run verify -- package.json --onchain --expected-signer 0x...
 ```
 
----
-
-## Configuration
-
-| Env var | Required | Default | Purpose |
-|---|---|---|---|
-| `PORT` | No | `3000` | Standalone API server port (`npm run api`) |
-| `ROBINHOOD_RPC_URL` | No | `https://rpc.mainnet.chain.robinhood.com` | Robinhood Chain (4663) JSON-RPC (use an archive RPC like Alchemy for production) |
-| `EVIDENCE_SIGNER_KEY` | No | Ephemeral dev key | `0x`-prefixed 32-byte private key for EIP-712 attestations |
-| `SOLANA_ANCHOR_KEY` | No | Off | Funded Solana wallet (base58 secret or JSON byte array) that writes each council run's head hash to Solana |
-| `SOLANA_ANCHOR_CLUSTER` | No | `mainnet-beta` | `mainnet-beta` or `devnet` |
-| `SOLANA_ANCHOR_RPC_URL` | No | `SOLANA_RPC_URL`, else the public RPC | Solana RPC used to send and look up anchors |
-| `UTILITY_TOKEN_ADDRESS` | No | Pre-launch (`null`) | ERC-20 utility token contract on Robinhood Chain (4663) to activate hold-to-access `Holder` / `Builder` tiers |
-| `UTILITY_TOKEN_SYMBOL` | No | `NORT` | Display symbol for the utility token in `/v1/tiers` and the Explorer |
-| `HOLDER_TIER_MIN_TOKENS` | No | `10000` | Minimum whole-token balance for `Holder` tier |
-| `BUILDER_TIER_MIN_TOKENS` | No | `100000` | Minimum whole-token balance for `Builder` tier |
-| `AUTH_SECRET` | No | Random per boot | HMAC-SHA256 secret for signing wallet auth bearer tokens |
-| `SEQUENCER_UPTIME_FEED` | No | Unconfigured | Optional Chainlink L2 Sequencer Uptime Feed proxy address when published for chain 4663 |
-| `AI_SUMMARY_PROVIDER` | No | `openai_compatible` | `openai_compatible`, `anthropic` or `confidential_gateway` (signed enclave receipts) |
-| `AI_SUMMARY_API_KEY` | No | Disabled | Enables `?explain=true` / `include_interpretation` and the council's AI summary |
-| `AI_SUMMARY_BASE_URL` | No | Provider default | Base URL for the chosen provider |
-| `AI_SUMMARY_MODEL` | No | `gpt-4o-mini` (openai_compatible) | Model ID; required for `anthropic` |
-| `COINGECKO_API_KEY` | For the council | Disabled | CoinGecko key the council agents read prices, pools and volume with |
-| `COINGECKO_API_PLAN` | No | `pro` | `pro` (Analyst and up, pro-api.coingecko.com) or `demo` |
-
-See [NortAI_Architecture_Utility_and_Verifiable_AI_Roadmap.docx](docs/NortAI_Architecture_Utility_and_Verifiable_AI_Roadmap.docx) for the full architecture, user adoption, utility token design, and 4-stage verifiable AI roadmap.
-
----
-
-## Deploying to Vercel
-
-The site is a Next.js app ([vercel.json](vercel.json) sets `"framework": "nextjs"` and region `iad1`). The REST API is served by the same deployment through the catch-all route in [src/app/v1/[[...route]]/route.ts](src/app/v1/[[...route]]/route.ts).
-
-1. Push this repository to GitHub and import it at [vercel.com/new](https://vercel.com/new).
-2. Add persistent Environment Variables in Vercel Project Settings (see [.env.example](.env.example)):
-   - `EVIDENCE_SIGNER_KEY` — persistent `0x` 32-byte private key so every serverless instance signs with the same EIP-712 signer address.
-   - `AUTH_SECRET` — persistent random secret for verifying wallet-auth bearer tokens across instances.
-   - `COINGECKO_API_KEY` for the agent council.
-   - *(Optional)* `SOLANA_ANCHOR_KEY` — a funded Solana wallet (`npm run keygen:solana`) that anchors each council run on Solana.
-   - *(Optional later)* `UTILITY_TOKEN_ADDRESS`, `ROBINHOOD_RPC_URL`, `AI_SUMMARY_PROVIDER` + `AI_SUMMARY_API_KEY`.
-3. Deploy — the pages above are served by Next.js and `/v1/*` serves the CORS-enabled REST API.
-
-[src/index.ts](src/index.ts) still exports a plain Hono app for running the API on other hosts; Vercel doesn't use it.
-
-## X & Telegram Alert Bot
+### X & Telegram alert bot
 
 Run a live dry-run locally (no API keys required):
 
@@ -236,8 +248,9 @@ NortAI ships a canonical 9-section [`DESIGN.md`](DESIGN.md) at the repository ro
 
 ---
 
-## Proof & Privacy Boundaries
+## Boundaries
 
-- **Read-only, not financial advice.** No custody, transaction signing, or buy/sell recommendations.
-- **Integrity ≠ truth.** The RFC 8785 hash and EIP-712 signature prove integrity and origin from the signing key; on-chain reads are independently reproducible at the pinned block, while off-chain REST responses are attested as the exact bytes observed (`raw_hash`).
-- **AI summary receipts.** A signed inference receipt attests enclave execution over hashed payloads, not factual correctness. Plain calls transit the inference gateway in memory (not stored, not end-to-end encrypted yet).
+- **Read-only, not financial advice.** No custody, no transaction signing for users, no buy or sell recommendations. The guardrail flags risk; it doesn't trade.
+- **Integrity is not truth.** Hashes and signatures prove a record came from nortAI's key and wasn't changed. On-chain reads can be re-checked at their block; off-chain responses are recorded as the exact bytes seen (`raw_hash`).
+- **Fixed rules, labelled AI.** Verdicts come from fixed, versioned rules. AI summaries are optional, labelled as model output, hashed, and never mixed into findings.
+- **A low-risk result** only means none of the checked warning signs showed up.
