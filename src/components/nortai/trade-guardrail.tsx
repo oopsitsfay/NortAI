@@ -100,8 +100,8 @@ export function TradeGuardrail() {
           Ask the council before you trade.
         </h2>
         <p className="type-body mt-3">
-          A trading agent says what it wants to do. The council checks that token fresh, estimates how far a trade of
-          that size would move the pool, and answers allow, caution or block, with the reasons. The answer is sealed in
+          A trading agent says what it wants to do. The council checks that token fresh, asks Jupiter how far a trade
+          of that size would move the price, and answers allow, caution or block, with the reasons. The answer is sealed in
           a signed record the agent can keep as proof.
         </p>
       </Reveal>
@@ -278,7 +278,10 @@ function Answer({
 
       <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
         {[
-          ["Price impact", e.price_impact_pct === null ? "unknown" : `≈ ${e.price_impact_pct}%`],
+          [
+            e.price_impact_source === "jupiter" ? "Price impact · Jupiter" : e.price_impact_source === "pool_estimate" ? "Price impact · estimate" : "Price impact",
+            e.price_impact_pct === null ? "unknown" : `≈ ${e.price_impact_pct}%`,
+          ],
           [res.intent.side === "buy" ? "You'd get" : "You'd sell", e.token_amount === null ? "–" : `≈ ${e.token_amount.toLocaleString("en-US", { maximumFractionDigits: 4 })}`],
           ["Pool depth", money(e.pool_reserve_usd)],
           ["Quoted price", money(e.quoted_price_usd)],

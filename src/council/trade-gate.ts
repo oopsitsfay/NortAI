@@ -4,9 +4,10 @@
 //
 // It's a pure function of the logged inputs and findings, so a verifier recomputes it like any other agent,
 // and the answer is sealed in the run's signed record (entry kind "trade_check").
+import type { TradeQuote } from "./jupiter";
 import type { AgentFinding, AgentName, CouncilAssetInput, FindingTone, SuperDecision } from "./types";
 
-export const TRADE_GATE_RULES_VERSION = "trade-gate@1.0.0";
+export const TRADE_GATE_RULES_VERSION = "trade-gate@1.1.0";
 
 export type TradeSide = "buy" | "sell";
 export type TradeAction = "allow" | "caution" | "block";
@@ -48,8 +49,11 @@ export interface TradeCheck {
     quoted_price_usd: number | null;
     token_amount: number | null;
     pool_reserve_usd: number | null;
-    /** Rough price impact if the pools behave like one constant-product pool. */
+    /** Price impact for this trade: Jupiter's quote when there is one, else a pool-depth estimate. */
     price_impact_pct: number | null;
+    price_impact_source: "jupiter" | "pool_estimate" | null;
+    /** The pools Jupiter's route goes through. */
+    route: string[];
     share_of_24h_volume_pct: number | null;
   };
 }
@@ -93,7 +97,13 @@ function capitalise(text: string): string {
 }
 
 /** Answers one trade request from the council's logged input and findings for that token. */
-export function gateTrade(intent: TradeIntent, input: CouncilAssetInput | undefined, findings: AgentFinding[], decision: SuperDecision | undefined): TradeCheck {
+export function gateTrade(
+  intent: TradeIntent,
+  input: CouncilAssetInput | undefined,
+  findings: AgentFinding[],
+  decision: SuperDecision | undefined,
+  quote: TradeQuote | null = null,
+): TradeCheck {
   const t = TRADE_GATE_THRESHOLDS;
   const token = `${intent.symbol}x`;
   const q = input?.solana ?? null;
@@ -104,13 +114,18 @@ export function gateTrade(intent: TradeIntent, input: CouncilAssetInput | undefi
   const volume = q?.onchain?.volume_24h_usd ?? q?.volume_24h_usd ?? null;
   // One constant-product pool holds about half its value on each side; a trade of S against a side of R/2
   // moves the price by roughly S / (R/2 + S). Real pools differ, so this is a conservative estimate.
-  const impact = reserve !== null && reserve > 0 ? round((intent.amount_usd / (reserve / 2 + intent.amount_usd)) * 100, 2) : null;
+  const estimated = reserve !== null && reserve > 0 ? round((intent.amount_usd / (reserve / 2 + intent.amount_usd)) * 100, 2) : null;
+  const jup = quote?.ok ? quote : null;
+  const impact = jup ? jup.price_impact_pct : estimated;
+  const impactSource = jup ? ("jupiter" as const) : estimated !== null ? ("pool_estimate" as const) : null;
   const share = volume !== null && volume > 0 ? round((intent.amount_usd / volume) * 100, 1) : null;
   const estimate = {
     quoted_price_usd: price,
     token_amount: price ? round(intent.amount_usd / price, 6) : null,
     pool_reserve_usd: reserve,
     price_impact_pct: impact,
+    price_impact_source: impactSource,
+    route: jup?.route ?? [],
     share_of_24h_volume_pct: share,
   };
 
@@ -125,7 +140,8 @@ export function gateTrade(intent: TradeIntent, input: CouncilAssetInput | undefi
       reasons.push({ source: "size", tone: "caution", text: "pool depth unknown, so the trade's price impact can't be estimated" });
     } else {
       const tone: FindingTone = impact >= t.impactBlockPct ? "problem" : impact >= t.impactCautionPct ? "caution" : "clear";
-      reasons.push({ source: "size", tone, text: `about ${impact}% price impact for ${usd(intent.amount_usd)}` });
+      const how = jup ? ` on Jupiter's best route${jup.route.length ? ` (${jup.route.join(", ")})` : ""}` : " (estimated from pool depth)";
+      reasons.push({ source: "size", tone, text: `about ${impact}% price impact for ${usd(intent.amount_usd)}${how}` });
     }
     if (share !== null && share >= t.volumeShareCautionPct) {
       reasons.push({ source: "size", tone: "caution", text: `${share}% of a day's volume in one trade` });

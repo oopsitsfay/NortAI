@@ -326,7 +326,7 @@ function registerCouncilTools(server: McpServer, council: StockTokenCouncil) {
     "check_trade",
     {
       description:
-        "Pre-trade guardrail for stock tokens on Solana. Call it before buying or selling an xStock: the council checks the token fresh (price age, gap to the real share, pool depth and volume, market session) and estimates the price impact of this trade size, then answers allow, caution or block with the reasons. The answer is sealed in a signed, hash-linked record (and anchored on Solana when that is on) that verify_council_run re-checks. Not financial advice.",
+        "Pre-trade guardrail for stock tokens on Solana. Call it before buying or selling an xStock: the council checks the token fresh (price age, gap to the real share, pool depth and volume, market session) gets Jupiter's quote for the price impact of this exact trade size (falling back to a pool-depth estimate), then answers allow, caution or block with the reasons. The answer is sealed in a signed, hash-linked record (and anchored on Solana when that is on) that verify_council_run re-checks. Not financial advice.",
       inputSchema: {
         symbol: z.string().describe("Stock ticker or token, e.g. \"NVDA\" or \"NVDAx\"."),
         side: z.enum(["buy", "sell"]).default("buy"),
