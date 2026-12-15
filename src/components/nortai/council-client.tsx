@@ -5,6 +5,8 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Database,
   Gauge,
   Hash,
@@ -653,169 +655,257 @@ function ToneTally({ run }: { run: CouncilRun }) {
   );
 }
 
-function VerdictCard({
-  decision,
-  findings,
-  open,
-  onToggle,
-  index,
-}: {
-  decision: SuperDecision;
-  findings: AgentFinding[];
-  open: boolean;
-  onToggle: () => void;
-  index: number;
-}) {
-  const t = TONE_STYLE[decision.tone];
-  const cardRef = useRef<HTMLElement | null>(null);
+/* ==========================================================================
+   4 · VERDICT SLIDESHOW — one stock token at a time, with what each agent found
+   ========================================================================== */
 
+/** How long each token stays on screen before the next slides in. */
+const SLIDE_MS = 8000;
+
+function VerdictSlides({
+  runId,
+  decisions,
+  findingsBySymbol,
+}: {
+  runId: string;
+  decisions: SuperDecision[];
+  findingsBySymbol: Map<string, AgentFinding[]>;
+}) {
+  const n = decisions.length;
+  const [index, setIndex] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const [stopped, setStopped] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const reduced = usePrefersReducedMotion();
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const swipeX = useRef<number | null>(null);
+
+  // A new run starts from its first token.
+  useEffect(() => setIndex(0), [runId]);
+
+  // Only move while the slideshow is on screen.
   useEffect(() => {
-    if (open) cardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [open]);
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setVisible(Boolean(e?.isIntersecting)), { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const playing = !reduced && !stopped && !hovered && visible && n > 1;
+  useEffect(() => {
+    if (!playing) return;
+    const id = window.setTimeout(() => setIndex((i) => (i + 1) % n), SLIDE_MS);
+    return () => window.clearTimeout(id);
+  }, [playing, index, n]);
+
+  const go = (i: number) => setIndex(((i % n) + n) % n);
+  const current = decisions[Math.min(index, n - 1)];
 
   return (
-    <article
-      ref={cardRef}
-      className={cn(
-        "anim-rise relative overflow-hidden rounded-2xl border bg-card scroll-mt-24",
-        open ? cn("lg:col-span-2", t.ring) : "border-border",
-      )}
-      style={{ animationDelay: `${index * 70}ms` }}
-      aria-label={`${decision.symbol} council verdict`}
+    <div
+      ref={rootRef}
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Stock token verdicts"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight") (e.preventDefault(), go(index + 1));
+        if (e.key === "ArrowLeft") (e.preventDefault(), go(index - 1));
+      }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setHovered(true)}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setHovered(false)}
+      className="rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        className={cn("pressable block w-full text-left cursor-pointer", open && "hover:!transform-none hover:!shadow-none")}
-      >
-        <span className={cn("absolute inset-x-0 top-0 h-1", t.bar)} aria-hidden="true" />
-        <div className="flex items-start justify-between gap-3 p-5 pt-6">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2.5">
-              <span className="font-mono text-[20px] font-semibold tracking-tight text-foreground">{decision.symbol}</span>
-              <TonePill tone={decision.tone} />
-            </div>
-            <p className="mt-2 text-[14.5px] leading-snug text-foreground">{decision.line}</p>
-          </div>
-          <span
-            className={cn(
-              "flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-transform duration-300",
-              open && "rotate-45",
-            )}
-            aria-hidden="true"
+      {/* Token tabs: the active one fills up until the next slide. */}
+      <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Choose a token">
+          {decisions.map((d, i) => {
+            const active = i === index;
+            return (
+              <button
+                key={d.symbol}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-label={`${d.symbol}: ${TONE_STYLE[d.tone].label}`}
+                onClick={() => go(i)}
+                className={cn(
+                  "relative inline-flex shrink-0 items-center gap-1.5 overflow-hidden rounded-lg border px-2.5 py-1.5 font-mono text-[12.5px] font-medium transition-colors cursor-pointer",
+                  active ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span className={cn("size-1.5 rounded-full", TONE_STYLE[d.tone].bar)} aria-hidden="true" />
+                {d.symbol}
+                {active && playing && (
+                  <span
+                    key={`${runId}-${index}`}
+                    className="anim-fill absolute inset-x-0 bottom-0 h-0.5 bg-emerald-accent"
+                    style={{ animationDuration: `${SLIDE_MS}ms` }}
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setStopped((v) => !v)}
+            aria-label={stopped ? "Play the slideshow" : "Pause the slideshow"}
+            className="flex size-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground cursor-pointer"
           >
-            <X className="size-3.5 rotate-45" />
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-3 px-5 pb-4">
-          <div className="flex -space-x-2" aria-hidden="true">
-            {SPEAKERS.map((a) => {
-              const f = findings.find((x) => x.agent === a);
-              return (
-                <span
-                  key={a}
-                  className={cn(
-                    "relative flex size-8 items-center justify-center rounded-full border-2 border-card",
-                    AGENT_INFO[a].tint,
-                  )}
-                >
-                  <Mascot name={AGENT_INFO[a].mascot} size={26} decorative />
-                  <ToneDot tone={f?.tone ?? "no_data"} className="absolute -bottom-0.5 -right-0.5 size-2.5 border-2 border-card" />
-                </span>
-              );
-            })}
-          </div>
-          <span className="text-[12.5px] font-medium text-muted-foreground">
-            {open ? "Close the council" : "Press to hear the council"}
-          </span>
-        </div>
-      </button>
-
-      <div className="grow-rows" data-open={open}>
-        <div>
-          {open && (
-            <div className="border-t border-border bg-surface p-4 sm:p-5">
-              <div className="flex flex-wrap gap-1.5">
-                {decision.venues.map((v) => {
-                  const vt = TONE_STYLE[STATUS_TONE[v.status]];
-                  return (
-                    <span
-                      key={v.venue}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2 py-0.5 text-[12px] font-medium text-foreground"
-                    >
-                      <span className={cn("size-1.5 rounded-full", vt.bar)} aria-hidden="true" />
-                      {VENUE_LABEL[v.venue]} · {v.status}
-                      {v.reasons.length > 0 && <span className="text-muted-foreground">· {v.reasons.join(", ")}</span>}
-                    </span>
-                  );
-                })}
-              </div>
-
-              {/* The council's responses, one bubble at a time */}
-              <ol className="mt-4 space-y-3" aria-label={`What each agent found for ${decision.symbol}`}>
-                {findings.map((f, i) => {
-                  const info = AGENT_INFO[f.agent];
-                  const ft = TONE_STYLE[f.tone];
-                  return (
-                    <li key={`${f.agent}-${f.venue}-${i}`} className="anim-rise flex gap-3" style={{ animationDelay: `${120 + i * 220}ms` }}>
-                      <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full", info.tint)}>
-                        <Mascot name={info.mascot} size={34} decorative />
-                      </span>
-                      <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-border bg-card p-3.5">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                          <span className="text-[13px] font-semibold text-foreground">{info.name}</span>
-                          <span className="text-[11.5px] text-muted-foreground">{venueOf(f)}</span>
-                          <span className={cn("ml-auto text-[11.5px] font-semibold", ft.text)}>{ft.label}</span>
-                        </div>
-                        <p className="mt-1 text-[13.5px] font-medium text-foreground">{f.headline}</p>
-                        <ul className="mt-1 space-y-0.5">
-                          {f.reasoning.map((r, j) => (
-                            <li key={j} className="text-[12.5px] leading-snug text-muted-foreground">
-                              {r}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </li>
-                  );
-                })}
-                <li className="anim-rise flex gap-3" style={{ animationDelay: `${120 + findings.length * 220}ms` }}>
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-soft">
-                    <Mascot name="nortai" size={34} decorative />
-                  </span>
-                  <div className={cn("min-w-0 flex-1 rounded-2xl rounded-tl-sm border bg-card p-3.5", t.ring)}>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[13px] font-semibold text-foreground">nortAI · verdict</span>
-                      <TonePill tone={decision.tone} className="ml-auto" />
-                    </div>
-                    <p className="mt-1 text-[14px] text-foreground">{decision.line}</p>
-                  </div>
-                </li>
-              </ol>
-            </div>
-          )}
+            {stopped ? <Play className="size-3.5" aria-hidden="true" /> : <Pause className="size-3.5" aria-hidden="true" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => go(index - 1)}
+            aria-label="Previous token"
+            className="flex size-8 items-center justify-center rounded-full border border-border bg-card text-foreground hover:bg-muted cursor-pointer"
+          >
+            <ChevronLeft className="size-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => go(index + 1)}
+            aria-label="Next token"
+            className="flex size-8 items-center justify-center rounded-full border border-border bg-card text-foreground hover:bg-muted cursor-pointer"
+          >
+            <ChevronRight className="size-4" aria-hidden="true" />
+          </button>
         </div>
       </div>
+
+      {/* The track: every slide side by side, moved one width at a time. Swipe on touch screens. */}
+      <div
+        className="mt-3 overflow-hidden rounded-2xl"
+        style={{ touchAction: "pan-y" }}
+        onPointerDown={(e) => (swipeX.current = e.clientX)}
+        onPointerUp={(e) => {
+          if (swipeX.current === null) return;
+          const dx = e.clientX - swipeX.current;
+          swipeX.current = null;
+          if (Math.abs(dx) > 50) go(index + (dx < 0 ? 1 : -1));
+        }}
+        onPointerCancel={() => (swipeX.current = null)}
+      >
+        <div
+          className="flex"
+          style={{
+            transform: `translateX(-${index * 100}%)`,
+            transition: reduced ? "none" : "transform 700ms var(--ease-out)",
+          }}
+        >
+          {decisions.map((d, i) => (
+            <div
+              key={`${runId}-${d.symbol}`}
+              className="w-full shrink-0"
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`${i + 1} of ${n}: ${d.symbol}`}
+              aria-hidden={i !== index}
+              inert={i !== index}
+            >
+              <VerdictSlide decision={d} findings={findingsBySymbol.get(d.symbol) ?? []} active={i === index} />
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="sr-only" aria-live="polite">
+        {current ? `${current.symbol}: ${current.line}` : ""}
+      </p>
+    </div>
+  );
+}
+
+function VerdictSlide({ decision, findings, active }: { decision: SuperDecision; findings: AgentFinding[]; active: boolean }) {
+  const t = TONE_STYLE[decision.tone];
+  return (
+    <article className={cn("relative h-full overflow-hidden rounded-2xl border bg-card", t.ring)}>
+      <span className={cn("absolute inset-x-0 top-0 h-1", t.bar)} aria-hidden="true" />
+      <div className="flex flex-col gap-3 p-5 pt-6 sm:flex-row sm:items-start sm:justify-between sm:p-6 sm:pt-7">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5">
+            <span className="font-mono text-[26px] font-semibold tracking-tight text-foreground">{decision.symbol}</span>
+            <TonePill tone={decision.tone} />
+          </div>
+          <p className="mt-2 max-w-[640px] text-[15.5px] leading-snug text-foreground">{decision.line}</p>
+        </div>
+        <div className="flex flex-wrap gap-1.5 sm:justify-end">
+          {decision.venues.map((v) => {
+            const vt = TONE_STYLE[STATUS_TONE[v.status]];
+            return (
+              <span
+                key={v.venue}
+                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2 py-0.5 text-[12px] font-medium text-foreground"
+              >
+                <span className={cn("size-1.5 rounded-full", vt.bar)} aria-hidden="true" />
+                {VENUE_LABEL[v.venue]} · {v.status}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* What each agent found; replays each time the slide comes in. */}
+      <ol key={active ? "on" : "off"} className="grid gap-3 border-t border-border bg-surface p-4 sm:grid-cols-2 sm:p-5" aria-label={`What each agent found for ${decision.symbol}`}>
+        {findings.map((f, i) => {
+          const info = AGENT_INFO[f.agent];
+          const ft = TONE_STYLE[f.tone];
+          return (
+            <li key={`${f.agent}-${f.venue}-${i}`} className={cn("flex gap-3", active && "anim-rise")} style={{ animationDelay: `${150 + i * 140}ms` }}>
+              <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full", info.tint)}>
+                <Mascot name={info.mascot} size={34} decorative />
+              </span>
+              <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm border border-border bg-card p-3.5">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span className="text-[13px] font-semibold text-foreground">{info.name}</span>
+                  <span className="text-[11.5px] text-muted-foreground">{venueOf(f)}</span>
+                  <span className={cn("ml-auto text-[11.5px] font-semibold", ft.text)}>{ft.label}</span>
+                </div>
+                <p className="mt-1 text-[13.5px] font-medium text-foreground">{f.headline}</p>
+                {f.reasoning[0] && <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">{f.reasoning[0]}</p>}
+              </div>
+            </li>
+          );
+        })}
+        <li className={cn("flex gap-3 sm:col-span-2", active && "anim-rise")} style={{ animationDelay: `${150 + findings.length * 140}ms` }}>
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-soft">
+            <Mascot name="nortai" size={34} decorative />
+          </span>
+          <div className={cn("min-w-0 flex-1 rounded-2xl rounded-tl-sm border bg-card p-3.5", t.ring)}>
+            <div className="flex items-center gap-2">
+              <span className="text-[13px] font-semibold text-foreground">nortAI · verdict</span>
+              <TonePill tone={decision.tone} className="ml-auto" />
+            </div>
+            <p className="mt-1 text-[14px] text-foreground">{decision.line}</p>
+          </div>
+        </li>
+      </ol>
     </article>
   );
 }
 
 function SkeletonCards() {
   return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="rounded-2xl border border-border bg-card p-5">
-          <div className="h-5 w-24 animate-pulse rounded bg-muted" />
-          <div className="mt-3 h-4 w-full animate-pulse rounded bg-muted" />
-          <div className="mt-2 h-4 w-2/3 animate-pulse rounded bg-muted" />
-          <div className="mt-5 flex gap-1">
-            {SPEAKERS.map((a) => (
-              <div key={a} className="size-8 animate-pulse rounded-full bg-muted" />
-            ))}
-          </div>
+    <div>
+      <div className="flex gap-1.5">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="h-8 w-16 animate-pulse rounded-lg bg-muted" />
+        ))}
+      </div>
+      <div className="mt-3 rounded-2xl border border-border bg-card p-5">
+        <div className="h-6 w-28 animate-pulse rounded bg-muted" />
+        <div className="mt-3 h-4 w-3/4 animate-pulse rounded bg-muted" />
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          {SPEAKERS.map((a) => (
+            <div key={a} className="h-20 animate-pulse rounded-2xl bg-muted" />
+          ))}
         </div>
-      ))}
+      </div>
     </div>
   );
 }
@@ -973,7 +1063,6 @@ export function CouncilClient() {
   const [verifying, setVerifying] = useState(false);
   const [verification, setVerification] = useState<CouncilVerification | null>(null);
   const [verifyError, setVerifyError] = useState<string | null>(null);
-  const [openSymbol, setOpenSymbol] = useState<string | null>(null);
   const [lit, setLit] = useState(0);
   const [shownChecks, setShownChecks] = useState(0);
   const now = useNow();
@@ -1165,7 +1254,7 @@ export function CouncilClient() {
                 Stock token verdicts
               </h2>
               <p className="type-body mt-3">
-                Tokenized stocks (xStocks) on Solana, checked against the real stock. Press any token to hear what each agent found.
+                Tokenized stocks (xStocks) on Solana, checked against the real stock. One token at a time: what each agent found, then nortAI's verdict. Swipe or use the arrows to move through them.
               </p>
             </div>
             <button
@@ -1224,17 +1313,8 @@ export function CouncilClient() {
               <SkeletonCards />
             ) : (
               run && (
-                <div className={cn("grid gap-3 transition-opacity lg:grid-cols-2", loading && "opacity-50")}>
-                  {run.decisions.map((d, i) => (
-                    <VerdictCard
-                      key={`${run.run_id}-${d.symbol}`}
-                      index={i}
-                      decision={d}
-                      findings={findingsBySymbol.get(d.symbol) ?? []}
-                      open={openSymbol === d.symbol}
-                      onToggle={() => setOpenSymbol((cur) => (cur === d.symbol ? null : d.symbol))}
-                    />
-                  ))}
+                <div className={cn("transition-opacity", loading && "opacity-50")}>
+                  <VerdictSlides runId={run.run_id} decisions={run.decisions} findingsBySymbol={findingsBySymbol} />
                 </div>
               )
             )}
