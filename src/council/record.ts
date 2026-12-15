@@ -33,6 +33,7 @@ import {
   type CouncilSummary,
   type SuperDecision,
 } from "./types";
+import { gateTrade, type TradeCheck } from "./trade-gate";
 
 const canonicalize: (input: unknown) => string | undefined =
   typeof canonicalizeImport === "function"
@@ -92,6 +93,7 @@ export interface BuildRecordInput {
   decisions: SuperDecision[];
   summary: CouncilSummary | null;
   summaryNote: string | null;
+  tradeCheck?: TradeCheck | null;
   signerPrivateKey?: Hex;
 }
 
@@ -106,6 +108,7 @@ export async function buildCouncilRecord(input: BuildRecordInput): Promise<Counc
     const d = input.decisions.find((x) => x.symbol === assetInput.symbol);
     if (d) chain.add("super_decision", d.symbol, "super", d);
   }
+  if (input.tradeCheck) chain.add("trade_check", input.tradeCheck.intent.symbol, "super", input.tradeCheck);
   if (input.summary) chain.add("ai_summary", null, "super", input.summary);
 
   const head = chain.head;
@@ -130,6 +133,7 @@ export async function buildCouncilRecord(input: BuildRecordInput): Promise<Counc
     findings: input.findings,
     summary: input.summary,
     summary_note: input.summaryNote,
+    ...(input.tradeCheck ? { trade_check: input.tradeCheck } : {}),
     entries: chain.entries,
     head_hash: head,
     signature,
@@ -207,6 +211,24 @@ export async function verifyCouncilRun(run: CouncilRun, opts: { expectedSigner?:
     push("findings_recompute", findingsOk, findingsOk ? undefined : "an agent finding differs from a re-run over the logged inputs");
     push("decisions_recompute", decisionsOk, decisionsOk ? undefined : "a super agent decision differs from a re-run over the findings");
     push("header_matches_run", header.run_id === run.run_id && header.checked_at === run.checked_at);
+
+    // A pre-trade check: re-run the guardrail over the same input and findings.
+    const loggedTrade = (logged("trade_check")[0] ?? null) as TradeCheck | null;
+    if (header.trade || loggedTrade || run.trade_check) {
+      push("trade_check_matches_record", canonicalHash({ t: loggedTrade }) === canonicalHash({ t: run.trade_check ?? null }));
+      const inp = inputs.find((i) => i.symbol === header.trade?.symbol);
+      const sym = header.trade?.symbol;
+      const recomputed = header.trade
+        ? gateTrade(
+            header.trade,
+            inp,
+            inp ? runAgents(inp, nowMs, header.thresholds) : [],
+            loggedDecisions.find((d) => d.symbol === sym),
+          )
+        : null;
+      const same = recomputed !== null && canonicalHash(recomputed) === canonicalHash(loggedTrade);
+      push("trade_check_recompute", same, same ? undefined : "the guardrail's answer differs from a re-run over the logged inputs");
+    }
   }
 
   // 4. Signature over the head hash.

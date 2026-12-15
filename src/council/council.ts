@@ -21,6 +21,7 @@ import type { EvidenceService } from "../service";
 import { runAgents } from "./agents";
 import { SolanaAnchor, SolanaAnchorReader } from "./anchor";
 import { buildCouncilRecord, verifyCouncilRun, type CouncilVerification } from "./record";
+import { gateTrade, type TradeCheck, type TradeIntent } from "./trade-gate";
 import { decide, SUPER_AGENT_SYSTEM_PROMPT, superAgentPrompt } from "./super-agent";
 import {
   COUNCIL_RULES_VERSION,
@@ -63,6 +64,42 @@ export function normaliseCouncilSymbols(raw: string[] | undefined): { ok: true; 
   if (bad) return { ok: false, message: `"${bad}" is not a stock ticker.` };
   if (unique.length > MAX_COUNCIL_SYMBOLS) return { ok: false, message: `At most ${MAX_COUNCIL_SYMBOLS} tickers per council run.` };
   return { ok: true, symbols: unique };
+}
+
+export interface StockTokenListing {
+  /** The stock ticker the council takes, e.g. "NVDA". */
+  ticker: string;
+  /** The token's own symbol, e.g. "NVDAx". */
+  token: string;
+  name: string;
+  coin_id: string;
+  price_usd: number | null;
+  volume_24h_usd: number | null;
+  change_24h_pct: number | null;
+}
+
+/** Turns CoinGecko's xStocks category into the tickers the council takes, busiest first. Wrapped copies are left out. */
+export function stockTokenListings(markets: CgMarket[]): StockTokenListing[] {
+  const seen = new Set<string>();
+  const out: StockTokenListing[] = [];
+  for (const m of markets) {
+    if (/^wrapped\b/i.test(m.name)) continue;
+    const sym = m.symbol.toUpperCase();
+    if (!sym.endsWith("X") || sym.length < 2) continue;
+    const ticker = sym.slice(0, -1);
+    if (!TICKER_RE.test(ticker) || seen.has(ticker)) continue;
+    seen.add(ticker);
+    out.push({
+      ticker,
+      token: `${ticker}x`,
+      name: m.name.replace(/\s*xStock$/i, ""),
+      coin_id: m.id,
+      price_usd: m.current_price ?? null,
+      volume_24h_usd: m.total_volume ?? null,
+      change_24h_pct: m.price_change_percentage_24h ?? null,
+    });
+  }
+  return out.sort((a, b) => (b.volume_24h_usd ?? 0) - (a.volume_24h_usd ?? 0));
 }
 
 /** Picks the CoinGecko market for a ticker in a stock token category (xStocks use a trailing "x", e.g. NVDAx). */
@@ -168,6 +205,8 @@ export interface CouncilRunOptions {
   includeSummary?: boolean;
   /** Skip the short-lived run cache. */
   fresh?: boolean;
+  /** Answer a pre-trade check for this trade (the run then covers that one token). */
+  trade?: TradeIntent;
 }
 
 export class StockTokenCouncil {
@@ -266,11 +305,20 @@ export class StockTokenCouncil {
     const key = `${symbols.join(",")}|${venues.join(",")}|${includeSummary && this.summaryEnabled}`;
     const nowMs = opts.nowMs ?? Date.now();
     const hit = this.cacheKeys.get(key);
-    if (!opts.fresh && opts.nowMs === undefined && hit && nowMs - hit.atMs < this.cacheTtlMs) return hit.run;
+    if (!opts.fresh && !opts.trade && opts.nowMs === undefined && hit && nowMs - hit.atMs < this.cacheTtlMs) return hit.run;
 
     const gathered = await this.gather(symbols, venues);
     const findings = gathered.inputs.flatMap((i) => runAgents(i, nowMs, this.thresholds));
     const decisions = symbols.map((s) => decide(s, findings, venues));
+    const trade = opts.trade;
+    const tradeCheck: TradeCheck | null = trade
+      ? gateTrade(
+          trade,
+          gathered.inputs.find((i) => i.symbol === trade.symbol),
+          findings,
+          decisions.find((d) => d.symbol === trade.symbol),
+        )
+      : null;
 
     let summary: CouncilSummary | null = null;
     let summaryNote: string | null = null;
@@ -307,12 +355,14 @@ export class StockTokenCouncil {
           thresholds: this.thresholds,
           sources: gathered.sources,
           prev_run_head: await this.headHash(),
+          ...(trade ? { trade } : {}),
         },
         inputs: gathered.inputs,
         findings,
         decisions,
         summary,
         summaryNote,
+        tradeCheck,
         signerPrivateKey: this.signerPrivateKey,
       });
       if (this.anchor) {
@@ -326,12 +376,27 @@ export class StockTokenCouncil {
       }
       this.runs.push(run);
       if (this.runs.length > this.maxRuns) this.runs.splice(0, this.runs.length - this.maxRuns);
-      this.cacheKeys.set(key, { run, atMs: nowMs });
+      if (!trade) this.cacheKeys.set(key, { run, atMs: nowMs });
       await this.save(run);
       return run;
     });
     this.chainTail = sealed.catch(() => undefined);
     return sealed;
+  }
+
+  /** Every stock token live on Solana that the council can check, busiest first. */
+  async listTokens(): Promise<StockTokenListing[]> {
+    const res = await this.coingecko.getCategoryMarkets(CATEGORY_XSTOCKS);
+    return res.ok ? stockTokenListings(res.data) : [];
+  }
+
+  /**
+   * The pre-trade guardrail: runs the council fresh for one token, then answers allow, caution or block for
+   * the trade. The answer is sealed in the run's signed record, so the asking agent can keep it as proof.
+   */
+  async checkTrade(intent: TradeIntent): Promise<CouncilRun & { trade_check: TradeCheck }> {
+    const run = await this.run([intent.symbol], { trade: intent, includeSummary: false, fresh: true });
+    return run as CouncilRun & { trade_check: TradeCheck };
   }
 
   /** The head hash the next run links to: the saved head if there is one, else this instance's last run. */

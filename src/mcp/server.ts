@@ -15,6 +15,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { createNortaiRuntime } from "../bootstrap";
 import { normaliseCouncilSymbols, normaliseCouncilVenues, type StockTokenCouncil } from "../council/council";
+import { normaliseTradeIntent } from "../council/trade-gate";
 import type { CouncilRun } from "../council/types";
 import { normaliseWatchlist, verifyAgentSessionExport, type AgentSessionExport } from "../core/agent-session";
 import { ChatService } from "../chat/service";
@@ -319,6 +320,34 @@ function registerCouncilTools(server: McpServer, council: StockTokenCouncil) {
       }
       return json(await council.verify(run, { expectedSigner: expected_signer }));
     },
+  );
+
+  server.registerTool(
+    "check_trade",
+    {
+      description:
+        "Pre-trade guardrail for stock tokens on Solana. Call it before buying or selling an xStock: the council checks the token fresh (price age, gap to the real share, pool depth and volume, market session) and estimates the price impact of this trade size, then answers allow, caution or block with the reasons. The answer is sealed in a signed, hash-linked record (and anchored on Solana when that is on) that verify_council_run re-checks. Not financial advice.",
+      inputSchema: {
+        symbol: z.string().describe("Stock ticker or token, e.g. \"NVDA\" or \"NVDAx\"."),
+        side: z.enum(["buy", "sell"]).default("buy"),
+        amount_usd: z.number().describe("Trade size in US dollars (1 to 10,000,000)."),
+      },
+    },
+    async ({ symbol, side, amount_usd }) => {
+      const parsed = normaliseTradeIntent({ symbol, side, amount_usd });
+      if (!parsed.ok) return fail(parsed.message);
+      const run = await council.checkTrade(parsed.intent);
+      return json({ ...run.trade_check, run_id: run.run_id, head_hash: run.head_hash, anchor: run.anchor ?? null, run });
+    },
+  );
+
+  server.registerTool(
+    "list_solana_stock_tokens",
+    {
+      description: "Lists every stock token (xStock) live on Solana that the council and check_trade accept, busiest first, with price and 24h volume from CoinGecko.",
+      inputSchema: { limit: z.number().int().min(1).max(200).optional().default(50) },
+    },
+    async ({ limit }) => json((await council.listTokens()).slice(0, limit)),
   );
 
   const tokens = new TokenCheckService(council.coingecko, council.chat);
