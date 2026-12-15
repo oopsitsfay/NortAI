@@ -2,6 +2,7 @@
 // token on Solana (xStocks) and Robinhood Chain, and a super agent that turns their findings into one
 // plain verdict. Every input, finding and decision is logged in a hash-linked, signed record (record.ts).
 import type { Verdict } from "../core/verdict";
+import type { TradeQuote } from "./jupiter";
 import type { TradeCheck, TradeIntent } from "./trade-gate";
 
 export const COUNCIL_SCHEMA = "nortai/stock-token-council@0.1";
@@ -181,6 +182,8 @@ export interface CouncilRunHeader {
   prev_run_head: string | null;
   /** Set when the run answers a pre-trade check: the trade another agent asked about. */
   trade?: TradeIntent;
+  /** Jupiter's quote for that trade, read before the guardrail answered. */
+  trade_quote?: TradeQuote | null;
 }
 
 export interface CouncilSignature {

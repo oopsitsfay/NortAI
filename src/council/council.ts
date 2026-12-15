@@ -21,6 +21,7 @@ import type { EvidenceService } from "../service";
 import { runAgents } from "./agents";
 import { SolanaAnchor, SolanaAnchorReader } from "./anchor";
 import { buildCouncilRecord, verifyCouncilRun, type CouncilVerification } from "./record";
+import { fetchJupiterQuote, type TradeQuote } from "./jupiter";
 import { gateTrade, type TradeCheck, type TradeIntent } from "./trade-gate";
 import { decide, SUPER_AGENT_SYSTEM_PROMPT, superAgentPrompt } from "./super-agent";
 import {
@@ -178,6 +179,8 @@ export interface StockTokenCouncilOptions {
   maxRuns?: number;
   /** Where runs and the record's chain head are saved so they survive restarts (default: memory only). */
   kv?: KvStore;
+  /** Gets a real quote for a pre-trade check (default: Jupiter). */
+  quoteTrade?: (q: { mint: string; side: TradeIntent["side"]; amountUsd: number; nowMs: number }) => Promise<TradeQuote>;
   /** Writes each run's head hash to Solana (off when not given). */
   anchor?: SolanaAnchor | null;
   /** Looks anchors up when verifying (default: the public RPCs). */
@@ -223,6 +226,7 @@ export class StockTokenCouncil {
   readonly kv: KvStore;
   readonly anchor: SolanaAnchor | null;
   readonly anchorReader: SolanaAnchorReader;
+  private readonly quoteTrade: NonNullable<StockTokenCouncilOptions["quoteTrade"]>;
 
   constructor(opts: StockTokenCouncilOptions) {
     this.coingecko = opts.coingecko;
@@ -235,6 +239,7 @@ export class StockTokenCouncil {
     this.kv = opts.kv ?? new MemoryKv();
     this.anchor = opts.anchor ?? null;
     this.anchorReader = opts.anchorReader ?? new SolanaAnchorReader();
+    this.quoteTrade = opts.quoteTrade ?? ((q) => fetchJupiterQuote(q));
   }
 
   /**
@@ -311,13 +316,12 @@ export class StockTokenCouncil {
     const findings = gathered.inputs.flatMap((i) => runAgents(i, nowMs, this.thresholds));
     const decisions = symbols.map((s) => decide(s, findings, venues));
     const trade = opts.trade;
+    const tradeInput = trade ? gathered.inputs.find((i) => i.symbol === trade.symbol) : undefined;
+    const mint = tradeInput?.solana?.onchain?.address;
+    const tradeQuote: TradeQuote | null =
+      trade && mint ? await this.quoteTrade({ mint, side: trade.side, amountUsd: trade.amount_usd, nowMs }) : null;
     const tradeCheck: TradeCheck | null = trade
-      ? gateTrade(
-          trade,
-          gathered.inputs.find((i) => i.symbol === trade.symbol),
-          findings,
-          decisions.find((d) => d.symbol === trade.symbol),
-        )
+      ? gateTrade(trade, tradeInput, findings, decisions.find((d) => d.symbol === trade.symbol), tradeQuote)
       : null;
 
     let summary: CouncilSummary | null = null;
@@ -355,7 +359,7 @@ export class StockTokenCouncil {
           thresholds: this.thresholds,
           sources: gathered.sources,
           prev_run_head: await this.headHash(),
-          ...(trade ? { trade } : {}),
+          ...(trade ? { trade, trade_quote: tradeQuote } : {}),
         },
         inputs: gathered.inputs,
         findings,

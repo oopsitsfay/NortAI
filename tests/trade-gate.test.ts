@@ -4,6 +4,7 @@ import { runAgents } from "../src/council/agents.js";
 import { StockTokenCouncil, stockTokenListings } from "../src/council/council.js";
 import { verifyCouncilRun } from "../src/council/record.js";
 import { decide } from "../src/council/super-agent.js";
+import { fetchJupiterQuote, USDC_MINT, type TradeQuote } from "../src/council/jupiter.js";
 import { gateTrade, normaliseTradeIntent, type TradeIntent } from "../src/council/trade-gate.js";
 import { DEFAULT_COUNCIL_THRESHOLDS, type CouncilAssetInput, type CouncilRun, type VenueQuote } from "../src/council/types.js";
 import { makeCoinGeckoClient } from "./fixtures/coingecko-fixture.js";
@@ -39,6 +40,19 @@ function solana(reserve: number | null, over: Partial<VenueQuote> = {}): VenueQu
 function input(sol: VenueQuote | null): CouncilAssetInput {
   return { symbol: "NVDA", venues: ["solana"], solana: sol, robinhood_chain: null, reference: null };
 }
+
+const fakeQuote = async (q: { mint: string; side: string; amountUsd: number; nowMs: number }): Promise<TradeQuote> => ({
+  source: "jupiter",
+  ok: true,
+  endpoint: `https://lite-api.jup.ag/swap/v1/quote?mint=${q.mint}`,
+  observed_at: new Date(q.nowMs).toISOString(),
+  swap_mode: "ExactIn",
+  in_amount: String(q.amountUsd * 1e6),
+  out_amount: "1",
+  price_impact_pct: q.amountUsd >= 100_000 ? 7.5 : 0.2,
+  route: ["Raydium CLMM"],
+  raw_hash: "0x" + "11".repeat(32),
+});
 
 const buy = (amount_usd: number): TradeIntent => ({ symbol: "NVDA", side: "buy", amount_usd, venue: "solana" });
 
@@ -125,7 +139,7 @@ describe("stock token list", () => {
 
 describe("check-trade through the council", () => {
   it("seals the answer in the signed record, and verify re-runs it", async () => {
-    const council = new StockTokenCouncil({ coingecko: makeCoinGeckoClient(), evidence: makeMockService(), signerPrivateKey: SIGNER_KEY });
+    const council = new StockTokenCouncil({ coingecko: makeCoinGeckoClient(), evidence: makeMockService(), signerPrivateKey: SIGNER_KEY, quoteTrade: fakeQuote });
     const run = await council.checkTrade(buy(1_000));
     expect(run.trade_check.intent).toEqual(buy(1_000));
     expect(["allow", "caution", "block"]).toContain(run.trade_check.action);
@@ -152,7 +166,7 @@ describe("check-trade through the council", () => {
 
   it("answers over HTTP, on POST and GET", async () => {
     const service = makeMockService();
-    const council = new StockTokenCouncil({ coingecko: makeCoinGeckoClient(), evidence: service, signerPrivateKey: SIGNER_KEY });
+    const council = new StockTokenCouncil({ coingecko: makeCoinGeckoClient(), evidence: service, signerPrivateKey: SIGNER_KEY, quoteTrade: fakeQuote });
     const app = createApp(service, { council });
     const res = await app.request("/v1/council/check-trade", {
       method: "POST",
@@ -173,5 +187,66 @@ describe("check-trade through the council", () => {
     const tokens = await (await app.request("/v1/council/tokens")).json();
     expect(tokens.chain).toBe("solana");
     expect(Array.isArray(tokens.tokens)).toBe(true);
+  });
+});
+
+describe("Jupiter quotes", () => {
+  const res = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
+  it("asks for an exact-in USDC buy or an exact-out USDC sell, and reads impact and route", async () => {
+    const urls: string[] = [];
+    const fetchImpl = (async (url: string) => {
+      urls.push(url);
+      return res({
+        inAmount: "1000000000",
+        outAmount: "8061234",
+        priceImpactPct: "0.0123",
+        routePlan: [{ swapInfo: { label: "Raydium CLMM" } }, { swapInfo: { label: "Meteora DLMM" } }, { swapInfo: { label: "Raydium CLMM" } }],
+      });
+    }) as unknown as typeof fetch;
+    const q = await fetchJupiterQuote({ mint: "Xs1", side: "buy", amountUsd: 1000, fetch: fetchImpl, env: {} });
+    expect(q).toMatchObject({ ok: true, swap_mode: "ExactIn", price_impact_pct: 1.23, route: ["Raydium CLMM", "Meteora DLMM"] });
+    expect(urls[0]).toContain(`inputMint=${USDC_MINT}`);
+    expect(urls[0]).toContain("outputMint=Xs1");
+    expect(urls[0]).toContain("amount=1000000000");
+    await fetchJupiterQuote({ mint: "Xs1", side: "sell", amountUsd: 5, fetch: fetchImpl, env: {} });
+    expect(urls[1]).toContain("swapMode=ExactOut");
+    expect(urls[1]).toContain(`outputMint=${USDC_MINT}`);
+  });
+
+  it("never throws: errors and missing routes come back as not ok", async () => {
+    const down = (async () => res({}, 503)) as unknown as typeof fetch;
+    expect((await fetchJupiterQuote({ mint: "Xs1", side: "buy", amountUsd: 10, fetch: down, env: {} })).ok).toBe(false);
+    const noRoute = (async () => res({ error: "Could not find any route" })) as unknown as typeof fetch;
+    expect(await fetchJupiterQuote({ mint: "Xs1", side: "buy", amountUsd: 10, fetch: noRoute, env: {} })).toMatchObject({ ok: false, error: "Could not find any route" });
+    const boom = (async () => {
+      throw new Error("network down");
+    }) as unknown as typeof fetch;
+    expect((await fetchJupiterQuote({ mint: "Xs1", side: "buy", amountUsd: 10, fetch: boom, env: {} })).ok).toBe(false);
+  });
+
+  it("the guardrail prefers Jupiter's impact, and falls back to the estimate without it", () => {
+    const inp = input(solana(2_000_000));
+    const findings = runAgents(inp, NOW, DEFAULT_COUNCIL_THRESHOLDS);
+    const d = decide(inp.symbol, findings, inp.venues);
+    const quote = { ...({} as object), source: "jupiter", ok: true, endpoint: "x", observed_at: "t", swap_mode: "ExactIn", in_amount: "1", out_amount: "1", price_impact_pct: 4.2, route: ["Meteora DLMM"], raw_hash: "0x" } as TradeQuote;
+    const withQuote = gateTrade(buy(500), inp, findings, d, quote);
+    expect(withQuote.estimate).toMatchObject({ price_impact_pct: 4.2, price_impact_source: "jupiter", route: ["Meteora DLMM"] });
+    expect(withQuote.action).toBe("block");
+    expect(withQuote.reasons.find((r) => r.source === "size")?.text).toContain("Jupiter's best route (Meteora DLMM)");
+    const failed = gateTrade(buy(500), inp, findings, d, { source: "jupiter", ok: false, endpoint: "x", observed_at: "t", error: "HTTP 503" });
+    expect(failed.estimate.price_impact_source).toBe("pool_estimate");
+    expect(failed.reasons.find((r) => r.source === "size")?.text).toContain("estimated from pool depth");
+  });
+
+  it("logs the quote in the run header, so verify recomputes the same answer", async () => {
+    const council = new StockTokenCouncil({ coingecko: makeCoinGeckoClient(), evidence: makeMockService(), signerPrivateKey: SIGNER_KEY, quoteTrade: fakeQuote });
+    const run = await council.checkTrade(buy(200_000));
+    const header = run.entries[0]!.payload as { trade_quote?: TradeQuote };
+    expect(run.trade_check.estimate.price_impact_source).toBe("jupiter");
+    expect(header.trade_quote?.ok).toBe(true);
+    expect(run.trade_check.estimate.price_impact_pct).toBe(7.5);
+    expect(run.trade_check.action).toBe("block");
+    expect((await verifyCouncilRun(run)).valid).toBe(true);
   });
 });

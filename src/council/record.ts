@@ -224,6 +224,7 @@ export async function verifyCouncilRun(run: CouncilRun, opts: { expectedSigner?:
             inp,
             inp ? runAgents(inp, nowMs, header.thresholds) : [],
             loggedDecisions.find((d) => d.symbol === sym),
+            header.trade_quote ?? null,
           )
         : null;
       const same = recomputed !== null && canonicalHash(recomputed) === canonicalHash(loggedTrade);
