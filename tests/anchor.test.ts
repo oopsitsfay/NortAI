@@ -1,7 +1,7 @@
 import { createPublicKey, generateKeyPairSync, verify as edVerify } from "node:crypto";
 import { getBase58Decoder, getBase58Encoder } from "@solana/kit";
 import { describe, expect, it } from "vitest";
-import { anchorMemo, MEMO_PROGRAM_ID, parseSolanaSecretKey, SolanaAnchor, SolanaAnchorReader } from "../src/council/anchor";
+import { anchorMemo, MEMO_PROGRAM_ID, parseSolanaSecretKey, safeKeyError, SolanaAnchor, SolanaAnchorReader } from "../src/council/anchor";
 import type { CouncilAnchor } from "../src/council/types";
 
 function newSecret(): { secret: Uint8Array; address: string } {
@@ -46,6 +46,38 @@ describe("Solana anchor", () => {
     expect(parseSolanaSecretKey(b58)).toEqual(secret);
     expect(parseSolanaSecretKey(JSON.stringify([...secret]))).toEqual(secret);
     expect(() => parseSolanaSecretKey("abc")).toThrow(/64-byte/);
+  });
+
+  it("never puts a mistyped key into its error or the log", () => {
+    const { secret } = newSecret();
+    const b58 = getBase58Decoder().decode(secret);
+    const typo = b58.slice(0, 20) + "O" + b58.slice(21);
+    let message = "";
+    try {
+      parseSolanaSecretKey(typo);
+    } catch (err) {
+      message = safeKeyError(err);
+    }
+    expect(message).toMatch(/1 character that base58 doesn't use/);
+    expect(message).not.toContain(typo.slice(0, 12));
+    expect(Buffer.from(message).toString("base64")).not.toContain(Buffer.from(typo.slice(0, 12)).toString("base64").slice(0, 8));
+
+    const warnings: string[] = [];
+    const original = console.warn;
+    console.warn = (...args: unknown[]) => warnings.push(args.join(" "));
+    try {
+      expect(SolanaAnchor.fromEnv({ SOLANA_ANCHOR_KEY: typo })).toBeNull();
+    } finally {
+      console.warn = original;
+    }
+    expect(warnings.join("\n")).not.toContain(typo.slice(0, 12));
+    expect(warnings.join("\n")).not.toMatch(/decode --/);
+  });
+
+  it("hides library error text, which can embed the key", () => {
+    const leaky = Object.assign(new Error("Solana error #8078012; decode 'c2VjcmV0'"), { context: { __code: 8078012 } });
+    expect(safeKeyError(leaky)).toBe("the key was rejected (Solana error 8078012)");
+    expect(safeKeyError(new Error("anything"))).toBe("the key was rejected");
   });
 
   it("stays off without SOLANA_ANCHOR_KEY, and picks the cluster and RPC from the environment", () => {

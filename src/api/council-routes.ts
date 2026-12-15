@@ -2,6 +2,7 @@
 import type { Env, Hono } from "hono";
 import { DEFAULT_COUNCIL_VENUES, MAX_COUNCIL_SYMBOLS, normaliseCouncilSymbols, normaliseCouncilVenues, type StockTokenCouncil } from "../council/council";
 import { verifyCouncilRun } from "../council/record";
+import { safeKeyError } from "../council/anchor";
 import { normaliseTradeIntent, TRADE_GATE_RULES_VERSION, TRADE_GATE_THRESHOLDS } from "../council/trade-gate";
 import type { CouncilRun } from "../council/types";
 import { AGENTS, COUNCIL_RULES_VERSION, COUNCIL_SCHEMA } from "../council/types";
@@ -133,7 +134,7 @@ async function anchorStatus(anchor: { cluster: string; payer(): Promise<string> 
   try {
     return { enabled: true, chain: "solana", cluster: anchor.cluster, payer: await anchor.payer(), error: null };
   } catch (err) {
-    const why = err instanceof Error ? err.message : String(err);
+    const why = safeKeyError(err);
     return {
       enabled: false,
       chain: "solana",
