@@ -40,8 +40,8 @@
    calm frosted panels · one type scale · proof receipts
    ========================================================================== */
 :root {
-  --canvas: #eef4f3;
-  --background: #eef4f3;
+  --canvas: #f3f4f6;
+  --background: #f3f4f6;
   --foreground: #0a1412;
   --surface: rgba(255, 255, 255, 0.58);
   --card: #ffffff;
@@ -51,12 +51,12 @@
   --secondary: rgba(10, 32, 26, 0.05);
   --secondary-foreground: #1b2d28;
   --muted: rgba(10, 32, 26, 0.055);
-  --muted-foreground: #445a54;
+  --muted-foreground: #4b5361;
   --accent: rgba(10, 32, 26, 0.06);
   --accent-foreground: #0a1412;
   --destructive: #dc2626;
-  --border: rgba(10, 35, 28, 0.095);
-  --border-strong: rgba(10, 35, 28, 0.19);
+  --border: rgba(20, 26, 36, 0.09);
+  --border-strong: rgba(20, 26, 36, 0.18);
   --input: rgba(10, 35, 28, 0.16);
   --ring: #059669;
 
@@ -130,8 +130,9 @@
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 55% 60% at 18% -8%, rgba(114, 231, 190, 0.42) 0%, rgba(114, 231, 190, 0) 70%),
-    radial-gradient(ellipse 50% 55% at 88% 0%, rgba(139, 198, 255, 0.34) 0%, rgba(139, 198, 255, 0) 70%);
+    radial-gradient(ellipse 60% 65% at 16% -10%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 70%),
+    radial-gradient(ellipse 55% 60% at 90% -4%, rgba(186, 194, 206, 0.55) 0%, rgba(186, 194, 206, 0) 70%),
+    linear-gradient(180deg, #e8ebef 0%, rgba(243, 244, 246, 0) 100%);
 }
 
 /* ---------- Type scale: one set of sizes used on every page ---------- */
