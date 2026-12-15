@@ -2,6 +2,7 @@
 // token on Solana (xStocks) and Robinhood Chain, and a super agent that turns their findings into one
 // plain verdict. Every input, finding and decision is logged in a hash-linked, signed record (record.ts).
 import type { Verdict } from "../core/verdict";
+import type { TradeCheck, TradeIntent } from "./trade-gate";
 
 export const COUNCIL_SCHEMA = "nortai/stock-token-council@0.1";
 export const COUNCIL_RULES_VERSION = "council-rules@1.0.0";
@@ -155,7 +156,7 @@ export interface CouncilSummary {
   generated_at: string;
 }
 
-export type CouncilEntryKind = "run_header" | "agent_inputs" | "agent_finding" | "super_decision" | "ai_summary";
+export type CouncilEntryKind = "run_header" | "agent_inputs" | "agent_finding" | "super_decision" | "trade_check" | "ai_summary";
 
 export interface CouncilEntry {
   seq: number;
@@ -178,6 +179,8 @@ export interface CouncilRunHeader {
   sources: CouncilSourceRef[];
   /** head_hash of the previous council run on this server, linking runs into one chain. */
   prev_run_head: string | null;
+  /** Set when the run answers a pre-trade check: the trade another agent asked about. */
+  trade?: TradeIntent;
 }
 
 export interface CouncilSignature {
@@ -200,6 +203,8 @@ export interface CouncilRun {
   entries: CouncilEntry[];
   head_hash: string;
   signature: CouncilSignature | null;
+  /** The guardrail's answer, when the run was a pre-trade check. Also sealed in the record. */
+  trade_check?: TradeCheck | null;
   /** Where this run's head hash was written on Solana. Sits outside the hashed entries: it points at them. */
   anchor?: CouncilAnchor | null;
   /** Why the run isn't anchored, when it isn't. */

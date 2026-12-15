@@ -15,12 +15,14 @@ import {
   Loader2,
   MinusCircle,
   Pause,
+  Plus,
   Play,
   RefreshCw,
   ShieldCheck,
   Sparkles,
   TrendingDown,
   TrendingUp,
+  X as XIcon,
   XCircle,
 } from "lucide-react";
 import type { CouncilVerification } from "@/council/record";
@@ -44,12 +46,16 @@ import {
 } from "@/lib/nortai-client";
 import { cn } from "@/lib/utils";
 import { Mascot, type MascotName } from "./mascot";
+import { TokenSearch, useStockTokens } from "./token-picker";
+import { TradeGuardrail } from "./trade-guardrail";
 import { CountUp, Reveal, Typewriter, useInView, usePrefersReducedMotion } from "./motion";
 import { BriefSection, fmtPct, fmtPrice, MoversSection, PoolsSection } from "./market-radar";
 import { ToolsSection } from "./tools-section";
 import type { MarketRadar } from "@/markets/radar";
 
 const DEFAULT_SYMBOLS = ["NVDA", "TSLA", "AAPL", "GOOGL", "AMZN"] as const;
+/** The council takes up to 10 tickers per run. */
+const MAX_PICKED = 10;
 const VENUE_LABEL: Record<Venue, string> = { solana: "Solana", robinhood_chain: "Robinhood Chain" };
 
 type Tone = FindingTone | "unavailable";
@@ -1058,6 +1064,7 @@ const KIND_LABEL: Record<CouncilEntry["kind"], string> = {
   agent_inputs: "Inputs",
   agent_finding: "Finding",
   super_decision: "Verdict",
+  trade_check: "Trade check",
   ai_summary: "AI summary",
 };
 
@@ -1136,6 +1143,8 @@ export function CouncilClient() {
   const [lit, setLit] = useState(0);
   const [shownChecks, setShownChecks] = useState(0);
   const now = useNow();
+  const tokenList = useStockTokens();
+  const [adding, setAdding] = useState(false);
 
   const load = useCallback(
     async (fresh: boolean) => {
@@ -1219,8 +1228,8 @@ export function CouncilClient() {
     }
   }, [verification, run, lit, shownChecks, reduced]);
 
-  const toggleSymbol = (s: string) =>
-    setSymbols((cur) => (cur.includes(s) ? (cur.length > 1 ? cur.filter((x) => x !== s) : cur) : [...cur, s]));
+  const removeSymbol = (s: string) => setSymbols((cur) => (cur.length > 1 ? cur.filter((x) => x !== s) : cur));
+  const addSymbol = (s: string) => setSymbols((cur) => (cur.includes(s) || cur.length >= MAX_PICKED ? cur : [...cur, s]));
 
   const keyMissing = status !== null && !status.coingecko.key_set;
   const findingsBySymbol = useMemo(() => {
@@ -1347,23 +1356,43 @@ export function CouncilClient() {
           <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-border bg-surface p-3">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="type-eyebrow mr-1 !text-[11px]">Tokens</span>
-              {DEFAULT_SYMBOLS.map((s) => {
-                const on = symbols.includes(s);
-                return (
+              {symbols.map((s) => (
+                <span
+                  key={s}
+                  className="inline-flex items-center gap-1 rounded-lg border border-foreground bg-foreground py-1 pl-2.5 pr-1 font-mono text-[12.5px] font-medium text-background"
+                >
+                  {s}
                   <button
-                    key={s}
                     type="button"
-                    aria-pressed={on}
-                    onClick={() => toggleSymbol(s)}
-                    className={cn(
-                      "rounded-lg border px-2.5 py-1 font-mono text-[12.5px] font-medium transition-all active:scale-95 cursor-pointer",
-                      on ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:text-foreground",
-                    )}
+                    onClick={() => removeSymbol(s)}
+                    disabled={symbols.length <= 1}
+                    aria-label={`Remove ${s}`}
+                    className="flex size-5 items-center justify-center rounded-md text-background/70 hover:bg-background/15 hover:text-background disabled:hidden cursor-pointer"
                   >
-                    {s}
+                    <XIcon className="size-3" aria-hidden="true" />
                   </button>
-                );
-              })}
+                </span>
+              ))}
+              {symbols.length < MAX_PICKED &&
+                (adding ? (
+                  <TokenSearch
+                    tokens={tokenList}
+                    exclude={symbols}
+                    autoFocus
+                    onPick={addSymbol}
+                    onClose={() => setAdding(false)}
+                    className="w-[220px]"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setAdding(true)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-dashed border-border-strong bg-card px-2.5 py-1 text-[12.5px] font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <Plus className="size-3.5" aria-hidden="true" />
+                    Add token{tokenList.length ? ` · ${tokenList.length} live` : ""}
+                  </button>
+                ))}
             </div>
             <span className="hidden h-5 w-px bg-border sm:block" aria-hidden="true" />
             <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-soft px-2.5 py-1 text-[12.5px] font-semibold text-emerald-accent">
@@ -1423,6 +1452,9 @@ export function CouncilClient() {
             </div>
           )}
         </section>
+
+        {/* 4b · PRE-TRADE GUARDRAIL: what other agents call */}
+        <TradeGuardrail />
 
         {/* 5 · THE AGENTS */}
         <section id="agents" aria-labelledby="agents-title" className="scroll-mt-24 pt-4">

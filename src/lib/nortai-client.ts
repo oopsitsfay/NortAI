@@ -5,6 +5,8 @@ import type { MarketSession, TokenizationWindow } from "@/core/session";
 import type { AssetStateEvidence } from "@/schema/types";
 import type { CouncilVerification } from "@/council/record";
 import type { CouncilRun, Venue } from "@/council/types";
+import type { StockTokenListing } from "@/council/council";
+import type { TradeCheck, TradeSide } from "@/council/trade-gate";
 import type { Candle, MarketRadar, PoolTrade } from "@/markets/radar";
 import type { TokenCheck, TokenNetwork, TokenSearchResult } from "@/markets/token-check";
 import type { ChatContext } from "@/chat/intent";
@@ -126,6 +128,14 @@ export interface CouncilStatusResponse {
   anchor?: { enabled: boolean; chain: "solana"; cluster: "mainnet-beta" | "devnet" | null; payer: string | null };
   runs: { run_id: string; checked_at: string; symbols: string[]; head_hash: string; prev_run_head: string | null }[];
 }
+
+export type TradeCheckResponse = TradeCheck & {
+  run_id: string;
+  head_hash: string;
+  signer: string | null;
+  anchor: CouncilRun["anchor"];
+  run: CouncilRun;
+};
 
 export class NortaiApiError extends Error {
   readonly code: string;
@@ -317,6 +327,15 @@ export const nortaiApi = {
   getCoinCandles: (id: string, hours = 48) =>
     fetchJson<{ candles: Candle[] }>(`/v1/markets/coins/${encodeURIComponent(id)}/candles?hours=${hours}`),
   getCouncilStatus: () => fetchJson<CouncilStatusResponse>("/v1/council/status"),
+  /** Every stock token live on Solana the council accepts, busiest first. */
+  getStockTokens: () => fetchJson<{ chain: "solana"; count: number; tokens: StockTokenListing[] }>("/v1/council/tokens"),
+  /** The pre-trade guardrail: allow, caution or block for one trade, with the signed run that holds the answer. */
+  checkTrade: (body: { symbol: string; side: TradeSide; amount_usd: number }) =>
+    fetchJson<TradeCheckResponse>("/v1/council/check-trade", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
   verifyCouncil: (run: CouncilRun, expectedSigner?: string) =>
     fetchJson<CouncilVerification>(
       "/v1/council/verify",

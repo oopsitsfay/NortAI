@@ -2,6 +2,7 @@
 import type { Env, Hono } from "hono";
 import { DEFAULT_COUNCIL_VENUES, MAX_COUNCIL_SYMBOLS, normaliseCouncilSymbols, normaliseCouncilVenues, type StockTokenCouncil } from "../council/council";
 import { verifyCouncilRun } from "../council/record";
+import { normaliseTradeIntent, TRADE_GATE_RULES_VERSION, TRADE_GATE_THRESHOLDS } from "../council/trade-gate";
 import type { CouncilRun } from "../council/types";
 import { AGENTS, COUNCIL_RULES_VERSION, COUNCIL_SCHEMA } from "../council/types";
 
@@ -15,6 +16,7 @@ export function registerCouncilRoutes<E extends Env>(app: Hono<E>, council: Stoc
     return c.json({
       schema: COUNCIL_SCHEMA,
       rules_version: COUNCIL_RULES_VERSION,
+      trade_gate: { rules_version: TRADE_GATE_RULES_VERSION, thresholds: TRADE_GATE_THRESHOLDS },
       agents: [...AGENTS, "super"],
       max_symbols: MAX_COUNCIL_SYMBOLS,
       default_venues: DEFAULT_COUNCIL_VENUES,
@@ -51,6 +53,48 @@ export function registerCouncilRoutes<E extends Env>(app: Hono<E>, council: Stoc
     if (run.signature) c.header("X-Council-Signer", run.signature.signer);
     if (run.anchor) c.header("X-Council-Anchor", run.anchor.tx_signature);
     return c.json(run);
+  });
+
+  app.get("/v1/council/tokens", async (c) => {
+    if (!council) return c.json(off(), 503);
+    const tokens = await council.listTokens();
+    c.header("Cache-Control", "public, max-age=60");
+    return c.json({ chain: "solana", source: "CoinGecko xStocks category", count: tokens.length, tokens });
+  });
+
+  // The pre-trade guardrail. POST { symbol, side, amount_usd } (or the same as query parameters on GET).
+  const checkTrade = async (raw: unknown) => {
+    if (!council) return { status: 503 as const, body: off() };
+    const parsed = normaliseTradeIntent(raw);
+    if (!parsed.ok) return { status: 400 as const, body: { error: { code: "invalid_trade", message: parsed.message } } };
+    const run = await council.checkTrade(parsed.intent);
+    return {
+      status: 200 as const,
+      body: {
+        ...run.trade_check,
+        thresholds: TRADE_GATE_THRESHOLDS,
+        run_id: run.run_id,
+        head_hash: run.head_hash,
+        signer: run.signature?.signer ?? null,
+        anchor: run.anchor ?? null,
+        verify: "POST the run to /v1/council/verify to re-check every hash, the signature and this answer.",
+        run,
+      },
+    };
+  };
+  app.post("/v1/council/check-trade", async (c) => {
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ error: { code: "invalid_json", message: "Request body must be valid JSON." } }, 400);
+    }
+    const r = await checkTrade(body);
+    return c.json(r.body, r.status);
+  });
+  app.get("/v1/council/check-trade", async (c) => {
+    const r = await checkTrade({ symbol: c.req.query("symbol"), side: c.req.query("side"), amount_usd: c.req.query("amount_usd") });
+    return c.json(r.body, r.status);
   });
 
   app.get("/v1/council/latest", async (c) => {
