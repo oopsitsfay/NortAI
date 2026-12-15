@@ -27,15 +27,16 @@ import {
   typed,
   useBrandFonts,
   useIn,
+  VoiceTrack,
   Wordmark,
 } from "./kit";
 import { SolanaGlyph } from "./BrandFilm";
 
 const T = 12;
 export const DEMO_SCENES = [
-  { id: "open", label: "Open", dur: 210 },
-  { id: "pick", label: "Pick tokens", dur: 330 },
-  { id: "verdicts", label: "Verdicts", dur: 540 },
+  { id: "open", label: "Open", dur: 244 },
+  { id: "pick", label: "Pick tokens", dur: 362 },
+  { id: "verdicts", label: "Verdicts", dur: 562 },
   { id: "agents", label: "The agents", dur: 270 },
   { id: "allow", label: "Guardrail", dur: 480 },
   { id: "block", label: "The block", dur: 360 },
@@ -46,6 +47,9 @@ export const DEMO_SCENES = [
 ] as const;
 export const DEMO_TOTAL = DEMO_SCENES.reduce((s, x) => s + x.dur, 0) - T * (DEMO_SCENES.length - 1);
 export const DEMO_STARTS = DEMO_SCENES.map((_, i) => DEMO_SCENES.slice(0, i).reduce((s, x) => s + x.dur, 0) - T * i);
+
+/** [start, end] in seconds of each scene's line in public/voiceover/demo.mp3 (ElevenLabs, voice "Valerius"). */
+const VO_LINES: [number, number][] = [[0, 7.08], [7.22, 18.24], [18.41, 36.1], [36.36, 42.3], [42.43, 55.84], [55.99, 65.2], [65.37, 77.7], [77.85, 83.87], [84.0, 89.71], [89.93, 95.25]];
 
 /* ---------- Screen pieces ---------- */
 const BW = 1560;
@@ -749,6 +753,7 @@ export const DemoFilm: React.FC = () => {
           ];
         })}
       </TransitionSeries>
+      <VoiceTrack src="voiceover/demo.mp3" lines={VO_LINES} starts={DEMO_STARTS} />
       <CornerBrand from={200} total={DEMO_TOTAL} />
       <ChapterRail chapters={DEMO_SCENES.slice(1, -1).map((s, i) => ({ label: s.label, from: DEMO_STARTS[i + 1]! }))} total={DEMO_TOTAL} />
     </Stage>

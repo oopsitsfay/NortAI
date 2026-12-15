@@ -25,21 +25,24 @@ import {
   typed,
   useBrandFonts,
   useIn,
+  VoiceTrack,
   Wordmark,
 } from "./kit";
 
 const T = 18; // transition length
 export const BRAND_SCENES = [
-  { id: "gap", label: "The gap", dur: 195 },
-  { id: "why", label: "Why it drifts", dur: 285 },
-  { id: "meet", label: "Meet NortAI", dur: 195 },
-  { id: "council", label: "The council", dur: 405 },
+  { id: "gap", label: "The gap", dur: 212 },
+  { id: "why", label: "Why it drifts", dur: 344 },
+  { id: "meet", label: "Meet NortAI", dur: 221 },
+  { id: "council", label: "The council", dur: 428 },
   { id: "verdict", label: "The verdict", dur: 165 },
   { id: "guard", label: "The guardrail", dur: 375 },
   { id: "proof", label: "The proof", dur: 315 },
   { id: "close", label: "Close", dur: 270 },
 ] as const;
 export const BRAND_TOTAL = BRAND_SCENES.reduce((s, x) => s + x.dur, 0) - T * (BRAND_SCENES.length - 1);
+/** [start, end] in seconds of each scene's line in public/voiceover/brand.mp3 (ElevenLabs, voice "Valerius"). */
+const VO_LINES: [number, number][] = [[0, 5.86], [5.92, 16.25], [16.56, 22.66], [22.72, 35.62], [35.68, 38.73], [38.96, 49.22], [49.28, 57.3], [57.36, 61.29]];
 const starts = BRAND_SCENES.map((_, i) => BRAND_SCENES.slice(0, i).reduce((s, x) => s + x.dur, 0) - T * i);
 
 const Title: React.FC<{ children: React.ReactNode; style?: React.CSSProperties }> = ({ children, style }) => (
@@ -500,6 +503,7 @@ export const BrandFilm: React.FC = () => {
           ];
         })}
       </TransitionSeries>
+      <VoiceTrack src="voiceover/brand.mp3" lines={VO_LINES} starts={starts} />
       <CornerBrand from={10} total={BRAND_TOTAL} />
       <ChapterRail chapters={BRAND_SCENES.slice(0, -1).map((s, i) => ({ label: s.label, from: starts[i]! }))} total={BRAND_TOTAL} />
     </Stage>
