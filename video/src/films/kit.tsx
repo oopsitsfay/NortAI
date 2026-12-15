@@ -1,7 +1,7 @@
 // Shared motion kit for the NortAI films: the site's white-silver brand, its mascots and type, and a few
 // motion helpers. Everything is driven by the frame number, so renders are exact and repeatable.
 import React from "react";
-import { AbsoluteFill, continueRender, delayRender, Easing, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, continueRender, delayRender, Easing, Img, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 
 /* ---------- Brand tokens (match src/app/globals.css on the site) ---------- */
 export const C = {
@@ -279,4 +279,18 @@ export const BotFace: React.FC<{ size?: number; color?: string }> = ({ size = 56
     <span style={{ position: "absolute", top: -size * 0.16, left: "50%", width: 2, height: size * 0.16, background: color }} />
     <span style={{ position: "absolute", top: -size * 0.24, left: `calc(50% - ${size * 0.05}px)`, width: size * 0.12, height: size * 0.12, borderRadius: 99, background: C.emeraldBright }} />
   </div>
+);
+
+/**
+ * The voiceover, laid in line by line: each line of the one-take narration starts 0.3 s into its scene.
+ * `lines[i]` is [startSec, endSec] of scene i's line in the take; `starts[i]` is the scene's first frame.
+ */
+export const VoiceTrack: React.FC<{ src: string; lines: [number, number][]; starts: number[]; fps?: number }> = ({ src, lines, starts, fps = 30 }) => (
+  <>
+    {lines.map(([a, b], i) => (
+      <Sequence key={i} from={starts[i]! + Math.round(0.3 * fps)} durationInFrames={Math.ceil((b - a + 0.2) * fps)} layout="none">
+        <Audio src={staticFile(src)} trimBefore={Math.max(0, Math.round((a - 0.08) * fps))} trimAfter={Math.round(b * fps)} />
+      </Sequence>
+    ))}
+  </>
 );
