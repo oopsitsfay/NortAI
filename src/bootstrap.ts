@@ -39,7 +39,7 @@ export function createNortaiRuntime(env: Record<string, string | undefined> = pr
   }
   const kv = createKvFromEnv(env);
   if (kv.kind === "memory") {
-    console.warn("[nortai] No Redis store configured (KV_REST_API_URL / KV_REST_API_TOKEN), so council runs are kept in memory only.");
+    console.warn("[nortai] No Redis store configured (KV_REST_API_URL + KV_REST_API_TOKEN, or REDIS_URL), so council runs are kept in memory only.");
   }
   const interpreter = new AiSummaryInterpreter();
   const service = new EvidenceService({ signerPrivateKey, interpreter });
