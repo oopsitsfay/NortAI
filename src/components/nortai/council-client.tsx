@@ -15,7 +15,6 @@ import {
   Pause,
   Play,
   RefreshCw,
-  RotateCcw,
   ShieldCheck,
   Sparkles,
   TrendingDown,
@@ -662,16 +661,31 @@ function ToneTally({ run }: { run: CouncilRun }) {
 /** How long each token stays on screen before the next slides in. */
 const SLIDE_MS = 8000;
 
-function VerdictSlides({
-  runId,
-  decisions,
-  findingsBySymbol,
+/** A slideshow that moves on its own while on screen, pauses on hover or focus, and takes arrows, tabs, keys and swipes. */
+function Slideshow<T>({
+  items,
+  resetKey,
+  label,
+  tabsLabel,
+  itemNoun,
+  slideKey,
+  slideLabel,
+  liveText,
+  renderTab,
+  renderSlide,
 }: {
-  runId: string;
-  decisions: SuperDecision[];
-  findingsBySymbol: Map<string, AgentFinding[]>;
+  items: T[];
+  resetKey: string;
+  label: string;
+  tabsLabel: string;
+  itemNoun: string;
+  slideKey: (item: T) => string;
+  slideLabel: (item: T) => string;
+  liveText: (item: T) => string;
+  renderTab: (item: T, active: boolean) => { label: string; content: React.ReactNode };
+  renderSlide: (item: T, i: number, active: boolean) => React.ReactNode;
 }) {
-  const n = decisions.length;
+  const n = items.length;
   const [index, setIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
   const [stopped, setStopped] = useState(false);
@@ -680,8 +694,8 @@ function VerdictSlides({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const swipeX = useRef<number | null>(null);
 
-  // A new run starts from its first token.
-  useEffect(() => setIndex(0), [runId]);
+  // New content starts from its first slide.
+  useEffect(() => setIndex(0), [resetKey]);
 
   // Only move while the slideshow is on screen.
   useEffect(() => {
@@ -700,14 +714,14 @@ function VerdictSlides({
   }, [playing, index, n]);
 
   const go = (i: number) => setIndex(((i % n) + n) % n);
-  const current = decisions[Math.min(index, n - 1)];
+  const shown = items[Math.min(index, n - 1)];
 
   return (
     <div
       ref={rootRef}
       role="region"
       aria-roledescription="carousel"
-      aria-label="Stock token verdicts"
+      aria-label={label}
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight") (e.preventDefault(), go(index + 1));
@@ -719,29 +733,29 @@ function VerdictSlides({
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setHovered(false)}
       className="rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      {/* Token tabs: the active one fills up until the next slide. */}
+      {/* Tabs: the active one fills up until the next slide. */}
       <div className="flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Choose a token">
-          {decisions.map((d, i) => {
+        <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label={tabsLabel}>
+          {items.map((item, i) => {
             const active = i === index;
+            const tab = renderTab(item, active);
             return (
               <button
-                key={d.symbol}
+                key={slideKey(item)}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                aria-label={`${d.symbol}: ${TONE_STYLE[d.tone].label}`}
+                aria-label={tab.label}
                 onClick={() => go(i)}
                 className={cn(
                   "relative inline-flex shrink-0 items-center gap-1.5 overflow-hidden rounded-lg border px-2.5 py-1.5 font-mono text-[12.5px] font-medium transition-colors cursor-pointer",
                   active ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:text-foreground",
                 )}
               >
-                <span className={cn("size-1.5 rounded-full", TONE_STYLE[d.tone].bar)} aria-hidden="true" />
-                {d.symbol}
+                {tab.content}
                 {active && playing && (
                   <span
-                    key={`${runId}-${index}`}
+                    key={`${resetKey}-${index}`}
                     className="anim-fill absolute inset-x-0 bottom-0 h-0.5 bg-emerald-accent"
                     style={{ animationDuration: `${SLIDE_MS}ms` }}
                     aria-hidden="true"
@@ -763,7 +777,7 @@ function VerdictSlides({
           <button
             type="button"
             onClick={() => go(index - 1)}
-            aria-label="Previous token"
+            aria-label={`Previous ${itemNoun}`}
             className="flex size-8 items-center justify-center rounded-full border border-border bg-card text-foreground hover:bg-muted cursor-pointer"
           >
             <ChevronLeft className="size-4" aria-hidden="true" />
@@ -771,7 +785,7 @@ function VerdictSlides({
           <button
             type="button"
             onClick={() => go(index + 1)}
-            aria-label="Next token"
+            aria-label={`Next ${itemNoun}`}
             className="flex size-8 items-center justify-center rounded-full border border-border bg-card text-foreground hover:bg-muted cursor-pointer"
           >
             <ChevronRight className="size-4" aria-hidden="true" />
@@ -799,25 +813,62 @@ function VerdictSlides({
             transition: reduced ? "none" : "transform 700ms var(--ease-out)",
           }}
         >
-          {decisions.map((d, i) => (
+          {items.map((item, i) => (
             <div
-              key={`${runId}-${d.symbol}`}
+              key={`${resetKey}-${slideKey(item)}`}
               className="w-full shrink-0"
               role="group"
               aria-roledescription="slide"
-              aria-label={`${i + 1} of ${n}: ${d.symbol}`}
+              aria-label={`${i + 1} of ${n}: ${slideLabel(item)}`}
               aria-hidden={i !== index}
               inert={i !== index}
             >
-              <VerdictSlide decision={d} findings={findingsBySymbol.get(d.symbol) ?? []} active={i === index} />
+              {renderSlide(item, i, i === index)}
             </div>
           ))}
         </div>
       </div>
       <p className="sr-only" aria-live="polite">
-        {current ? `${current.symbol}: ${current.line}` : ""}
+        {shown ? liveText(shown) : ""}
       </p>
     </div>
+  );
+}
+
+function VerdictSlides({
+  runId,
+  decisions,
+  findingsBySymbol,
+}: {
+  runId: string;
+  decisions: SuperDecision[];
+  findingsBySymbol: Map<string, AgentFinding[]>;
+}) {
+  return (
+    <Slideshow
+      items={decisions}
+      resetKey={runId}
+      label="Stock token verdicts"
+      tabsLabel="Choose a token"
+      itemNoun="token"
+      slideKey={(d) => d.symbol}
+      slideLabel={(d) => d.symbol}
+      liveText={(d) => `${d.symbol}: ${d.line}`}
+      renderTab={(d) => {
+        return {
+          label: `${d.symbol}: ${TONE_STYLE[d.tone].label}`,
+          content: (
+            <>
+              <span className={cn("size-1.5 rounded-full", TONE_STYLE[d.tone].bar)} aria-hidden="true" />
+              {d.symbol}
+            </>
+          ),
+        };
+      }}
+      renderSlide={(d, _i, active) => (
+        <VerdictSlide decision={d} findings={findingsBySymbol.get(d.symbol) ?? []} active={active} />
+      )}
+    />
   );
 }
 
@@ -911,71 +962,89 @@ function SkeletonCards() {
 }
 
 /* ==========================================================================
-   5 · AGENT FLIP CARDS — press to turn a card over and see its rules
+   5 · AGENT SLIDES — one agent at a time: who it is, what it reads, its rules
    ========================================================================== */
 
-function AgentCard({ agent, index }: { agent: AgentKey; index: number }) {
-  const [flipped, setFlipped] = useState(false);
+function AgentSlides() {
+  return (
+    <Slideshow
+      items={AGENT_ORDER}
+      resetKey="agents"
+      label="The council's agents"
+      tabsLabel="Choose an agent"
+      itemNoun="agent"
+      slideKey={(a) => a}
+      slideLabel={(a) => AGENT_INFO[a].name}
+      liveText={(a) => `${AGENT_INFO[a].name}: ${AGENT_INFO[a].role}`}
+      renderTab={(a, active) => {
+        const info = AGENT_INFO[a];
+        return {
+          label: info.name,
+          content: (
+            <>
+              <span className={cn("flex size-5 items-center justify-center rounded-full", info.tint, active && "ring-1 ring-background/40")}>
+                <Mascot name={info.mascot} size={18} decorative />
+              </span>
+              <span className="font-sans">{info.short}</span>
+            </>
+          ),
+        };
+      }}
+      renderSlide={(a, i, active) => <AgentSlide agent={a} index={i} active={active} />}
+    />
+  );
+}
+
+function AgentSlide({ agent, index, active }: { agent: AgentKey; index: number; active: boolean }) {
   const info = AGENT_INFO[agent];
   const isSuper = agent === "super";
   return (
-    <Reveal delay={index * 90} className="h-[340px]">
-      <button
-        type="button"
-        onClick={() => setFlipped((f) => !f)}
-        aria-pressed={flipped}
-        aria-label={`${info.name}: ${flipped ? "show the character" : "show its rules"}`}
-        className="flip group block h-full w-full text-left cursor-pointer"
-        data-flipped={flipped}
-      >
-        <div className="flip-inner">
-          {/* Front */}
-          <div
-            className={cn(
-              "flip-face flex flex-col overflow-hidden rounded-2xl border bg-card transition-shadow group-hover:shadow-[0_16px_32px_-22px_rgb(12_16_15/0.45)]",
-              isSuper ? "border-emerald-border" : "border-border",
-            )}
-          >
-            <div className={cn("relative flex h-[190px] items-end justify-center overflow-hidden", info.tint)}>
-              <span className="absolute left-3 top-3 font-mono text-[11px] text-foreground/50">0{index + 1}</span>
-              <div className="transition-transform duration-500 group-hover:-translate-y-2 group-hover:scale-[1.04]" style={{ transitionTimingFunction: "var(--ease-spring)" }}>
-                <Mascot name={info.mascot} size={160} className="h-auto w-[150px] translate-y-3" />
-              </div>
-            </div>
-            <div className="flex flex-1 flex-col border-t border-border p-4">
-              <div className={cn("text-[15px] font-semibold", isSuper ? "text-emerald-accent" : "text-foreground")}>{info.name}</div>
-              <p className="mt-1 text-[13.5px] text-foreground">“{info.role}”</p>
-              <span className="mt-auto inline-flex items-center gap-1 text-[12px] font-medium text-muted-foreground group-hover:text-foreground">
-                <RotateCcw className="size-3" aria-hidden="true" /> Press to see its rules
-              </span>
-            </div>
-          </div>
-          {/* Back */}
-          <div className={cn("flip-face flip-back flex flex-col rounded-2xl border p-4", isSuper ? "border-emerald-border bg-emerald-soft" : "border-border bg-card")}>
-            <div className="flex items-center gap-2.5">
-              <span className={cn("flex size-10 items-center justify-center rounded-lg", info.tint)}>
-                <Mascot name={info.mascot} size={34} decorative />
-              </span>
-              <div className="text-[14px] font-semibold text-foreground">{info.name}</div>
-            </div>
-            <div className="mt-3 type-eyebrow !text-[10.5px]">Reads</div>
-            <p className="mt-0.5 text-[12.5px] leading-snug text-foreground">{info.reads}.</p>
-            <div className="mt-3 type-eyebrow !text-[10.5px]">Rules</div>
-            <ul className="mt-1 space-y-1">
-              {info.rules.map((r) => (
-                <li key={r} className="flex gap-1.5 text-[12.5px] leading-snug text-foreground">
-                  <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-emerald-accent" aria-hidden="true" />
-                  {r}
-                </li>
-              ))}
-            </ul>
-            <span className="mt-auto inline-flex items-center gap-1 text-[12px] font-medium text-muted-foreground">
-              <RotateCcw className="size-3" aria-hidden="true" /> Press to turn back
-            </span>
-          </div>
+    <article
+      className={cn(
+        "grid h-full overflow-hidden rounded-2xl border bg-card sm:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]",
+        isSuper ? "border-emerald-border" : "border-border",
+      )}
+    >
+      {/* The character */}
+      <div className={cn("relative flex h-[170px] items-end justify-center overflow-hidden sm:h-auto sm:min-h-[300px]", info.tint)}>
+        <span className="absolute left-4 top-3.5 font-mono text-[11px] text-foreground/50">
+          0{index + 1} / 0{AGENT_ORDER.length}
+        </span>
+        <div
+          key={active ? "on" : "off"}
+          className={cn(active && "anim-rise")}
+          style={{ animationDelay: "120ms" }}
+        >
+          <Mascot name={info.mascot} size={220} className="h-auto w-[140px] translate-y-3 sm:w-[210px] sm:translate-y-4" />
         </div>
-      </button>
-    </Reveal>
+      </div>
+
+      {/* What it does and the rules it follows */}
+      <div key={active ? "on" : "off"} className="flex flex-col p-5 sm:p-7">
+        <div className={cn("text-[20px] font-semibold tracking-tight sm:text-[22px]", isSuper ? "text-emerald-accent" : "text-foreground")}>
+          {info.name}
+        </div>
+        <p className="mt-1 text-[15px] text-foreground">“{info.role}”</p>
+        <p className="mt-2 text-[13.5px] leading-snug text-muted-foreground">{info.checks}</p>
+
+        <div className="mt-4 type-eyebrow !text-[10.5px]">Reads</div>
+        <p className="mt-0.5 text-[13.5px] leading-snug text-foreground">{info.reads}.</p>
+
+        <div className="mt-4 type-eyebrow !text-[10.5px]">Rules</div>
+        <ul className="mt-1.5 space-y-1.5">
+          {info.rules.map((r, ri) => (
+            <li
+              key={r}
+              className={cn("flex gap-2 text-[13.5px] leading-snug text-foreground", active && "anim-rise")}
+              style={{ animationDelay: `${200 + ri * 120}ms` }}
+            >
+              <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-accent" aria-hidden="true" />
+              {r}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </article>
   );
 }
 
@@ -1361,16 +1430,14 @@ export function CouncilClient() {
                 Four specialists and nortAI
               </h2>
               <p className="type-body mt-3">
-                Each agent is a small, fixed set of rules, so the same inputs always give the same finding. Press a card
-                to turn it over and read its rules.
+                Each agent is a small, fixed set of rules, so the same inputs always give the same finding. Meet them one at
+                a time: who they are, what they read and the rules they follow.
               </p>
             </div>
           </Reveal>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {AGENT_ORDER.map((a, i) => (
-              <AgentCard key={a} agent={a} index={i} />
-            ))}
-          </div>
+          <Reveal className="mt-6">
+            <AgentSlides />
+          </Reveal>
         </section>
 
         {/* 6 · RECORD + VERIFY */}

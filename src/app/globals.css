@@ -322,23 +322,6 @@
 }
 .pressable:active { transform: translateY(0) scale(0.985); }
 
-/* 3D flip card */
-.flip { perspective: 1200px; }
-.flip-inner {
-  position: relative;
-  height: 100%;
-  transform-style: preserve-3d;
-  transition: transform 640ms var(--ease-out);
-}
-.flip[data-flipped="true"] .flip-inner { transform: rotateY(180deg); }
-.flip-face {
-  position: absolute;
-  inset: 0;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-.flip-back { transform: rotateY(180deg); }
-
 /* Accordion that animates its height */
 .grow-rows {
   display: grid;
