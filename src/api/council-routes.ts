@@ -27,6 +27,9 @@ export function registerCouncilRoutes<E extends Env>(app: Hono<E>, council: Stoc
       signer_persistent: signerPersistent,
       thresholds: council.thresholds,
       storage: council.persistent ? "saved" : "memory_only",
+      anchor: council.anchor
+        ? { enabled: true, chain: "solana", cluster: council.anchor.cluster, payer: await council.anchor.payer() }
+        : { enabled: false, chain: "solana", cluster: null, payer: null },
       runs: await council.history(),
     });
   });
@@ -46,6 +49,7 @@ export function registerCouncilRoutes<E extends Env>(app: Hono<E>, council: Stoc
     });
     c.header("X-Council-Head", run.head_hash);
     if (run.signature) c.header("X-Council-Signer", run.signature.signer);
+    if (run.anchor) c.header("X-Council-Anchor", run.anchor.tx_signature);
     return c.json(run);
   });
 
@@ -76,7 +80,7 @@ export function registerCouncilRoutes<E extends Env>(app: Hono<E>, council: Stoc
       return c.json({ error: { code: "invalid_run", message: "Expected a council run or { run, expected_signer? }." } }, 400);
     }
     const expectedSigner = typeof obj.expected_signer === "string" ? obj.expected_signer : undefined;
-    const report = await verifyCouncilRun(run, { expectedSigner });
+    const report = council ? await council.verify(run, { expectedSigner }) : await verifyCouncilRun(run, { expectedSigner });
     return c.json(report, report.valid ? 200 : 422);
   });
 }

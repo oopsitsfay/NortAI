@@ -3,11 +3,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Anchor,
   ArrowRight,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Database,
+  ExternalLink,
   Gauge,
   Hash,
   Loader2,
@@ -19,7 +21,6 @@ import {
   Sparkles,
   TrendingDown,
   TrendingUp,
-  X,
   XCircle,
 } from "lucide-react";
 import type { CouncilVerification } from "@/council/record";
@@ -44,7 +45,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Mascot, type MascotName } from "./mascot";
 import { CountUp, Reveal, Typewriter, useInView, usePrefersReducedMotion } from "./motion";
-import { ActivityDock, BriefSection, fmtPct, fmtPrice, MoversSection, PoolsSection } from "./market-radar";
+import { BriefSection, fmtPct, fmtPrice, MoversSection, PoolsSection } from "./market-radar";
 import { ToolsSection } from "./tools-section";
 import type { MarketRadar } from "@/markets/radar";
 
@@ -1258,8 +1259,10 @@ export function CouncilClient() {
             </Reveal>
             <Reveal delay={160}>
               <p className="type-lede max-w-[540px]">
-                A tokenized stock should track the real share. Five agents check its price, its gap to one share, its
-                liquidity and the market session it&apos;s in, then sign every answer into a record anyone can re-check.
+                A tokenized stock should track the real share. Five rule-based agents check its price, its gap to one
+                share, its liquidity and the market session it&apos;s in, then sign every answer into a record
+                {status?.anchor?.enabled ? " anchored on Solana" : ""}. You, or your own trading agent, can re-check it
+                before you trade.
               </p>
             </Reveal>
             <Reveal delay={240}>
@@ -1455,6 +1458,8 @@ export function CouncilClient() {
               <p className="mt-3 text-[15px] leading-relaxed text-white/70">
                 Each entry carries the hash of the one before it. Press verify and nortAI re-checks every hash and the
                 signature, then re-runs all five agents from the logged inputs.
+                {status?.anchor?.enabled &&
+                  " Each run's head hash is also written to Solana, so the record can't be quietly rewritten later."}
               </p>
             </div>
             <button
@@ -1492,6 +1497,25 @@ export function CouncilClient() {
                   </div>
                 ))}
               </dl>
+              {run.anchor ? (
+                <a
+                  href={run.anchor.explorer_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-white/15 px-4 py-3 text-[13px] text-white/80 transition-colors hover:bg-white/5"
+                >
+                  <Anchor className="size-4 shrink-0 text-emerald-300" aria-hidden="true" />
+                  <span className="font-medium text-white">
+                    Anchored on Solana{run.anchor.cluster === "devnet" ? " devnet" : ""}
+                  </span>
+                  <span className="font-mono text-white/70">tx {shortHash(run.anchor.tx_signature, 6, 6)}</span>
+                  <span className="text-white/55">· its memo holds this run&apos;s head hash</span>
+                  <ExternalLink className="ml-auto size-3.5 shrink-0 text-white/60" aria-hidden="true" />
+                </a>
+              ) : (
+                status?.anchor?.enabled &&
+                run.anchor_note && <p className="mt-3 text-[12.5px] text-white/60">{run.anchor_note}</p>
+              )}
               {status && (status.signer_persistent === false || status.storage === "memory_only") && (
                 <p className="mt-3 rounded-lg border border-amber-border/60 bg-amber-soft/20 px-3 py-2 text-[12.5px] text-white/80">
                   {status.signer_persistent === false && "This server signs with a temporary key, so its signer address changes when it restarts. "}
@@ -1528,9 +1552,17 @@ export function CouncilClient() {
                 {!verifyDone
                   ? "Checking every link…"
                   : verification.valid
-                    ? "Record checks out: every hash, link and signature matches, and the agents gave the same answers."
+                    ? verification.anchor?.status === "confirmed"
+                      ? "Record checks out: every hash, link and signature matches, the agents gave the same answers, and Solana holds the head hash."
+                      : "Record checks out: every hash, link and signature matches, and the agents gave the same answers."
                     : "Record doesn't check out."}
               </div>
+              {verifyDone && verification.anchor && verification.anchor.status !== "confirmed" && (
+                <p className="mt-2 text-[12.5px] text-muted-foreground">
+                  Solana anchor: {verification.anchor.detail}
+                  {verification.anchor.status === "pending" && ". Verify again in a few seconds."}
+                </p>
+              )}
               <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
                 {verification.checks.slice(0, shownChecks).map((c) => (
                   <li key={c.name} className="anim-rise flex items-start gap-1.5 text-[12.5px] text-muted-foreground">
@@ -1589,7 +1621,6 @@ export function CouncilClient() {
           </div>
         </Reveal>
       </div>
-      <ActivityDock radar={radar} />
     </main>
   );
 }

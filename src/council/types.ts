@@ -200,4 +200,33 @@ export interface CouncilRun {
   entries: CouncilEntry[];
   head_hash: string;
   signature: CouncilSignature | null;
+  /** Where this run's head hash was written on Solana. Sits outside the hashed entries: it points at them. */
+  anchor?: CouncilAnchor | null;
+  /** Why the run isn't anchored, when it isn't. */
+  anchor_note?: string | null;
+}
+
+export type CouncilCluster = "mainnet-beta" | "devnet";
+
+export interface CouncilAnchor {
+  chain: "solana";
+  cluster: CouncilCluster;
+  /** The SPL Memo program. */
+  program: string;
+  /** "nortai:council:v1 run=<run_id> head=<head_hash>" */
+  memo: string;
+  tx_signature: string;
+  payer: string;
+  sent_at: string;
+  explorer_url: string;
+}
+
+export interface CouncilAnchorCheck {
+  status: "confirmed" | "pending" | "missing" | "failed" | "mismatch" | "unreachable";
+  detail: string;
+  tx_signature: string;
+  cluster: CouncilCluster;
+  explorer_url: string;
+  slot: number | null;
+  block_time: string | null;
 }

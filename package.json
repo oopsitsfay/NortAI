@@ -14,7 +14,8 @@
     "verify": "tsx scripts/verify.ts",
     "smoke": "tsx scripts/smoke-live.ts",
     "alert-bot": "tsx scripts/alert-bot.ts",
-    "keygen": "tsx scripts/keygen.ts"
+    "keygen": "tsx scripts/keygen.ts",
+    "keygen:solana": "tsx scripts/keygen-solana.ts"
   },
   "keywords": [
     "robinhood-chain",
@@ -30,6 +31,7 @@
     "@hono/node-server": "^2.1.11",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@privy-io/react-auth": "^3.53.1",
+    "@solana/kit": "^8.6.0",
     "canonicalize": "^5.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

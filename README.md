@@ -32,6 +32,7 @@ Watched tokens and recent checks are kept in the visitor's browser. On each visi
 | `COINGECKO_API_KEY` (and `COINGECKO_API_PLAN=demo` for a Demo key) | All market data. On a Demo key, gainers and losers are worked out from the top 250 coins. |
 | `EVIDENCE_SIGNER_KEY` | The EIP-712 signing key. Without it a temporary key is made at every start, so signatures can't be tied to nortAI over time. Make one with `npm run keygen` on your own computer and add it in Vercel → Settings → Environment Variables. |
 | Redis (`KV_REST_API_URL` + `KV_REST_API_TOKEN`, or `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`) | Keeps council runs and the record's chain for 30 days across restarts, and shares the radar and token checks between server instances for a minute so CoinGecko is called less. In Vercel, add a Redis database (Upstash) from the Marketplace; it sets these for you. Without it, everything is in memory. |
+| `SOLANA_ANCHOR_KEY` (+ `SOLANA_ANCHOR_CLUSTER`, `SOLANA_ANCHOR_RPC_URL`) | Optional. Writes each council run's head hash to Solana in a Memo transaction, and verify then checks it there. Make a wallet with `npm run keygen:solana` on your own computer, send it about 0.01 SOL (each anchor costs about 0.000006 SOL), and add the secret in Vercel. `SOLANA_ANCHOR_CLUSTER=devnet` uses devnet instead of mainnet. |
 | `AI_SUMMARY_API_KEY` (+ `AI_SUMMARY_PROVIDER`, `AI_SUMMARY_MODEL`) | Optional. Lets nortAI explain the brief, the council and token checks in plain words. |
 
 `GET /v1/health` shows `signer_persistent` and `storage`. When CoinGecko errors or rate-limits, nortAI retries once and then serves its last good copy for up to 30 minutes, marked `stale`.
@@ -177,6 +178,9 @@ npm run verify -- package.json --onchain --expected-signer 0x...
 | `PORT` | No | `3000` | Standalone API server port (`npm run api`) |
 | `ROBINHOOD_RPC_URL` | No | `https://rpc.mainnet.chain.robinhood.com` | Robinhood Chain (4663) JSON-RPC (use an archive RPC like Alchemy for production) |
 | `EVIDENCE_SIGNER_KEY` | No | Ephemeral dev key | `0x`-prefixed 32-byte private key for EIP-712 attestations |
+| `SOLANA_ANCHOR_KEY` | No | Off | Funded Solana wallet (base58 secret or JSON byte array) that writes each council run's head hash to Solana |
+| `SOLANA_ANCHOR_CLUSTER` | No | `mainnet-beta` | `mainnet-beta` or `devnet` |
+| `SOLANA_ANCHOR_RPC_URL` | No | `SOLANA_RPC_URL`, else the public RPC | Solana RPC used to send and look up anchors |
 | `UTILITY_TOKEN_ADDRESS` | No | Pre-launch (`null`) | ERC-20 utility token contract on Robinhood Chain (4663) to activate hold-to-access `Holder` / `Builder` tiers |
 | `UTILITY_TOKEN_SYMBOL` | No | `NORT` | Display symbol for the utility token in `/v1/tiers` and the Explorer |
 | `HOLDER_TIER_MIN_TOKENS` | No | `10000` | Minimum whole-token balance for `Holder` tier |
@@ -203,6 +207,7 @@ The site is a Next.js app ([vercel.json](vercel.json) sets `"framework": "nextjs
    - `EVIDENCE_SIGNER_KEY` — persistent `0x` 32-byte private key so every serverless instance signs with the same EIP-712 signer address.
    - `AUTH_SECRET` — persistent random secret for verifying wallet-auth bearer tokens across instances.
    - `COINGECKO_API_KEY` for the agent council.
+   - *(Optional)* `SOLANA_ANCHOR_KEY` — a funded Solana wallet (`npm run keygen:solana`) that anchors each council run on Solana.
    - *(Optional later)* `UTILITY_TOKEN_ADDRESS`, `ROBINHOOD_RPC_URL`, `AI_SUMMARY_PROVIDER` + `AI_SUMMARY_API_KEY`.
 3. Deploy — the pages above are served by Next.js and `/v1/*` serves the CORS-enabled REST API.
 
