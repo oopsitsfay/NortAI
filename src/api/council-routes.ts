@@ -29,9 +29,7 @@ export function registerCouncilRoutes<E extends Env>(app: Hono<E>, council: Stoc
       signer_persistent: signerPersistent,
       thresholds: council.thresholds,
       storage: council.persistent ? "saved" : "memory_only",
-      anchor: council.anchor
-        ? { enabled: true, chain: "solana", cluster: council.anchor.cluster, payer: await council.anchor.payer() }
-        : { enabled: false, chain: "solana", cluster: null, payer: null },
+      anchor: await anchorStatus(council.anchor),
       runs: await council.history(),
     });
   });
@@ -127,4 +125,21 @@ export function registerCouncilRoutes<E extends Env>(app: Hono<E>, council: Stoc
     const report = council ? await council.verify(run, { expectedSigner }) : await verifyCouncilRun(run, { expectedSigner });
     return c.json(report, report.valid ? 200 : 422);
   });
+}
+
+/** The anchor's state for the status page. A key that can't sign is reported, not thrown, so the page still loads. */
+async function anchorStatus(anchor: { cluster: string; payer(): Promise<string> } | null) {
+  if (!anchor) return { enabled: false, chain: "solana", cluster: null, payer: null, error: null };
+  try {
+    return { enabled: true, chain: "solana", cluster: anchor.cluster, payer: await anchor.payer(), error: null };
+  } catch (err) {
+    const why = err instanceof Error ? err.message : String(err);
+    return {
+      enabled: false,
+      chain: "solana",
+      cluster: anchor.cluster,
+      payer: null,
+      error: `SOLANA_ANCHOR_KEY can't sign (${why}). Paste the full 64-byte secret again, or make a new one with npm run keygen:solana.`,
+    };
+  }
 }
