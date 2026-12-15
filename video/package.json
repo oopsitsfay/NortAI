@@ -6,13 +6,15 @@
   "scripts": {
     "fetch-data": "node scripts/fetch-live-data.mjs",
     "studio": "remotion studio",
-    "render": "remotion render NortAIPromo out/NortAI_Launch_Promo.mp4 --codec=h264 --crf=18",
-    "frames": "remotion render NortAIPromo out/frames --frames=50,210,335,401,415,565 --image-format=png"
+    "render": "remotion render NortAIBrandFilm out/NortAI_Brand_Film.mp4 --codec=h264 --crf=18 && remotion render NortAIDemoFilm out/NortAI_Demo_Film.mp4 --codec=h264 --crf=18",
+    "render:brand": "remotion render NortAIBrandFilm out/NortAI_Brand_Film.mp4 --codec=h264 --crf=18",
+    "render:demo": "remotion render NortAIDemoFilm out/NortAI_Demo_Film.mp4 --codec=h264 --crf=18"
   },
   "dependencies": {
     "@remotion/cli": "latest",
     "@remotion/google-fonts": "latest",
     "@remotion/transitions": "latest",
+    "geist": "^1.10.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "remotion": "latest"
