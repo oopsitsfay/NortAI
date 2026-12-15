@@ -254,7 +254,7 @@ function buildOpenApiSpec() {
       },
       "/v1/council/verify": {
         post: {
-          summary: "Verify a council record offline ({ run, expected_signer? }): hashes, links, EIP-712 signature, and a re-run of every agent and the super agent",
+          summary: "Verify a council record ({ run, expected_signer? }): hashes, links, EIP-712 signature, a re-run of every agent and the super agent, and the run's Solana memo anchor when it has one",
           responses: { "200": { description: "Valid" }, "422": { description: "Invalid" } },
         },
       },
@@ -292,7 +292,7 @@ Read-only, session-aware proof and signal layer for Stock Tokens on Robinhood Ch
 - GET /v1/tokens/{network}/{address}[?ai=false] — Rug check for any token (network: solana, base, eth, bsc): mint and freeze authority, honeypot flag, creator wallet holdings and recent sells, top holders, liquidity, pool age and buy/sell flow, with a 0-100 safety score and plain reasons. GET /v1/tokens/{address} guesses the network. GET /v1/tokens/search?q=bonk finds contract addresses. GET /v1/tokens/rules — thresholds.
 - POST /v1/wallet/scan {"wallets":["<solana wallet>"],"tokens":[{"network":"base","address":"0x…"}],"previous":{...}} — What a wallet holds and the rug risk of each token, biggest first, with alerts for what changed since the previous scan's snapshots (risk up, honeypot, liquidity pulled, creator selling, holders concentrating).
 - POST /v1/chat {"message":"is bonk safe?","context":{...}} — Chat with the agents in plain words: any token by contract or name, holders, creator wallet sells, liquidity, chart, two-token comparisons, gainers, losers, meme coins, hot pools and the market brief. Each agent replies with its findings and cards, and nortAI sums up. Send back the returned context for follow-ups like "who holds it?".
-- GET /v1/council/status · GET /v1/council/latest · GET /v1/council/runs/{id} · POST /v1/council/verify — Council setup, past runs, and offline re-verification (hashes, signature, and a full re-run of every agent).
+- GET /v1/council/status · GET /v1/council/latest · GET /v1/council/runs/{id} · POST /v1/council/verify — Council setup, past runs, and re-verification (hashes, signature, a full re-run of every agent, and the Solana memo that anchors the run's head hash when anchoring is on).
 - GET /openapi.json — OpenAPI 3.1 schema.
 
 ## Boundaries

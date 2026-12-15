@@ -19,7 +19,8 @@ import { MemoryKv, type KvStore } from "../store/kv";
 import type { AssetStateEvidence } from "../schema/types";
 import type { EvidenceService } from "../service";
 import { runAgents } from "./agents";
-import { buildCouncilRecord } from "./record";
+import { SolanaAnchor, SolanaAnchorReader } from "./anchor";
+import { buildCouncilRecord, verifyCouncilRun, type CouncilVerification } from "./record";
 import { decide, SUPER_AGENT_SYSTEM_PROMPT, superAgentPrompt } from "./super-agent";
 import {
   COUNCIL_RULES_VERSION,
@@ -140,6 +141,10 @@ export interface StockTokenCouncilOptions {
   maxRuns?: number;
   /** Where runs and the record's chain head are saved so they survive restarts (default: memory only). */
   kv?: KvStore;
+  /** Writes each run's head hash to Solana (off when not given). */
+  anchor?: SolanaAnchor | null;
+  /** Looks anchors up when verifying (default: the public RPCs). */
+  anchorReader?: SolanaAnchorReader;
 }
 
 export interface CouncilRunListing {
@@ -177,6 +182,8 @@ export class StockTokenCouncil {
   private readonly cacheKeys = new Map<string, { run: CouncilRun; atMs: number }>();
   private chainTail: Promise<unknown> = Promise.resolve();
   readonly kv: KvStore;
+  readonly anchor: SolanaAnchor | null;
+  readonly anchorReader: SolanaAnchorReader;
 
   constructor(opts: StockTokenCouncilOptions) {
     this.coingecko = opts.coingecko;
@@ -187,6 +194,25 @@ export class StockTokenCouncil {
     this.cacheTtlMs = (opts.cacheTtlSec ?? 60) * 1000;
     this.maxRuns = opts.maxRuns ?? 50;
     this.kv = opts.kv ?? new MemoryKv();
+    this.anchor = opts.anchor ?? null;
+    this.anchorReader = opts.anchorReader ?? new SolanaAnchorReader();
+  }
+
+  /**
+   * Verifies a run: everything verifyCouncilRun checks, plus its Solana anchor when it has one.
+   * A confirmed anchor adds a passing check; a wrong or failed one fails the record. One still waiting
+   * for Solana is reported without counting against the record.
+   */
+  async verify(run: CouncilRun, opts: { expectedSigner?: string } = {}): Promise<CouncilVerification> {
+    const report = await verifyCouncilRun(run, opts);
+    if (!run?.anchor || !report.head_hash) return { ...report, anchor: null };
+    const anchor = await this.anchorReader.check(run.anchor, run);
+    const checks = [...report.checks];
+    if (anchor.status === "confirmed") checks.push({ name: "solana_anchor", passed: true, detail: anchor.detail });
+    if (anchor.status === "mismatch" || anchor.status === "failed" || anchor.status === "missing") {
+      checks.push({ name: "solana_anchor", passed: false, detail: anchor.detail });
+    }
+    return { ...report, checks, valid: checks.every((c) => c.passed), anchor };
   }
 
   /** True when runs are saved somewhere that survives a restart. */
@@ -289,6 +315,15 @@ export class StockTokenCouncil {
         summaryNote,
         signerPrivateKey: this.signerPrivateKey,
       });
+      if (this.anchor) {
+        try {
+          run.anchor = await this.anchor.anchor(run);
+          run.anchor_note = null;
+        } catch (err) {
+          run.anchor = null;
+          run.anchor_note = `Not anchored on Solana: ${err instanceof Error ? err.message : String(err)}`;
+        }
+      }
       this.runs.push(run);
       if (this.runs.length > this.maxRuns) this.runs.splice(0, this.runs.length - this.maxRuns);
       this.cacheKeys.set(key, { run, atMs: nowMs });
@@ -396,5 +431,12 @@ function listing(r: CouncilRun): CouncilRunListing {
 
 /** Builds the council from environment settings (COINGECKO_API_KEY, COINGECKO_API_PLAN) and nortAI's service. */
 export function createDefaultCouncil(service: EvidenceService, coingecko: CoinGeckoClient, chat?: ChatModel, kv?: KvStore): StockTokenCouncil {
-  return new StockTokenCouncil({ coingecko, evidence: service, chat, signerPrivateKey: service.signerPrivateKey, kv });
+  return new StockTokenCouncil({
+    coingecko,
+    evidence: service,
+    chat,
+    signerPrivateKey: service.signerPrivateKey,
+    kv,
+    anchor: SolanaAnchor.fromEnv(),
+  });
 }

@@ -122,6 +122,8 @@ export interface CouncilStatusResponse {
   signer_persistent?: boolean;
   /** "saved" when runs survive restarts, "memory_only" when they don't. */
   storage?: "saved" | "memory_only";
+  /** Whether each run's head hash is written to Solana, and by which wallet. */
+  anchor?: { enabled: boolean; chain: "solana"; cluster: "mainnet-beta" | "devnet" | null; payer: string | null };
   runs: { run_id: string; checked_at: string; symbols: string[]; head_hash: string; prev_run_head: string | null }[];
 }
 

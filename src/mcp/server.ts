@@ -15,7 +15,6 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { createNortaiRuntime } from "../bootstrap";
 import { normaliseCouncilSymbols, normaliseCouncilVenues, type StockTokenCouncil } from "../council/council";
-import { verifyCouncilRun } from "../council/record";
 import type { CouncilRun } from "../council/types";
 import { normaliseWatchlist, verifyAgentSessionExport, type AgentSessionExport } from "../core/agent-session";
 import { ChatService } from "../chat/service";
@@ -305,7 +304,7 @@ function registerCouncilTools(server: McpServer, council: StockTokenCouncil) {
     "verify_council_run",
     {
       description:
-        "Verifies a council record offline: payload and entry hashes, chain links, EIP-712 signature, and a full re-run of every agent and the super agent from the logged inputs.",
+        "Verifies a council record: payload and entry hashes, chain links, EIP-712 signature, a full re-run of every agent and the super agent from the logged inputs, and, when the run was anchored, that its Solana memo transaction holds the run's head hash.",
       inputSchema: {
         run_json: z.string().describe("JSON string of a council run."),
         expected_signer: z.string().optional().describe("Optional signer address to require."),
@@ -318,7 +317,7 @@ function registerCouncilTools(server: McpServer, council: StockTokenCouncil) {
       } catch (err) {
         return fail(`Invalid JSON: ${err instanceof Error ? err.message : String(err)}`);
       }
-      return json(await verifyCouncilRun(run, { expectedSigner: expected_signer }));
+      return json(await council.verify(run, { expectedSigner: expected_signer }));
     },
   );
 

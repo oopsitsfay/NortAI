@@ -26,6 +26,7 @@ import {
   type CouncilAssetInput,
   type CouncilEntry,
   type CouncilEntryKind,
+  type CouncilAnchorCheck,
   type CouncilRun,
   type CouncilRunHeader,
   type CouncilSignature,
@@ -147,6 +148,8 @@ export interface CouncilVerification {
   head_hash: string | null;
   signer: string | null;
   checks: CouncilCheck[];
+  /** What Solana says about the run's anchor, when it has one and the verifier looked it up. */
+  anchor?: CouncilAnchorCheck | null;
 }
 
 /** Re-checks a council record offline: hashes, links, signature, and a full re-run of agents and super agent. */
