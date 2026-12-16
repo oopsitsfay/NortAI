@@ -10,3 +10,4 @@ dist/
 video/node_modules/
 video/out/
 *.tsbuildinfo
+solana-anchor-key.txt

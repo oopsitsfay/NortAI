@@ -15,7 +15,8 @@
     "smoke": "tsx scripts/smoke-live.ts",
     "alert-bot": "tsx scripts/alert-bot.ts",
     "keygen": "tsx scripts/keygen.ts",
-    "keygen:solana": "tsx scripts/keygen-solana.ts"
+    "keygen:solana": "tsx scripts/keygen-solana.ts",
+    "recover:solana": "tsx scripts/recover-solana-key.ts"
   },
   "keywords": [
     "robinhood-chain",
