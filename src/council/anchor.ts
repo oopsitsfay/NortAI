@@ -23,6 +23,13 @@ import {
 import type { CouncilAnchor, CouncilAnchorCheck, CouncilCluster } from "./types";
 
 export const MEMO_PROGRAM_ID = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
+
+/**
+ * Compute budget for an anchor. The Memo program spends compute checking and logging the memo text;
+ * 40k ran out on mainnet (ProgramFailedToComplete). 200k is the usual per-instruction default and
+ * costs 2,000 lamports at the default priority fee.
+ */
+export const ANCHOR_COMPUTE_UNITS = 200_000;
 const COMPUTE_BUDGET_PROGRAM_ID = "ComputeBudget111111111111111111111111111111";
 
 const DEFAULT_RPC: Record<CouncilCluster, string> = {
@@ -210,7 +217,7 @@ export class SolanaAnchor {
       (m) =>
         appendTransactionMessageInstructions(
           [
-            { programAddress: address(COMPUTE_BUDGET_PROGRAM_ID), data: Uint8Array.from([2, ...u32le(40_000)]) },
+            { programAddress: address(COMPUTE_BUDGET_PROGRAM_ID), data: Uint8Array.from([2, ...u32le(ANCHOR_COMPUTE_UNITS)]) },
             { programAddress: address(COMPUTE_BUDGET_PROGRAM_ID), data: Uint8Array.from([3, ...u64le(this.priority)]) },
             { programAddress: address(MEMO_PROGRAM_ID), data: new TextEncoder().encode(memo) },
           ],
