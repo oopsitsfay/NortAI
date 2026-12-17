@@ -9,6 +9,8 @@ export interface KvStore {
   readonly kind: "redis" | "memory";
   get<T>(key: string): Promise<T | null>;
   set(key: string, value: unknown, opts?: { ttlSec?: number }): Promise<void>;
+  /** Sets a value only if the key holds none, atomically across instances. True when this call set it. */
+  setIfAbsent(key: string, value: unknown, opts?: { ttlSec?: number }): Promise<boolean>;
   /** Adds to the front of a list and keeps only the first `max` items. */
   pushCapped(key: string, value: string, max: number): Promise<void>;
   /** The first `count` items of a list, newest first. */
@@ -40,6 +42,14 @@ export class MemoryKv implements KvStore {
 
   async set(key: string, value: unknown, opts: { ttlSec?: number } = {}): Promise<void> {
     this.values.set(key, { json: JSON.stringify(value), expiresAt: opts.ttlSec ? Date.now() + opts.ttlSec * 1000 : null });
+  }
+
+  async setIfAbsent(key: string, value: unknown, opts: { ttlSec?: number } = {}): Promise<boolean> {
+    // No await between the check and the write, so no other call can slip in between.
+    const v = this.values.get(key);
+    if (v && (v.expiresAt === null || Date.now() <= v.expiresAt)) return false;
+    this.values.set(key, { json: JSON.stringify(value), expiresAt: opts.ttlSec ? Date.now() + opts.ttlSec * 1000 : null });
+    return true;
   }
 
   async pushCapped(key: string, value: string, max: number): Promise<void> {
@@ -119,6 +129,12 @@ export class RedisRestKv implements KvStore {
     await this.cmd(args);
   }
 
+  async setIfAbsent(key: string, value: unknown, opts: { ttlSec?: number } = {}): Promise<boolean> {
+    const args: (string | number)[] = ["SET", key, JSON.stringify(value), "NX"];
+    if (opts.ttlSec) args.push("EX", Math.ceil(opts.ttlSec));
+    return (await this.cmd<string | null>(args)) === "OK";
+  }
+
   async pushCapped(key: string, value: string, max: number): Promise<void> {
     await this.pipeline([
       ["LPUSH", key, value],
@@ -154,7 +170,7 @@ export class RedisRestKv implements KvStore {
 
 type RedisClient = {
   get(key: string): Promise<string | null>;
-  set(key: string, value: string, opts?: { EX: number }): Promise<unknown>;
+  set(key: string, value: string, opts?: { EX?: number; NX?: boolean }): Promise<unknown>;
   lRange(key: string, start: number, stop: number): Promise<string[]>;
   multi(): { lPush(key: string, value: string): unknown; lTrim(key: string, start: number, stop: number): unknown; exec(): Promise<unknown> };
   hIncrBy(key: string, field: string, by: number): Promise<unknown>;
@@ -189,6 +205,12 @@ export class RedisUrlKv implements KvStore {
   async set(key: string, value: unknown, opts: { ttlSec?: number } = {}): Promise<void> {
     const c = await this.conn();
     await c.set(key, JSON.stringify(value), opts.ttlSec ? { EX: Math.ceil(opts.ttlSec) } : undefined);
+  }
+
+  async setIfAbsent(key: string, value: unknown, opts: { ttlSec?: number } = {}): Promise<boolean> {
+    const c = await this.conn();
+    const res = await c.set(key, JSON.stringify(value), { NX: true, ...(opts.ttlSec ? { EX: Math.ceil(opts.ttlSec) } : {}) });
+    return res === "OK";
   }
 
   async pushCapped(key: string, value: string, max: number): Promise<void> {

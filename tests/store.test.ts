@@ -147,3 +147,39 @@ describe("council runs survive a restart", () => {
     expect((await council.get(run.run_id))?.run_id).toBe(run.run_id);
   });
 });
+
+describe("council chain across instances", () => {
+  it("links concurrent runs from two instances into one chain, never forking", async () => {
+    const kv = new MemoryKv();
+    const make = () => new StockTokenCouncil({ coingecko: makeCoinGeckoClient(), evidence: makeMockService(), signerPrivateKey: SIGNER_KEY, kv });
+    const a = make();
+    const b = make();
+    const runs = await Promise.all([
+      a.run(["NVDA"], { fresh: true }),
+      b.run(["NVDA"], { fresh: true }),
+      a.run(["TSLA"], { fresh: true }),
+      b.run(["TSLA"], { fresh: true }),
+    ]);
+    const prevs = runs.map((r) => (r.entries[0]?.payload as { prev_run_head: string | null }).prev_run_head);
+    // Every parent is used once: no two runs share a parent.
+    expect(new Set(prevs).size).toBe(runs.length);
+    // Exactly one run starts the chain, and every other run links to another run in the set.
+    const heads = new Set(runs.map((r) => r.head_hash));
+    expect(prevs.filter((p) => p === null)).toHaveLength(1);
+    expect(prevs.filter((p) => p !== null).every((p) => heads.has(p!))).toBe(true);
+    for (const r of runs) expect((await verifyCouncilRun(r)).valid).toBe(true);
+    // The saved head is the end of the chain: no run links to it.
+    const head = await kv.get<{ head_hash: string }>("nortai:council:head");
+    expect(prevs).not.toContain(head?.head_hash);
+  });
+
+  it("still seals when the store can't claim the link", async () => {
+    const kv = new MemoryKv();
+    kv.setIfAbsent = async () => {
+      throw new Error("down");
+    };
+    const council = new StockTokenCouncil({ coingecko: makeCoinGeckoClient(), evidence: makeMockService(), signerPrivateKey: SIGNER_KEY, kv });
+    const run = await council.run(["NVDA"], { fresh: true });
+    expect((await verifyCouncilRun(run)).valid).toBe(true);
+  });
+});
