@@ -232,3 +232,14 @@ describe("council with a Solana anchor", () => {
     expect(next.anchor_note).toMatch(/Not anchored/);
   });
 });
+
+describe("Solana RPC errors", () => {
+  it("says plainly when the anchor wallet can't pay the fee", async () => {
+    const { describeRpcError } = await import("../src/council/anchor");
+    expect(describeRpcError({ message: "Transaction simulation failed", data: { err: "AccountNotFound" } })).toMatch(/no SOL to pay the fee \(AccountNotFound\)/);
+    expect(describeRpcError({ message: "Transaction simulation failed", data: { err: { InstructionError: [0, "Custom"] } } })).toBe(
+      'Transaction simulation failed: {"InstructionError":[0,"Custom"]}',
+    );
+    expect(describeRpcError({ message: "Blockhash not found" })).toBe("Blockhash not found");
+  });
+});
