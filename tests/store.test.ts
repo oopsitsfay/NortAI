@@ -16,6 +16,8 @@ describe("KV store", () => {
     const values = new Map<string, string>();
     const lists = new Map<string, string[]>();
     const setOpts: unknown[] = [];
+    const hashes = new Map<string, Record<string, string>>();
+    const sets = new Map<string, Set<string>>();
     let connects = 0;
     const kv = new RedisUrlKv("redis://x", async () => {
       connects++;
@@ -34,6 +36,19 @@ describe("KV store", () => {
             exec: async () => ops.forEach((o) => o()),
           };
         },
+        hIncrBy: async (k: string, f: string, by: number) => {
+          const h = hashes.get(k) ?? {};
+          h[f] = String(Number(h[f] ?? 0) + by);
+          hashes.set(k, h);
+        },
+        hGetAll: async (k: string) => hashes.get(k) ?? {},
+        pfAdd: async (k: string, m: string) => {
+          const s = sets.get(k) ?? new Set<string>();
+          s.add(m);
+          sets.set(k, s);
+        },
+        pfCount: async (k: string) => sets.get(k)?.size ?? 0,
+        expire: async () => 1,
       };
     });
     await kv.set("a", { n: 1 }, { ttlSec: 60 });
@@ -42,6 +57,13 @@ describe("KV store", () => {
     expect(setOpts).toEqual([{ EX: 60 }]);
     for (const v of ["1", "2", "3"]) await kv.pushCapped("l", v, 2);
     expect(await kv.list("l", 10)).toEqual(["3", "2"]);
+    await kv.hincr("h", "a");
+    await kv.hincr("h", "a", 2);
+    expect(await kv.hgetall("h")).toEqual({ a: 3 });
+    await kv.addUnique("u", "x");
+    await kv.addUnique("u", "x", { ttlSec: 10 });
+    await kv.addUnique("u", "y");
+    expect(await kv.countUnique("u")).toBe(2);
     expect(connects).toBe(1);
   });
 
@@ -50,7 +72,13 @@ describe("KV store", () => {
     const kv = new RedisUrlKv("redis://x", async () => {
       tries++;
       if (tries === 1) throw new Error("down");
-      return { get: async () => JSON.stringify(7), set: async () => {}, lRange: async () => [], multi: () => ({ lPush() {}, lTrim() {}, exec: async () => {} }) };
+      return { get: async () => JSON.stringify(7), set: async () => {}, lRange: async () => [], multi: () => ({ lPush() {}, lTrim() {}, exec: async () => {} }),
+        hIncrBy: async () => 0,
+        hGetAll: async () => ({}),
+        pfAdd: async () => 0,
+        pfCount: async () => 0,
+        expire: async () => 0,
+      };
     });
     await expect(kv.get("k")).rejects.toThrow("down");
     expect(await kv.get("k")).toBe(7);

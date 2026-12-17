@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { href: "/check", label: "Rug check" },
   { href: "/chat", label: "Chat" },
   { href: "/agent", label: "My agent" },
+  { href: "/stats", label: "Stats" },
 ];
 
 const CTA = { href: "/#council", label: "Run the council", short: "Run council" };

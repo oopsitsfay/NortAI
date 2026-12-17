@@ -7,7 +7,9 @@ import { CoinGeckoClient } from "./adapters/coingecko";
 import { createApp } from "./api/app";
 import { createDefaultCouncil, type StockTokenCouncil } from "./council/council";
 import { EvidenceService } from "./service";
+import { createHash, randomBytes } from "node:crypto";
 import { createKvFromEnv, type KvStore } from "./store/kv";
+import { UsageTracker } from "./store/usage";
 
 const PRIVATE_KEY_RE = /^0x[0-9a-fA-F]{64}$/;
 
@@ -19,6 +21,7 @@ export interface NortaiRuntime {
   coingecko: CoinGeckoClient;
   /** False when the signing key was made up at start, so signatures change on every restart. */
   signerPersistent: boolean;
+  usage: UsageTracker;
   app: ReturnType<typeof createApp>;
 }
 
@@ -45,6 +48,13 @@ export function createNortaiRuntime(env: Record<string, string | undefined> = pr
   const service = new EvidenceService({ signerPrivateKey, interpreter });
   const coingecko = new CoinGeckoClient();
   const council = createDefaultCouncil(service, coingecko, interpreter.chat, kv);
-  const app = createApp(service, { council, signerPersistent, kv });
-  return { service, council, kv, interpreter, coingecko, signerPersistent, app };
+  // Callers are counted by a salted hash of their IP. The salt comes from USAGE_SALT, else is derived from
+  // the signing key so it stays the same across instances; with neither it is random for this instance.
+  const salt =
+    env.USAGE_SALT?.trim() ||
+    (signerPersistent ? createHash("sha256").update(`nortai-usage:${signerPrivateKey}`).digest("hex") : randomBytes(16).toString("hex"));
+  const usage = new UsageTracker(kv, salt);
+  council.onSealed = (run) => usage.recordRun(run);
+  const app = createApp(service, { council, signerPersistent, kv, usage });
+  return { service, council, kv, interpreter, coingecko, signerPersistent, usage, app };
 }

@@ -438,8 +438,9 @@ function registerCouncilTools(server: McpServer, council: StockTokenCouncil) {
 // Launch stdio transport when invoked directly as a CLI entrypoint.
 const isMain = import.meta.url === `file://${process.argv[1]}`;
 if (isMain) {
-  const { service, council } = createNortaiRuntime();
-  const server = createMcpServer(service, council);
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+  void (async () => {
+    const { service, council } = createNortaiRuntime();
+    const server = createMcpServer(service, council);
+    await server.connect(new StdioServerTransport());
+  })();
 }

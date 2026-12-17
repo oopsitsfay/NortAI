@@ -14,6 +14,8 @@ import { registerAgentRoutes } from "./agent-routes";
 import { registerChatRoutes } from "./chat-routes";
 import { registerRadarRoutes } from "./radar-routes";
 import type { KvStore } from "../store/kv";
+import { classifySource, usageContext, type UsageTracker } from "../store/usage";
+import { matchedRoutes } from "hono/route";
 
 type AppEnv = {
   Variables: {
@@ -34,6 +36,7 @@ function buildOpenApiSpec() {
     paths: {
       "/": { get: { summary: "Live Stock Token Proof Explorer web UI", responses: { "200": { description: "HTML Explorer" } } } },
       "/v1/health": { get: { summary: "Service health, signer identity, and token-gating mode", responses: { "200": { description: "Health object" } } } },
+      "/v1/stats": { get: { summary: "Live usage: API and MCP calls, distinct callers, sources, endpoints, council verdicts and Solana anchors (no IPs or hashes)", responses: { "200": { description: "Usage snapshot" } } } },
       "/v1/tiers": { get: { summary: "Utility token tiers, rate limits, bulk caps, and caller's resolved tier", responses: { "200": { description: "Tier configuration" } } } },
       "/v1/auth/nonce": { post: { summary: "Request a one-time EIP-191 non-custodial wallet sign-in nonce", responses: { "200": { description: "Challenge message" } } } },
       "/v1/auth/verify": { post: { summary: "Verify wallet signature, read on-chain ERC-20 balanceOf(), and issue tier bearer token", responses: { "200": { description: "Bearer token and tier" } } } },
@@ -283,12 +286,36 @@ function buildOpenApiSpec() {
 
 function buildLlmsTxt(service: EvidenceService) {
   const tiers = service.tokenGate.describePublicTiers();
-  return `# NortAI — Agent-Readable Financial Infrastructure
+  return `# nort
 
-Read-only, session-aware proof and signal layer for Stock Tokens on Robinhood Chain (chain ID ${ROBINHOOD_CHAIN_ID}).
+An agent council that checks a trade before an agent makes it. Price, peg, liquidity and market agents read live CoinGecko
+data for stock tokens on Solana (xStocks), a super agent gives one verdict, and a guardrail answers allow, caution or block
+from the real Jupiter price impact. Every run is a signed (EIP-712), hash-chained record, and run heads are anchored on
+Solana with a memo. Also: rug checks for any token, a market radar and chat with the agents.
 
-## Endpoints
-- GET / — Live Stock Token Proof Explorer web UI
+Open to any agent. No key, no sign-up. Free tier: 30 requests a minute per caller.
+
+## Start here
+- MCP (Streamable HTTP, stateless, no key): https://nortai.vercel.app/mcp
+  Claude Code: claude mcp add --transport http nortai https://nortai.vercel.app/mcp
+  Tools to try first: check_trade, run_stock_token_council, list_solana_stock_tokens, check_token, ask_nortai, verify_council_run.
+- Before a swap (REST): GET /v1/council/check-trade?side=buy&symbol=NVDA&amount_usd=10000
+  → { action: allow | caution | block, reasons, estimate.price_impact_pct, run_id, head_hash, anchor }
+- Live usage of this server: GET /v1/stats (calls, distinct callers, sources, verdicts, anchors) · page: /stats
+
+## Council and trade guardrail (Solana)
+- GET|POST /v1/council/check-trade — Pre-trade guardrail for agents: { symbol, side, amount_usd } → allow / caution / block with reasons and estimated price impact, sealed in the signed record. MCP tool: check_trade.
+- GET /v1/council[?symbols=NVDA,TSLA&venues=solana,robinhood_chain&summary=false&fresh=true] — Stock token council: price, peg, liquidity and market agents check each stock token on Solana (xStocks, default) and optionally Robinhood Chain using CoinGecko data and nortAI's signed proof; a super agent writes one plain verdict per ticker. Every input, finding and decision is in a signed, hash-linked record.
+- GET /v1/council/tokens — Every stock token live on Solana the council accepts. MCP tool: list_solana_stock_tokens.
+- GET /v1/council/status · GET /v1/council/latest · GET /v1/council/runs/{id} · POST /v1/council/verify — Council setup, past runs, and re-verification (hashes, signature, a full re-run of every agent, and the Solana memo that anchors the run's head hash when anchoring is on).
+
+## Any token, markets and chat
+- GET /v1/tokens/{network}/{address}[?ai=false] — Rug check for any token (network: solana, base, eth, bsc): mint and freeze authority, honeypot flag, creator wallet holdings and recent sells, top holders, liquidity, pool age and buy/sell flow, with a 0-100 safety score and plain reasons. GET /v1/tokens/{address} guesses the network. GET /v1/tokens/search?q=bonk finds contract addresses. GET /v1/tokens/rules — thresholds.
+- GET /v1/markets[?ai=false] — Market radar: top gainers and losers, meme coins and trending Solana pools from CoinGecko, plus nortAI's brief (each agent's line and one overall mood). GET /v1/markets/pools/{address}/trades — latest trades in one pool. GET /v1/markets/rules — brief thresholds.
+- POST /v1/wallet/scan {"wallets":["<solana wallet>"],"tokens":[{"network":"base","address":"0x…"}],"previous":{...}} — What a wallet holds and the rug risk of each token, biggest first, with alerts for what changed since the previous scan's snapshots (risk up, honeypot, liquidity pulled, creator selling, holders concentrating).
+- POST /v1/chat {"message":"is bonk safe?","context":{...}} — Chat with the agents in plain words: any token by contract or name, holders, creator wallet sells, liquidity, chart, two-token comparisons, gainers, losers, meme coins, hot pools and the market brief. Each agent replies with its findings and cards, and nortAI sums up. Send back the returned context for follow-ups like "who holds it?".
+
+## Robinhood Chain proof layer (older, still served)
 - GET /v1/session[?at=ISO8601] — Current Robinhood end-user session, Chainlink 24/5 oracle clock, and CET/CEST tokenization window (computed from documented rules only).
 - GET /v1/assets[?with_feeds=true] — Official Robinhood Chain Stock Tokens (212 total) and matched Chainlink feeds.
 - GET /v1/assets/{symbolOrAddress}/state[?explain=true] — Signed evidence package (${SCHEMA_ID}) separating observations, derivations, signals, and an optional verifiable AI summary (model_interpretation).
@@ -300,18 +327,10 @@ Read-only, session-aware proof and signal layer for Stock Tokens on Robinhood Ch
 - GET /v1/agent-sessions/{id}/states[?only_changed=true] — Signed states for the watchlist, each bound to the session's hash-chained transcript, with change flags since the last read.
 - PUT|PATCH /v1/agent-sessions/{id}/watchlist · GET /v1/agent-sessions/{id}[/transcript|/export] · DELETE /v1/agent-sessions/{id}
 - POST /v1/agent-sessions/import — Restore a saved export after hash-chain verification · POST /v1/agent-sessions/verify — Verify an export offline.
-- GET /v1/council[?symbols=NVDA,TSLA&venues=solana,robinhood_chain&summary=false&fresh=true] — Stock token council: price, peg, liquidity and market agents check each stock token on Solana (xStocks, default) and optionally Robinhood Chain using CoinGecko data and nortAI's signed proof; a super agent writes one plain verdict per ticker. Every input, finding and decision is in a signed, hash-linked record.
-- GET /v1/markets[?ai=false] — Market radar: top gainers and losers, meme coins and trending Solana pools from CoinGecko, plus nortAI's brief (each agent's line and one overall mood). GET /v1/markets/pools/{address}/trades — latest trades in one pool. GET /v1/markets/rules — brief thresholds.
-- GET /v1/tokens/{network}/{address}[?ai=false] — Rug check for any token (network: solana, base, eth, bsc): mint and freeze authority, honeypot flag, creator wallet holdings and recent sells, top holders, liquidity, pool age and buy/sell flow, with a 0-100 safety score and plain reasons. GET /v1/tokens/{address} guesses the network. GET /v1/tokens/search?q=bonk finds contract addresses. GET /v1/tokens/rules — thresholds.
-- POST /v1/wallet/scan {"wallets":["<solana wallet>"],"tokens":[{"network":"base","address":"0x…"}],"previous":{...}} — What a wallet holds and the rug risk of each token, biggest first, with alerts for what changed since the previous scan's snapshots (risk up, honeypot, liquidity pulled, creator selling, holders concentrating).
-- POST /v1/chat {"message":"is bonk safe?","context":{...}} — Chat with the agents in plain words: any token by contract or name, holders, creator wallet sells, liquidity, chart, two-token comparisons, gainers, losers, meme coins, hot pools and the market brief. Each agent replies with its findings and cards, and nortAI sums up. Send back the returned context for follow-ups like "who holds it?".
-- POST /v1/council/check-trade — Pre-trade guardrail for agents: { symbol, side, amount_usd } → allow / caution / block with reasons and estimated price impact, sealed in the signed record. MCP tool: check_trade.
-- GET /v1/council/tokens — Every stock token live on Solana the council accepts. MCP tool: list_solana_stock_tokens.
-- GET /v1/council/status · GET /v1/council/latest · GET /v1/council/runs/{id} · POST /v1/council/verify — Council setup, past runs, and re-verification (hashes, signature, a full re-run of every agent, and the Solana memo that anchors the run's head hash when anchoring is on).
 - GET /openapi.json — OpenAPI 3.1 schema.
 
 ## Boundaries
-- Strictly read-only. No custody, no transaction signing, no financial advice.
+- Read-only for callers. No custody and no transaction signing for you; the only transaction nort sends is its own Solana memo anchor. Not financial advice.
 - Never conflate raw underlying-equity quotes with multiplier-adjusted Stock Token prices.
 `;
 }
@@ -326,7 +345,12 @@ export interface CreateAppOptions {
   signerPersistent?: boolean;
   /** Shared store, reported on /v1/health and used for caching. */
   kv?: KvStore;
+  /** Public usage counters, served on /v1/stats. */
+  usage?: UsageTracker;
 }
+
+/** Paths left out of the usage counts: the stats themselves and health probes. */
+const UNCOUNTED_PATHS = new Set(["/v1/stats", "/v1/health"]);
 
 export function createApp(service: EvidenceService, opts: CreateAppOptions = {}): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
@@ -391,6 +415,40 @@ export function createApp(service: EvidenceService, opts: CreateAppOptions = {})
     await next();
   });
 
+  // Usage counters for /stats. The request's source is kept in async context so a council run sealed while
+  // answering it is labelled with it. Counting happens after the answer and never fails a request.
+  if (opts.usage) {
+    const usage = opts.usage;
+    app.use("/v1/*", async (c, next) => {
+      if (c.req.method === "OPTIONS" || UNCOUNTED_PATHS.has(c.req.path)) return next();
+      const source = classifySource({
+        path: c.req.path,
+        secFetchSite: c.req.header("sec-fetch-site"),
+        secFetchMode: c.req.header("sec-fetch-mode"),
+        userAgent: c.req.header("user-agent"),
+        mcp: c.req.header("x-nortai-source") === "mcp",
+      });
+      await usageContext.run({ source }, next);
+      if (c.res.status === 404) return;
+      // The route pattern (/v1/council/runs/:id), never the raw path, so ids don't each get their own counter.
+      let route = "";
+      try {
+        route = matchedRoutes(c).filter((r) => r.method !== "ALL").at(-1)?.path ?? "";
+      } catch {
+        route = "";
+      }
+      if (!route) route = "other";
+      const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? c.req.header("x-real-ip") ?? null;
+      await usage.recordCall({ method: c.req.method, route, source, ip }).catch(() => undefined);
+    });
+
+    app.get("/v1/stats", async (c) => {
+      const days = Math.min(Math.max(Number(c.req.query("days") ?? 14) || 14, 1), 40);
+      c.header("Cache-Control", "public, max-age=15");
+      return c.json(await usage.snapshot({ days }));
+    });
+  }
+
   // API index: the web UI is the Next.js app; this standalone server is API-only.
   app.get("/", (c) =>
     c.json({
@@ -404,6 +462,8 @@ export function createApp(service: EvidenceService, opts: CreateAppOptions = {})
         assets: "/v1/assets",
         openapi: "/openapi.json",
         llms: "/llms.txt",
+        stats: "/v1/stats",
+        mcp: "/mcp",
       },
     }),
   );
