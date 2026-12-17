@@ -100,9 +100,23 @@ async function rpcCall<T>(fetchImpl: FetchLike, url: string, method: string, par
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`Solana RPC ${method} answered HTTP ${res.status}`);
-  const body = (await res.json()) as { result?: T; error?: { message?: string } };
-  if (body.error) throw new Error(`Solana RPC ${method}: ${body.error.message ?? "error"}`);
+  const body = (await res.json()) as { result?: T; error?: RpcError };
+  if (body.error) throw new Error(`Solana RPC ${method}: ${describeRpcError(body.error)}`);
   return body.result as T;
+}
+
+type RpcError = { message?: string; data?: { err?: unknown; logs?: unknown } };
+
+/** Adds the reason a simulation failed, in plain words when it's a known one (an empty or missing fee payer). */
+export function describeRpcError(error: RpcError): string {
+  const message = error.message ?? "error";
+  const err = error.data?.err;
+  if (err === undefined || err === null) return message;
+  const code = typeof err === "string" ? err : JSON.stringify(err);
+  if (code === "AccountNotFound" || code === "InsufficientFundsForFee" || code === "InsufficientFundsForRent") {
+    return `${message}: the anchor wallet has no SOL to pay the fee (${code}). Send a little SOL to the payer address.`;
+  }
+  return `${message}: ${code.slice(0, 200)}`;
 }
 
 function u32le(n: number): Uint8Array {
