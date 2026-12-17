@@ -260,6 +260,9 @@ export class StockTokenCouncil {
   }
 
   /** True when runs are saved somewhere that survives a restart. */
+  /** Called once for every newly sealed run (not for cached answers). Used for public usage counts. */
+  onSealed: ((run: CouncilRun) => void | Promise<void>) | null = null;
+
   get persistent(): boolean {
     return this.kv.kind !== "memory";
   }
@@ -382,6 +385,7 @@ export class StockTokenCouncil {
       if (this.runs.length > this.maxRuns) this.runs.splice(0, this.runs.length - this.maxRuns);
       if (!trade) this.cacheKeys.set(key, { run, atMs: nowMs });
       await this.save(run);
+      if (this.onSealed) await Promise.resolve(this.onSealed(run)).catch(() => undefined);
       return run;
     });
     this.chainTail = sealed.catch(() => undefined);

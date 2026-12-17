@@ -13,6 +13,14 @@ export interface KvStore {
   pushCapped(key: string, value: string, max: number): Promise<void>;
   /** The first `count` items of a list, newest first. */
   list(key: string, count: number): Promise<string[]>;
+  /** Adds `by` to a counter field in a hash. */
+  hincr(key: string, field: string, by?: number): Promise<void>;
+  /** Every field of a counter hash. */
+  hgetall(key: string): Promise<Record<string, number>>;
+  /** Adds a member to an approximate distinct count (HyperLogLog in Redis). */
+  addUnique(key: string, member: string, opts?: { ttlSec?: number }): Promise<void>;
+  /** How many distinct members were added. */
+  countUnique(key: string): Promise<number>;
 }
 
 export class MemoryKv implements KvStore {
@@ -41,6 +49,29 @@ export class MemoryKv implements KvStore {
 
   async list(key: string, count: number): Promise<string[]> {
     return (this.lists.get(key) ?? []).slice(0, count);
+  }
+
+  private readonly hashes = new Map<string, Map<string, number>>();
+  private readonly sets = new Map<string, Set<string>>();
+
+  async hincr(key: string, field: string, by = 1): Promise<void> {
+    const h = this.hashes.get(key) ?? new Map<string, number>();
+    h.set(field, (h.get(field) ?? 0) + by);
+    this.hashes.set(key, h);
+  }
+
+  async hgetall(key: string): Promise<Record<string, number>> {
+    return Object.fromEntries(this.hashes.get(key) ?? []);
+  }
+
+  async addUnique(key: string, member: string): Promise<void> {
+    const set = this.sets.get(key) ?? new Set<string>();
+    set.add(member);
+    this.sets.set(key, set);
+  }
+
+  async countUnique(key: string): Promise<number> {
+    return this.sets.get(key)?.size ?? 0;
   }
 }
 
@@ -98,6 +129,27 @@ export class RedisRestKv implements KvStore {
   async list(key: string, count: number): Promise<string[]> {
     return (await this.cmd<string[]>(["LRANGE", key, 0, count - 1])) ?? [];
   }
+
+  async hincr(key: string, field: string, by = 1): Promise<void> {
+    await this.cmd(["HINCRBY", key, field, by]);
+  }
+
+  async hgetall(key: string): Promise<Record<string, number>> {
+    const flat = (await this.cmd<string[] | null>(["HGETALL", key])) ?? [];
+    const out: Record<string, number> = {};
+    for (let i = 0; i + 1 < flat.length; i += 2) out[flat[i]!] = Number(flat[i + 1]);
+    return out;
+  }
+
+  async addUnique(key: string, member: string, opts: { ttlSec?: number } = {}): Promise<void> {
+    const cmds: (string | number)[][] = [["PFADD", key, member]];
+    if (opts.ttlSec) cmds.push(["EXPIRE", key, Math.ceil(opts.ttlSec)]);
+    await this.pipeline(cmds);
+  }
+
+  async countUnique(key: string): Promise<number> {
+    return Number((await this.cmd<number | null>(["PFCOUNT", key])) ?? 0);
+  }
 }
 
 type RedisClient = {
@@ -105,6 +157,11 @@ type RedisClient = {
   set(key: string, value: string, opts?: { EX: number }): Promise<unknown>;
   lRange(key: string, start: number, stop: number): Promise<string[]>;
   multi(): { lPush(key: string, value: string): unknown; lTrim(key: string, start: number, stop: number): unknown; exec(): Promise<unknown> };
+  hIncrBy(key: string, field: string, by: number): Promise<unknown>;
+  hGetAll(key: string): Promise<Record<string, string>>;
+  pfAdd(key: string, member: string): Promise<unknown>;
+  pfCount(key: string): Promise<number>;
+  expire(key: string, seconds: number): Promise<unknown>;
 };
 
 /** Redis over its own protocol, from a redis:// or rediss:// URL. One connection per server instance, opened on first use. */
@@ -143,6 +200,25 @@ export class RedisUrlKv implements KvStore {
 
   async list(key: string, count: number): Promise<string[]> {
     return (await (await this.conn()).lRange(key, 0, count - 1)) ?? [];
+  }
+
+  async hincr(key: string, field: string, by = 1): Promise<void> {
+    await (await this.conn()).hIncrBy(key, field, by);
+  }
+
+  async hgetall(key: string): Promise<Record<string, number>> {
+    const raw = (await (await this.conn()).hGetAll(key)) ?? {};
+    return Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Number(v)]));
+  }
+
+  async addUnique(key: string, member: string, opts: { ttlSec?: number } = {}): Promise<void> {
+    const c = await this.conn();
+    await c.pfAdd(key, member);
+    if (opts.ttlSec) await c.expire(key, Math.ceil(opts.ttlSec));
+  }
+
+  async countUnique(key: string): Promise<number> {
+    return Number(await (await this.conn()).pfCount(key));
   }
 }
 

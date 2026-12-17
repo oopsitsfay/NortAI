@@ -11,6 +11,7 @@ const COUNCIL_LINKS = [
   { href: "/check", label: "Rug check any token" },
   { href: "/chat", label: "Chat with the agents" },
   { href: "/agent", label: "Your watch agent" },
+  { href: "/stats", label: "Live usage" },
 ];
 
 export function Footer() {

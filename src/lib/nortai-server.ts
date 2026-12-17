@@ -10,3 +10,4 @@ if (!g.__nortaiRuntime) g.__nortaiRuntime = createNortaiRuntime();
 export const nortaiService = g.__nortaiRuntime.service;
 export const nortaiApp = g.__nortaiRuntime.app;
 export const nortaiCouncil = g.__nortaiRuntime.council;
+export const nortaiUsage = g.__nortaiRuntime.usage;
