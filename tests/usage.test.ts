@@ -126,3 +126,47 @@ describe("hosted MCP over HTTP", () => {
     expect((await handleMcpRequest(new Request("http://x/mcp", { method: "OPTIONS" }), deps)).status).toBe(204);
   });
 });
+
+describe("MCP client names", () => {
+  it("keeps only a clean app name and counts connections and callers", async () => {
+    const { clientLabel } = await import("../src/store/usage.js");
+    expect(clientLabel("claude-ai")).toBe("Claude");
+    expect(clientLabel("Cursor")).toBe("Cursor");
+    expect(clientLabel("my <script>agent</script> v2!!")).toBe("my scriptagentscript v2");
+    expect(clientLabel(42)).toBe("unknown");
+    expect(clientLabel("x".repeat(80))).toHaveLength(32);
+
+    const { handleMcpRequest, mcpClientNames } = await import("../src/mcp/http.js");
+    expect(mcpClientNames([{ method: "initialize", params: { clientInfo: { name: "cursor", version: "1" } } }, { method: "tools/list" }])).toEqual(["cursor"]);
+
+    const usage = new UsageTracker(new MemoryKv(), "salt");
+    const deps = { service: makeMockService(), usage };
+    const init = (name: string, ip: string) =>
+      handleMcpRequest(
+        new Request("http://x/mcp", {
+          method: "POST",
+          headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "x-forwarded-for": ip },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name, version: "9.9" } } }),
+        }),
+        deps,
+      );
+    await init("claude-ai", "1.1.1.1");
+    await init("claude-ai", "1.1.1.1");
+    await init("claude-ai", "2.2.2.2");
+    await init("cursor", "3.3.3.3");
+    const snap = await usage.snapshot();
+    expect(snap.mcp_clients).toEqual([
+      { name: "Claude", connections: 3, callers: 2 },
+      { name: "Cursor", connections: 1, callers: 1 },
+    ]);
+    expect(JSON.stringify(snap)).not.toContain("9.9");
+  });
+
+  it("caps the number of distinct names", async () => {
+    const usage = new UsageTracker(new MemoryKv(), "salt");
+    for (let i = 0; i < 65; i++) await usage.recordClient(`bot-${i}`, null);
+    const names = (await usage.snapshot()).mcp_clients.map((c) => c.name);
+    expect((await usage.snapshot()).mcp_clients.find((c) => c.name === "other")?.connections).toBe(5);
+    expect(names.length).toBeLessThanOrEqual(20);
+  });
+});

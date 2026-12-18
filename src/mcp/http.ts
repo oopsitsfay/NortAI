@@ -44,6 +44,14 @@ export function mcpCallLabels(body: unknown): string[] {
   return out;
 }
 
+/** The app names sent with initialize requests (clientInfo.name), the only part of clientInfo that is kept. */
+export function mcpClientNames(body: unknown): unknown[] {
+  const msgs = Array.isArray(body) ? body : [body];
+  return msgs
+    .filter((m) => m && typeof m === "object" && (m as { method?: unknown }).method === "initialize")
+    .map((m) => (m as { params?: { clientInfo?: { name?: unknown } } }).params?.clientInfo?.name);
+}
+
 const INFO = {
   name: "nortai",
   transport: "streamable-http",
@@ -92,6 +100,8 @@ export async function handleMcpRequest(req: Request, deps: McpHttpDeps): Promise
   try {
     const res = await usageContext.run({ source: "mcp" }, () => transport.handleRequest(req, { parsedBody: body }));
     if (deps.usage) {
+      const ids = mcpClientNames(body);
+      await Promise.all(ids.map((n) => deps.usage!.recordClient(n, ip))).catch(() => undefined);
       await Promise.all(mcpCallLabels(body).map((route) => deps.usage!.recordCall({ method: "MCP", route, source: "mcp", ip }))).catch(() => undefined);
     }
     return withCors(res);
