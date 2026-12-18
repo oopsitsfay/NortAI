@@ -5,18 +5,33 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { NortAIMark } from "./brand-mark";
 
 const NAV_ITEMS = [
   { href: "/#council", label: "Council" },
-  { href: "/#markets", label: "Markets" },
+  { href: "/#guardrail", label: "Guardrail" },
   { href: "/check", label: "Rug check" },
   { href: "/chat", label: "Chat" },
   { href: "/agent", label: "My agent" },
-  { href: "/stats", label: "Stats" },
+  { href: "/#for-agents", label: "For agents" },
 ];
 
-const CTA = { href: "/#council", label: "Run the council", short: "Run council" };
+const CTA = { href: "/#for-agents", label: "Plug in your agent", short: "Plug in" };
+
+/** Total API and MCP calls, from the public counters. /v1/stats isn't counted itself. */
+function useLiveCalls(): number | null {
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => {
+    let stop = false;
+    fetch("/v1/stats", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => !stop && typeof j?.calls?.total === "number" && setN(j.calls.total))
+      .catch(() => undefined);
+    return () => {
+      stop = true;
+    };
+  }, []);
+  return n;
+}
 
 function isActive(href: string, pathname: string): boolean {
   if (href.includes("#")) return false;
@@ -39,6 +54,7 @@ export function Navbar() {
   const [etTime, setEtTime] = useState<string>("--:--:--");
   const [mobileOpen, setMobileOpen] = useState(false);
   const cta = CTA;
+  const calls = useLiveCalls();
 
   // Close the mobile menu whenever the route changes.
   useEffect(() => {
@@ -63,22 +79,18 @@ export function Navbar() {
   }, []);
 
   return (
-    <header className="sticky top-3 z-40 mx-auto w-full max-w-[1220px] px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-3 z-40 mx-auto w-full max-w-[1260px] px-4 sm:px-6 lg:px-8">
       <div className="glass-panel flex h-[58px] items-center justify-between gap-3 rounded-2xl md:rounded-full px-3.5 sm:px-5">
         {/* Left Brand Lockup */}
-        <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-          <NortAIMark
-            size="sm"
-            className="transition-transform group-hover:scale-[1.04]"
-          />
-          <span className="flex items-center gap-2">
-            <span className="text-[16px] font-semibold tracking-[-0.025em] text-foreground">
-              NortAI
-              <span className="text-emerald-accent">.</span>
-            </span>
-            <span className="hidden lg:inline-block rounded-full border border-border bg-card/75 px-2 py-0.5 font-mono text-[11px] font-medium tracking-[0.12em] text-muted-foreground">
-              SOLANA · AGENTS
-            </span>
+        <Link href="/" className="group flex shrink-0 items-center gap-2.5" aria-label="nort home">
+          <span className="flex size-8 items-center justify-center rounded-[9px] border border-border-strong bg-card transition-transform group-hover:scale-[1.04]">
+            <svg viewBox="0 0 32 32" className="size-[22px]" fill="none" aria-hidden="true">
+              <path d="M7.5 24.5V8.25L21.5 23.75V14.25" stroke="currentColor" strokeWidth="3.1" strokeLinecap="square" />
+              <path d="M21.5 5.5L23.15 9.35L27 11L23.15 12.65L21.5 16.5L19.85 12.65L16 11L19.85 9.35L21.5 5.5Z" fill="#19D38F" />
+            </svg>
+          </span>
+          <span className="font-display text-[20px] font-semibold tracking-[-0.04em] text-foreground">
+            nort<span className="text-emerald-accent">.</span>
           </span>
         </Link>
 
@@ -109,18 +121,18 @@ export function Navbar() {
 
         {/* Right Controls (clean — no theme or palette toggles) */}
         <div className="flex items-center gap-2">
-          <div
-            className="hidden xl:flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-1 font-mono text-[11px] text-muted-foreground tabular-nums"
-            title="Live US Eastern Time (NYSE session clock)"
+          <Link
+            href="/stats"
+            className="hidden lg:flex items-center gap-1.5 rounded-full border border-border bg-card/70 px-3 py-1 font-mono text-[11px] text-muted-foreground tabular-nums hover:text-foreground"
+            title={`Live usage · ${etTime} ET`}
           >
-            <span className="size-1.5 rounded-full bg-emerald-accent" aria-hidden="true" />
-            <span className="text-foreground font-medium">{etTime}</span>
-            <span>ET</span>
-          </div>
+            <span className="live-dot size-1.5 rounded-full bg-emerald-accent" aria-hidden="true" />
+            {calls === null ? "live" : <>live · <span className="font-medium text-foreground">{calls.toLocaleString("en-US")}</span> calls</>}
+          </Link>
 
           <Link
             href={cta.href}
-            className="hidden sm:inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-4 text-[12.5px] font-medium text-primary-foreground hover:opacity-90 transition-opacity"
+            className="hidden sm:inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-[0_8px_30px_-10px_rgba(25,211,143,0.7)] transition-transform hover:-translate-y-px"
           >
             {cta.label}
             <ArrowUpRight className="size-3.5" />

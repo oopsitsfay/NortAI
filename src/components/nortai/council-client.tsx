@@ -4,14 +4,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   AlertTriangle,
   Anchor,
-  ArrowRight,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Database,
   ExternalLink,
-  Gauge,
-  Hash,
   Loader2,
   MinusCircle,
   Pause,
@@ -19,9 +15,6 @@ import {
   Play,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
-  TrendingDown,
-  TrendingUp,
   X as XIcon,
   XCircle,
 } from "lucide-react";
@@ -48,9 +41,9 @@ import { cn } from "@/lib/utils";
 import { Mascot, type MascotName } from "./mascot";
 import { TokenSearch, useStockTokens } from "./token-picker";
 import { TradeGuardrail } from "./trade-guardrail";
-import { CountUp, Reveal, Typewriter, useInView, usePrefersReducedMotion } from "./motion";
-import { BriefSection, fmtPct, fmtPrice, MoversSection, PoolsSection } from "./market-radar";
-import { ToolsSection } from "./tools-section";
+import { CountUp, Reveal, Typewriter, usePrefersReducedMotion } from "./motion";
+import { BriefSection, MoversSection, PoolsSection } from "./market-radar";
+import { AnyToken, ComingNext, FinalCta, ForAgents, Hero, HowItWorks, LiveNumbers, SecHead, TokenTape } from "./home/sections";
 import type { MarketRadar } from "@/markets/radar";
 
 const DEFAULT_SYMBOLS = ["NVDA", "TSLA", "AAPL", "GOOGL", "AMZN"] as const;
@@ -146,33 +139,12 @@ const AGENT_ORDER: AgentKey[] = ["price", "peg", "liquidity", "market", "super"]
 const SPEAKERS: AgentName[] = ["price", "peg", "liquidity", "market"];
 
 /** Lines the stage plays before the first run comes back, so it never sits empty. */
-const PLACEHOLDER_LINES: Record<AgentName, string> = {
-  price: "reading the last trade…",
-  peg: "comparing with one real share…",
-  liquidity: "measuring the pools…",
-  market: "checking the market clocks…",
-};
 
 function venueOf(f: AgentFinding): string {
   return f.venue === "both" ? "Across chains" : VENUE_LABEL[f.venue];
 }
 
-function timeAgo(iso: string, now: number): string {
-  const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
-  if (s < 60) return `${s}s ago`;
-  const m = Math.round(s / 60);
-  if (m < 60) return `${m} min ago`;
-  return `${Math.round(m / 60)} h ago`;
-}
 
-function useNow(intervalMs = 1000): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), intervalMs);
-    return () => window.clearInterval(id);
-  }, [intervalMs]);
-  return now;
-}
 
 function TonePill({ tone, className }: { tone: Tone; className?: string }) {
   const t = TONE_STYLE[tone];
@@ -192,437 +164,6 @@ function ToneDot({ tone, className }: { tone: Tone; className?: string }) {
    1 · HERO STAGE — the council "in session"
    Each agent takes a turn: it hops, says its finding in a bubble, and nortAI
    types the verdict once all four have spoken. Then the next token.
-   ========================================================================== */
-
-function CouncilStage({ run }: { run: CouncilRun | null }) {
-  const reduced = usePrefersReducedMotion();
-  const [stageRef, visible] = useInView<HTMLDivElement>("0px");
-  const [symIndex, setSymIndex] = useState(0);
-  const [turn, setTurn] = useState(0); // 0..3 agents speak, 4 = nortAI verdict
-  const [paused, setPaused] = useState(false);
-
-  const decisions = run?.decisions ?? [];
-  const decision = decisions.length ? decisions[symIndex % decisions.length] : null;
-  const symbol = decision?.symbol ?? DEFAULT_SYMBOLS[symIndex % DEFAULT_SYMBOLS.length];
-
-  const findingFor = (agent: AgentName) =>
-    run?.findings.find((f) => f.symbol === symbol && f.agent === agent && (f.venue === "solana" || f.venue === "both"));
-
-  useEffect(() => {
-    if (!visible || paused || reduced) return;
-    const dwell = turn === 4 ? 5200 : 1700;
-    const id = window.setTimeout(() => {
-      if (turn === 4) {
-        setTurn(0);
-        setSymIndex((i) => i + 1);
-      } else setTurn((t) => t + 1);
-    }, dwell);
-    return () => window.clearTimeout(id);
-  }, [turn, visible, paused, reduced]);
-
-  // With reduced motion, show the whole round at once.
-  const shownTurn = reduced ? 4 : turn;
-
-  const seat: Record<AgentName, string> = {
-    price: "left-[4%] top-[8%]",
-    peg: "right-[4%] top-[8%]",
-    liquidity: "left-[4%] bottom-[30%]",
-    market: "right-[4%] bottom-[30%]",
-  };
-
-  return (
-    <figure
-      ref={stageRef}
-      className="relative overflow-hidden rounded-[22px] border border-border bg-card"
-      aria-label="The council checking one token at a time"
-    >
-      {/* Stage header: which token is on the table */}
-      <div className="relative z-10 flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
-        <div className="flex shrink-0 items-center gap-2 whitespace-nowrap font-mono text-[11.5px] tracking-[0.1em] text-muted-foreground">
-          <span className="live-dot size-1.5 rounded-full bg-emerald-accent" aria-hidden="true" />
-          <span className="hidden sm:inline">IN SESSION</span>
-        </div>
-        <div className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]" role="tablist" aria-label="Token on the table">
-          {(decisions.length ? decisions.map((d) => d.symbol) : [...DEFAULT_SYMBOLS]).map((s, i, all) => {
-            const on = s === symbol;
-            return (
-              <button
-                key={s}
-                type="button"
-                role="tab"
-                aria-selected={on}
-                onClick={() => {
-                  setSymIndex(i % all.length);
-                  setTurn(0);
-                }}
-                className={cn(
-                  "rounded-md px-2 py-0.5 font-mono text-[11.5px] font-medium transition-colors cursor-pointer",
-                  on ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {s}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => setPaused((p) => !p)}
-            className="ml-1 shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-            aria-label={paused ? "Play the council" : "Pause the council"}
-          >
-            {paused ? <Play className="size-3.5" aria-hidden="true" /> : <Pause className="size-3.5" aria-hidden="true" />}
-          </button>
-        </div>
-      </div>
-
-      <div className="paper-dots relative h-[420px] sm:h-[460px]">
-        {/* The four specialists, each in a seat around nortAI */}
-        {SPEAKERS.map((a, i) => {
-          const info = AGENT_INFO[a];
-          const f = findingFor(a);
-          const speaking = shownTurn === i;
-          const spoken = shownTurn > i;
-          const tone: Tone = f?.tone ?? "no_data";
-          const right = a === "peg" || a === "market";
-          return (
-            <div key={a} className={cn("absolute flex w-[46%] flex-col", right ? "items-end" : "items-start", seat[a])}>
-              <div
-                key={`${symbol}-${a}-${speaking}`}
-                className={cn(speaking ? "anim-hop" : "anim-bob")}
-                style={speaking ? undefined : { animationDelay: `${i * 0.45}s` }}
-              >
-                <Mascot name={info.mascot} size={88} className="h-auto w-[64px] sm:w-[84px]" />
-              </div>
-              <div
-                className={cn(
-                  "relative z-10 mt-1.5 max-w-[min(100%,180px)] rounded-xl border bg-card px-2.5 py-1.5 text-[12px] leading-snug shadow-[0_8px_20px_-16px_rgb(12_16_15/0.4)] transition-opacity duration-300",
-                  speaking || spoken ? "opacity-100" : "opacity-0",
-                  speaking ? cn("anim-pop", TONE_STYLE[tone].ring) : "border-border",
-                  right ? "rounded-tr-sm text-right" : "rounded-tl-sm",
-                )}
-                aria-hidden={!(speaking || spoken)}
-              >
-                <div className={cn("flex items-center gap-1.5 font-semibold text-foreground", right && "justify-end")}>
-                  <ToneDot tone={tone} className="size-1.5" />
-                  {info.short}
-                </div>
-                <div className="text-muted-foreground">{f?.headline ?? PLACEHOLDER_LINES[a]}</div>
-              </div>
-            </div>
-          );
-        })}
-
-        {/* nortAI in the middle, and the verdict it writes */}
-        <div className="absolute inset-x-0 bottom-0 flex flex-col items-center px-4 pb-4 sm:px-6 sm:pb-6">
-          <div className={cn(shownTurn === 4 ? "anim-hop" : "anim-bob")} key={`nortai-${symbol}-${shownTurn === 4}`}>
-            <Mascot name="nortai" size={150} className="h-auto w-[104px] sm:w-[128px]" />
-          </div>
-          <div
-            className={cn(
-              "mt-2 w-full max-w-[460px] rounded-2xl border bg-card p-3.5 transition-all duration-500 sm:p-4",
-              decision ? TONE_STYLE[decision.tone].ring : "border-border",
-              shownTurn === 4 ? "translate-y-0 opacity-100" : "translate-y-2 opacity-60",
-            )}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[15px] font-semibold tracking-tight text-foreground">{symbol}</span>
-              {decision && shownTurn === 4 ? (
-                <TonePill tone={decision.tone} className="anim-pop" />
-              ) : (
-                <span className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground">
-                  <Loader2 className="size-3 animate-spin" aria-hidden="true" />
-                  {run ? "listening…" : "gathering data…"}
-                </span>
-              )}
-            </div>
-            <p className="mt-1.5 min-h-[2.6em] text-[13.5px] leading-snug text-foreground">
-              {decision && shownTurn === 4 ? (
-                <Typewriter text={decision.line} />
-              ) : (
-                <span className="text-muted-foreground">nortAI waits for all four agents before it writes a verdict.</span>
-              )}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Turn progress: five pips, one per speaker */}
-      <div className="flex items-center gap-1.5 border-t border-border px-4 py-2.5 sm:px-5">
-        {[...SPEAKERS, "super" as const].map((a, i) => (
-          <span
-            key={a}
-            className={cn(
-              "h-1 flex-1 rounded-full transition-colors duration-500",
-              shownTurn > i ? "bg-foreground" : shownTurn === i ? "bg-emerald-accent" : "bg-border",
-            )}
-            aria-hidden="true"
-          />
-        ))}
-        <span className="ml-2 font-mono text-[11px] text-muted-foreground">
-          {shownTurn < 4 ? AGENT_INFO[SPEAKERS[shownTurn] ?? "super"].short : "Verdict"}
-        </span>
-      </div>
-    </figure>
-  );
-}
-
-/* ==========================================================================
-   2 · TICKER — every verdict on one endless strip
-   ========================================================================== */
-
-type TickItem = { key: string; tone: Tone | "up" | "down"; symbol: string; text: string };
-
-function VerdictTicker({ run, radar }: { run: CouncilRun | null; radar: MarketRadar | null }) {
-  const items: TickItem[] = [];
-  const movers = [...(radar?.gainers.slice(0, 5) ?? []), ...(radar?.losers.slice(0, 5) ?? []), ...(radar?.memes.slice(0, 6) ?? [])];
-  const verdicts = run?.decisions ?? [];
-  // Interleave stock token verdicts with market moves so both stay on screen.
-  for (let i = 0; i < Math.max(movers.length, verdicts.length); i++) {
-    const m = movers[i];
-    if (m) {
-      const up = (m.change_24h_pct ?? 0) >= 0;
-      items.push({ key: `m-${m.id}`, tone: up ? "up" : "down", symbol: m.symbol, text: `${fmtPrice(m.price_usd)}  ${fmtPct(m.change_24h_pct)}` });
-    }
-    const d = verdicts[i];
-    if (d) items.push({ key: `v-${d.symbol}`, tone: d.tone, symbol: d.symbol, text: d.line });
-  }
-  if (!items.length) return null;
-  const row = (dup: boolean) => (
-    <ul className="flex shrink-0 items-center" aria-hidden={dup || undefined}>
-      {items.map((it) => (
-        <li key={`${dup}-${it.key}`} className="flex items-center gap-2.5 whitespace-nowrap px-5 text-[13px]">
-          {it.tone === "up" || it.tone === "down" ? (
-            it.tone === "up" ? (
-              <TrendingUp className="size-3.5 text-emerald-accent" aria-hidden="true" />
-            ) : (
-              <TrendingDown className="size-3.5 text-crimson-accent" aria-hidden="true" />
-            )
-          ) : (
-            <ToneDot tone={it.tone} />
-          )}
-          <span className="font-mono font-semibold text-foreground">{it.symbol}</span>
-          <span
-            className={cn(
-              it.tone === "up" ? "font-mono text-emerald-accent" : it.tone === "down" ? "font-mono text-crimson-accent" : "text-muted-foreground",
-            )}
-          >
-            {it.text}
-          </span>
-          <span className="pl-5 text-border-strong" aria-hidden="true">
-            /
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-  return (
-    <div className="marquee relative overflow-hidden border-y border-border bg-card py-3" aria-label="Latest moves and verdicts">
-      <div className="marquee-track flex w-max">
-        {row(false)}
-        {row(true)}
-      </div>
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-card to-transparent" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-card to-transparent" />
-    </div>
-  );
-}
-
-/* ==========================================================================
-   3 · HOW A RUN WORKS — an auto-playing four-slide stepper
-   ========================================================================== */
-
-const STEPS = [
-  { key: "Gather", Icon: Database, text: "CoinGecko markets and on-chain pools, plus nortAI's signed real-stock price." },
-  { key: "Check", Icon: Gauge, text: "The price, peg, liquidity and market agents each write down their reasoning." },
-  { key: "Decide", Icon: Sparkles, text: "nortAI writes one plain line per token, with an optional AI summary." },
-  { key: "Seal", Icon: Hash, text: "Every input and finding is hashed, chained and signed with EIP-712." },
-] as const;
-
-const STEP_MS = 4800;
-
-function StepVisual({ step, run }: { step: number; run: CouncilRun | null }) {
-  const d = run?.decisions[0];
-  if (step === 0) {
-    const sources = [
-      ["CoinGecko · on-chain token price", "solana"],
-      ["CoinGecko · pools and 24h volume", "solana"],
-      ["CoinGecko · xStocks category", "markets"],
-      ["nortAI · signed stock price", "EIP-712"],
-    ];
-    return (
-      <ul className="space-y-2">
-        {sources.map(([name, tag], i) => (
-          <li
-            key={name}
-            className="anim-rise flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2.5"
-            style={{ animationDelay: `${i * 140}ms` }}
-          >
-            <span className="flex items-center gap-2 text-[13px] text-foreground">
-              <Database className="size-3.5 text-muted-foreground" aria-hidden="true" />
-              {name}
-            </span>
-            <span className="font-mono text-[11px] text-muted-foreground">{tag}</span>
-          </li>
-        ))}
-      </ul>
-    );
-  }
-  if (step === 1) {
-    return (
-      <div className="grid grid-cols-2 gap-2">
-        {SPEAKERS.map((a, i) => {
-          const f = run?.findings.find((x) => x.agent === a && x.symbol === d?.symbol);
-          return (
-            <div
-              key={a}
-              className="anim-rise flex items-center gap-2.5 rounded-lg border border-border bg-card p-2.5"
-              style={{ animationDelay: `${i * 160}ms` }}
-            >
-              <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-lg", AGENT_INFO[a].tint)}>
-                <Mascot name={AGENT_INFO[a].mascot} size={34} decorative />
-              </span>
-              <div className="min-w-0">
-                <div className="text-[12.5px] font-semibold text-foreground">{AGENT_INFO[a].short}</div>
-                <div className="truncate text-[11.5px] text-muted-foreground">{f?.headline ?? PLACEHOLDER_LINES[a]}</div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    );
-  }
-  if (step === 2) {
-    return (
-      <div className="anim-rise flex gap-3 rounded-xl border border-emerald-border bg-card p-4">
-        <Mascot name="nortai" size={56} decorative />
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-[14px] font-semibold">{d?.symbol ?? "NVDA"}</span>
-            {d && <TonePill tone={d.tone} />}
-          </div>
-          <p className="mt-1.5 text-[13.5px] leading-snug text-foreground">
-            <Typewriter key={d?.line} text={d?.line ?? "Solana checks out: price fresh, within 0.3% of one share, deep pools."} />
-          </p>
-        </div>
-      </div>
-    );
-  }
-  const blocks = (run?.entries ?? []).slice(0, 5);
-  const fake = ["run_header", "agent_inputs", "agent_finding", "super_decision", "ai_summary"];
-  return (
-    <div className="flex items-center gap-0 overflow-hidden">
-      {(blocks.length ? blocks : fake.map((k, i) => ({ seq: i, kind: k, entry_hash: "0x" + "a3f9c1e07b".slice(i) + "…" }))).map(
-        (e, i) => (
-          <React.Fragment key={i}>
-            {i > 0 && (
-              <span
-                className="h-0.5 w-4 shrink-0 bg-border-strong sm:w-6"
-                style={{ animation: `link-on 300ms ${i * 260}ms both` }}
-                aria-hidden="true"
-              />
-            )}
-            <div
-              className="anim-rise min-w-0 shrink-0 rounded-lg border border-border bg-card px-2.5 py-2"
-              style={{ animationDelay: `${i * 260}ms` }}
-            >
-              <div className="font-mono text-[10.5px] text-muted-foreground">#{(e as { seq: number }).seq}</div>
-              <div className="font-mono text-[11px] font-semibold text-foreground">
-                {String((e as { kind: string }).kind).replace("_", " ")}
-              </div>
-              <div className="font-mono text-[10.5px] text-emerald-accent">
-                {shortHash((e as { entry_hash: string }).entry_hash, 6, 0)}
-              </div>
-            </div>
-          </React.Fragment>
-        ),
-      )}
-    </div>
-  );
-}
-
-function RunStepper({ run }: { run: CouncilRun | null }) {
-  const [step, setStep] = useState(0);
-  const [hold, setHold] = useState(false);
-  const [ref, visible] = useInView<HTMLDivElement>();
-  const reduced = usePrefersReducedMotion();
-  const playing = visible && !hold && !reduced;
-
-  useEffect(() => {
-    if (!playing) return;
-    const id = window.setTimeout(() => setStep((s) => (s + 1) % STEPS.length), STEP_MS);
-    return () => window.clearTimeout(id);
-  }, [step, playing]);
-
-  return (
-    <div
-      ref={ref}
-      className="grid overflow-hidden rounded-[22px] border border-border bg-card lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
-      onMouseEnter={() => setHold(true)}
-      onMouseLeave={() => setHold(false)}
-      onFocus={() => setHold(true)}
-      onBlur={() => setHold(false)}
-    >
-      <div className="p-5 sm:p-8">
-        <div className="type-eyebrow">How a run works</div>
-        <h2 className="type-title mt-2 text-foreground">Four steps, every time.</h2>
-        <ol className="mt-6 space-y-1" role="tablist" aria-label="Steps of a council run">
-          {STEPS.map((s, i) => {
-            const on = i === step;
-            return (
-              <li key={s.key}>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={on}
-                  onClick={() => setStep(i)}
-                  className={cn(
-                    "relative w-full overflow-hidden rounded-xl px-4 py-3 text-left transition-colors cursor-pointer",
-                    on ? "bg-muted" : "hover:bg-muted/60",
-                  )}
-                >
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={cn(
-                        "flex size-7 shrink-0 items-center justify-center rounded-md font-mono text-[11.5px] font-semibold transition-colors",
-                        on ? "bg-foreground text-background" : "border border-border text-muted-foreground",
-                      )}
-                    >
-                      0{i + 1}
-                    </span>
-                    <span className={cn("text-[15px] font-semibold", on ? "text-foreground" : "text-muted-foreground")}>
-                      {s.key}
-                    </span>
-                  </div>
-                  <div className="grow-rows" data-open={on}>
-                    <div>
-                      <p className="pl-10 pt-1.5 text-[13.5px] leading-snug text-muted-foreground">{s.text}</p>
-                    </div>
-                  </div>
-                  {on && (
-                    <span
-                      key={`${step}-${playing}`}
-                      className={cn("absolute inset-x-0 bottom-0 h-0.5 bg-emerald-accent", playing ? "anim-fill" : "opacity-0")}
-                      style={{ animationDuration: `${STEP_MS}ms` }}
-                      aria-hidden="true"
-                    />
-                  )}
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-      <div className="paper-dots flex min-h-[300px] items-center border-t border-border p-5 sm:p-8 lg:border-l lg:border-t-0">
-        <div key={step} className="w-full" role="tabpanel" aria-label={STEPS[step]?.key}>
-          <StepVisual step={step} run={run} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ==========================================================================
-   4 · VERDICT CARDS — press a card and the council answers inside it
    ========================================================================== */
 
 function ToneTally({ run }: { run: CouncilRun }) {
@@ -1142,7 +683,6 @@ export function CouncilClient() {
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [lit, setLit] = useState(0);
   const [shownChecks, setShownChecks] = useState(0);
-  const now = useNow();
   const tokenList = useStockTokens();
   const [adding, setAdding] = useState(false);
 
@@ -1241,98 +781,40 @@ export function CouncilClient() {
   const verifyDone = verification && lit >= (run?.entries.length ?? 0) && shownChecks >= verification.checks.length;
 
   return (
-    <main className="w-full pb-16">
-      {/* 1 · HERO */}
-      <section aria-labelledby="hero-title" className="mx-auto w-full max-w-[1180px] px-4 pt-10 sm:px-6 sm:pt-16 lg:px-8">
-        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          <div className="min-w-0 space-y-6 lg:col-span-6">
-            <Reveal>
-              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-3 text-[12.5px] text-muted-foreground">
-                <span className="rounded-full bg-foreground px-2 py-0.5 font-mono text-[10.5px] font-semibold tracking-[0.08em] text-background">
-                  LIVE
-                </span>
-                {run ? (
-                  <span>
-                    Last run {timeAgo(run.checked_at, now)} · {run.decisions.length} tokens · {run.entries.length} signed entries
-                  </span>
-                ) : (
-                  <span>Agent council · stock tokens on Solana</span>
-                )}
-              </div>
-            </Reveal>
-            <Reveal delay={80}>
-              <h1 id="hero-title" className="type-display text-foreground">
-                Stock tokens,{" "}
-                <span className="text-muted-foreground">checked against the real stock.</span>
-              </h1>
-            </Reveal>
-            <Reveal delay={160}>
-              <p className="type-lede max-w-[540px]">
-                A tokenized stock should track the real share. Five rule-based agents check its price, its gap to one
-                share, its liquidity and the market session it&apos;s in, then sign every answer into a record
-                {status?.anchor?.enabled ? " anchored on Solana" : ""}. You, or your own trading agent, can re-check it
-                before you trade.
-              </p>
-            </Reveal>
-            <Reveal delay={240}>
-              <div className="flex flex-wrap items-center gap-3">
-                <a
-                  href="#council"
-                  className="group inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 text-[14.5px] font-medium text-primary-foreground transition-transform hover:-translate-y-0.5 active:translate-y-0"
-                >
-                  See the verdicts
-                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                </a>
-                <a
-                  href="#record"
-                  className="inline-flex h-12 items-center gap-2 rounded-xl border border-border-strong bg-card px-5 text-[14.5px] font-medium text-foreground transition-colors hover:bg-muted"
-                >
-                  Check the record
-                </a>
-              </div>
-            </Reveal>
-            <Reveal delay={320}>
-              <dl className="grid max-w-[520px] grid-cols-3 divide-x divide-border border-t border-border pt-5">
-                {[
-                  ["Stock tokens", run?.decisions.length ?? 0],
-                  ["Signed entries", run?.entries.length ?? 0],
-                  ["Agents", 5],
-                ].map(([k, v]) => (
-                  <div key={k as string} className="px-4 first:pl-0">
-                    <dd className="text-[28px] font-semibold tracking-tight text-foreground">
-                      <CountUp value={v as number} />
-                    </dd>
-                    <dt className="text-[12.5px] text-muted-foreground">{k}</dt>
-                  </div>
-                ))}
-              </dl>
-            </Reveal>
-          </div>
+    <main className="w-full">
+      {/* 1 · HERO: replays the latest signed run */}
+      <Hero run={run} error={!run && !loading ? error : null} />
+      <TokenTape />
 
-          <Reveal delay={150} className="min-w-0 lg:col-span-6">
-            <CouncilStage run={run} />
+      {/* 2 · HOW A CHECK WORKS */}
+      <HowItWorks />
+
+      <div className="band-to-paper" aria-hidden="true" />
+      <div className="paper">
+        <div className="mx-auto w-full max-w-[1260px] space-y-24 px-4 pb-24 pt-4 sm:space-y-32 sm:px-6 lg:px-8">
+          {/* 3 · THE COUNCIL: who the agents are, then their live verdicts */}
+        <section id="agents" aria-labelledby="agents-title" className="scroll-mt-24">
+          <SecHead
+            id="agents-title"
+            eyebrow="The council"
+            title={
+              <>
+                Four specialists. <span className="h-serif">One verdict.</span>
+              </>
+            }
+            lede="Each agent is a small, fixed set of rules, so the same inputs always give the same finding. Rules decide the verdict, never a model's mood. AI only puts it into words."
+          />
+          <Reveal className="mt-12">
+            <AgentSlides />
           </Reveal>
-        </div>
-      </section>
+        </section>
 
-      {/* 2 · TICKER */}
-      <div className="mt-12 sm:mt-16">
-        <VerdictTicker run={run} radar={radar} />
-      </div>
-
-      <div className="mx-auto w-full max-w-[1180px] space-y-6 px-4 pt-12 sm:space-y-8 sm:px-6 sm:pt-16 lg:px-8">
-        {/* 3 · HOW A RUN WORKS */}
-        <Reveal as="section">
-          <RunStepper run={run} />
-        </Reveal>
-
-        {/* 4 · LIVE COUNCIL */}
-        <section id="council" aria-labelledby="council-title" className="scroll-mt-24 rounded-[22px] border border-border bg-card p-5 sm:p-8 lg:p-10">
+        <section id="council" aria-labelledby="council-title" className="scroll-mt-24 rounded-[26px] border border-border bg-card p-5 shadow-[0_30px_80px_-50px_rgba(10,25,21,.35)] sm:p-8 lg:p-10">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0 max-w-[640px]">
-              <div className="type-eyebrow">Stock tokens · live council</div>
-              <h2 id="council-title" className="type-title mt-2 text-foreground">
-                Stock token verdicts
+              <span className="eyebrow-line !text-emerald-accent">Live council · stock tokens on Solana</span>
+              <h2 id="council-title" className="font-display mt-4 text-[34px] font-semibold leading-[1.02] tracking-[-0.04em] text-foreground sm:text-[44px]">
+                The latest <span className="h-serif">verdicts</span>
               </h2>
               <p className="type-body mt-3">
                 Tokenized stocks (xStocks) on Solana, checked against the real stock. One token at a time: what each agent found, then nortAI's verdict. Swipe or use the arrows to move through them.
@@ -1453,39 +935,64 @@ export function CouncilClient() {
           )}
         </section>
 
-        {/* 4b · PRE-TRADE GUARDRAIL: what other agents call */}
-        <TradeGuardrail />
 
-        {/* 5 · THE AGENTS */}
-        <section id="agents" aria-labelledby="agents-title" className="scroll-mt-24 pt-4">
-          <Reveal className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div className="max-w-[640px]">
-              <div className="type-eyebrow">The council</div>
-              <h2 id="agents-title" className="type-title mt-2 text-foreground">
-                Four specialists and nortAI
-              </h2>
-              <p className="type-body mt-3">
-                Each agent is a small, fixed set of rules, so the same inputs always give the same finding. Meet them one at
-                a time: who they are, what they read and the rules they follow.
-              </p>
-            </div>
-          </Reveal>
-          <Reveal className="mt-6">
-            <AgentSlides />
-          </Reveal>
-        </section>
+          {/* 4 · PRE-TRADE GUARDRAIL: what other agents call */}
+          <TradeGuardrail />
+        </div>
 
-        {/* 6 · RECORD + VERIFY */}
+        {/* 5 · ANY TOKEN, then the market radar on the same data */}
+        <AnyToken />
+        <div className="mx-auto w-full max-w-[1260px] space-y-10 px-4 pb-24 sm:px-6 lg:px-8">
+          <BriefSection radar={radar} loading={radarLoading} />
+          <MoversSection radar={radar} loading={radarLoading} />
+          <PoolsSection radar={radar} loading={radarLoading} />
+        </div>
+      </div>
+      <div className="band-to-dark" aria-hidden="true" />
+
+      {/* 6 · PROOF: signed, chained, anchored, and the live record to verify */}
+      <section aria-labelledby="proof-title" className="mx-auto w-full max-w-[1260px] px-4 pb-8 pt-16 sm:px-6 sm:pt-24 lg:px-8">
+        <SecHead
+          id="proof-title"
+          eyebrow="Proof"
+          title={
+            <>
+              Don&apos;t trust it. <span className="h-serif">Verify it.</span>
+            </>
+          }
+          lede="Every run is a record: inputs, findings, verdict. Each one is signed, linked to the run before it, and its fingerprint is written to Solana."
+        />
+        <div className="mt-12 grid gap-4 md:grid-cols-3">
+          {[
+            { n: "01 · Signed", t: "EIP-712 signature", d: "Every record is signed by nort's key. Change one character and the signature breaks." },
+            { n: "02 · Chained", t: "One unbroken chain", d: "Each run carries the hash of the run before it, so nothing can be quietly removed or reordered." },
+            {
+              n: "03 · Anchored",
+              t: "Written to Solana",
+              d: "The chain's head goes on Solana mainnet as a memo anyone can look up.",
+              memo: run ? `nortai:council:v1 run=${run.run_id} head=${shortHash(run.head_hash)}` : null,
+            },
+          ].map((c, k) => (
+            <Reveal key={c.n} delay={k * 90}>
+              <div className="h-full rounded-[22px] border border-border bg-card/70 p-6">
+                <div className="font-mono text-[11.5px] uppercase tracking-[0.16em] text-muted-foreground">{c.n}</div>
+                <h3 className="font-display mt-3 text-[22px] font-semibold tracking-[-0.03em]">{c.t}</h3>
+                <p className="mt-2 text-[14px] leading-relaxed text-muted-foreground">{c.d}</p>
+                {"memo" in c && c.memo && <p className="mt-4 break-all rounded-xl bg-black/30 px-3 py-2 font-mono text-[11.5px] text-[var(--mint)]">{c.memo}</p>}
+              </div>
+            </Reveal>
+          ))}
+        </div>
         <Reveal
           as="section"
-          className="relative scroll-mt-24 overflow-hidden rounded-[22px] bg-primary p-5 text-primary-foreground sm:p-8 lg:p-10"
+          className="relative mt-14 scroll-mt-24 overflow-hidden rounded-[26px] border border-border bg-card p-5 text-foreground sm:p-8 lg:p-10"
         >
           <div id="record" className="absolute -top-24" aria-hidden="true" />
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between" aria-labelledby="record-title">
             <div className="min-w-0 max-w-[680px]">
-              <div className="font-mono text-[12px] font-medium uppercase tracking-[0.14em] text-white/60">Tamper-proof record</div>
-              <h2 id="record-title" className="type-title mt-2">
-                Every step is hashed, chained and signed.
+              <div className="font-mono text-[12px] font-medium uppercase tracking-[0.14em] text-white/60">This run&apos;s record</div>
+              <h2 id="record-title" className="font-display mt-2 text-[28px] font-semibold tracking-[-0.035em] sm:text-[34px]">
+                Check it yourself.
               </h2>
               <p className="mt-3 text-[15px] leading-relaxed text-white/70">
                 Each entry carries the hash of the one before it. Press verify and nortAI re-checks every hash and the
@@ -1498,7 +1005,7 @@ export function CouncilClient() {
               type="button"
               onClick={() => void verify()}
               disabled={!run || verifying}
-              className="group inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-white px-5 text-[14px] font-medium text-foreground transition-transform hover:-translate-y-0.5 disabled:opacity-60 cursor-pointer"
+              className="group inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-primary px-5 text-[14px] font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 disabled:opacity-60 cursor-pointer"
             >
               {verifying ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <ShieldCheck className="size-4" aria-hidden="true" />}
               {verification ? "Verify again" : "Verify this run"}
@@ -1572,7 +1079,7 @@ export function CouncilClient() {
 
           {verifyError && <p className="mt-4 text-[13.5px] text-[#ff9b9b]">{verifyError}</p>}
           {verification && (
-            <div className="mt-5 rounded-2xl bg-white p-4 text-foreground sm:p-5" aria-live="polite">
+            <div className="paper mt-5 rounded-2xl p-4 sm:p-5" aria-live="polite">
               <div className="flex items-center gap-2 text-[14.5px] font-semibold">
                 {!verifyDone ? (
                   <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden="true" />
@@ -1621,38 +1128,13 @@ export function CouncilClient() {
           </p>
         </Reveal>
 
-        {/* 7 · MORE FROM THE AGENTS: tools on the same CoinGecko data */}
-        <ToolsSection />
+      </section>
 
-        {/* 8 · THE MARKET RADAR */}
-        <BriefSection radar={radar} loading={radarLoading} />
-        <MoversSection radar={radar} loading={radarLoading} />
-        <PoolsSection radar={radar} loading={radarLoading} />
-
-        {/* 9 · CLOSING CTA */}
-        <Reveal as="section" className="relative overflow-hidden rounded-[22px] border border-border bg-card px-5 py-12 text-center sm:px-10 sm:py-16">
-          <div className="flex items-end justify-center gap-1 sm:gap-3" aria-hidden="true">
-            {(["price", "peg", "super", "liquidity", "market"] as AgentKey[]).map((a, i) => (
-              <div key={a} className="anim-bob" style={{ animationDelay: `${i * 0.3}s` }}>
-                <Mascot name={AGENT_INFO[a].mascot} size={a === "super" ? 120 : 80} decorative className={a === "super" ? "w-[84px] sm:w-[112px] h-auto" : "w-[52px] sm:w-[72px] h-auto"} />
-              </div>
-            ))}
-          </div>
-          <h2 className="type-title mx-auto mt-6 max-w-[620px] text-foreground">Don&apos;t trade blind. Ask the council.</h2>
-          <p className="type-body mx-auto mt-3 max-w-[520px]">
-            Run the council in your browser, or call it from your own agent over the API and MCP.
-          </p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <a href="#council" className="group inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-5 text-[14px] font-medium text-primary-foreground transition-transform hover:-translate-y-0.5">
-              Run the council
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-            </a>
-            <a href="/openapi.json" target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-2 rounded-xl border border-border-strong bg-card px-5 text-[14px] font-medium text-foreground hover:bg-muted">
-              Read the API spec
-            </a>
-          </div>
-        </Reveal>
-      </div>
+      {/* 7 · FOR AGENTS · 8 · LIVE · 9 · NEXT · 10 · CTA */}
+      <ForAgents />
+      <LiveNumbers />
+      <ComingNext />
+      <FinalCta />
     </main>
   );
 }
