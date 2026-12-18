@@ -198,6 +198,10 @@ export interface CouncilRunListing {
 const KV_RUN = (id: string) => `nortai:council:run:${id}`;
 const KV_RUNS = "nortai:council:runs";
 const KV_HEAD = "nortai:council:head";
+/** The run that follows a given head. Claimed with set-if-absent, so exactly one run links to each head. */
+const KV_NEXT = (prevHead: string | null) => `nortai:council:next:${prevHead ?? "genesis"}`;
+/** How far one run will walk forward past heads other instances claimed before giving up on a clean link. */
+const MAX_LINK_STEPS = 50;
 /** Saved runs are kept for 30 days. */
 const KV_RUN_TTL_SEC = 30 * 24 * 3600;
 
@@ -350,28 +354,33 @@ export class StockTokenCouncil {
       }
     }
 
-    // Seal runs one at a time so each links to the previous run's head.
+    // Seal runs one at a time so each links to the previous run's head. Within one instance the chainTail
+    // queue orders runs; across instances each run claims the slot after its head in the store, and if
+    // another instance's run got there first it follows that link and seals again on top of it.
+    const runId = `cr_${randomBytes(8).toString("hex")}`;
     const sealed = this.chainTail.then(async () => {
-      const run = await buildCouncilRecord({
-        header: {
-          schema: COUNCIL_SCHEMA,
-          run_id: `cr_${randomBytes(8).toString("hex")}`,
-          checked_at: new Date(nowMs).toISOString(),
-          symbols,
-          rules_version: COUNCIL_RULES_VERSION,
-          thresholds: this.thresholds,
-          sources: gathered.sources,
-          prev_run_head: await this.headHash(),
-          ...(trade ? { trade, trade_quote: tradeQuote } : {}),
-        },
-        inputs: gathered.inputs,
-        findings,
-        decisions,
-        summary,
-        summaryNote,
-        tradeCheck,
-        signerPrivateKey: this.signerPrivateKey,
-      });
+      const build = (prevHead: string | null) =>
+        buildCouncilRecord({
+          header: {
+            schema: COUNCIL_SCHEMA,
+            run_id: runId,
+            checked_at: new Date(nowMs).toISOString(),
+            symbols,
+            rules_version: COUNCIL_RULES_VERSION,
+            thresholds: this.thresholds,
+            sources: gathered.sources,
+            prev_run_head: prevHead,
+            ...(trade ? { trade, trade_quote: tradeQuote } : {}),
+          },
+          inputs: gathered.inputs,
+          findings,
+          decisions,
+          summary,
+          summaryNote,
+          tradeCheck,
+          signerPrivateKey: this.signerPrivateKey,
+        });
+      const run = await this.sealLinked(build);
       if (this.anchor) {
         try {
           run.anchor = await this.anchor.anchor(run);
@@ -407,6 +416,35 @@ export class StockTokenCouncil {
     return run as CouncilRun & { trade_check: TradeCheck };
   }
 
+  /**
+   * Builds the run on the latest head and claims the link after that head, so two instances sealing at the
+   * same moment can't both link to the same parent. A run that loses the claim reads the winner's head and
+   * seals again on top of it. If the store can't be reached, the run links to the best head it knows.
+   */
+  private async sealLinked(build: (prevHead: string | null) => Promise<CouncilRun>): Promise<CouncilRun> {
+    let prev = await this.headHash();
+    for (let step = 0; step < MAX_LINK_STEPS; step++) {
+      const run = await build(prev);
+      let claimed: boolean;
+      try {
+        claimed = await this.kv.setIfAbsent(KV_NEXT(prev), { run_id: run.run_id, head_hash: run.head_hash }, { ttlSec: KV_RUN_TTL_SEC });
+      } catch (err) {
+        console.warn(`[nortai] could not claim the council chain link: ${err instanceof Error ? err.message : String(err)}`);
+        return run;
+      }
+      if (claimed) {
+        // Move the saved head now, before the slow anchoring step, so other instances link after this run.
+        await this.kv.set(KV_HEAD, { run_id: run.run_id, head_hash: run.head_hash }).catch(() => undefined);
+        return run;
+      }
+      const next = await this.kv.get<{ run_id: string; head_hash: string }>(KV_NEXT(prev)).catch(() => null);
+      if (!next || next.run_id === run.run_id) return run;
+      prev = next.head_hash;
+    }
+    console.warn("[nortai] council chain link: too many concurrent runs, sealing on the last head seen");
+    return build(prev);
+  }
+
   /** The head hash the next run links to: the saved head if there is one, else this instance's last run. */
   private async headHash(): Promise<string | null> {
     const saved = await this.kv.get<{ run_id: string; head_hash: string }>(KV_HEAD).catch(() => null);
@@ -418,7 +456,6 @@ export class StockTokenCouncil {
     try {
       await this.kv.set(KV_RUN(run.run_id), run, { ttlSec: KV_RUN_TTL_SEC });
       await this.kv.pushCapped(KV_RUNS, JSON.stringify(listing(run)), 200);
-      await this.kv.set(KV_HEAD, { run_id: run.run_id, head_hash: run.head_hash });
     } catch (err) {
       console.warn(`[nortai] could not save council run ${run.run_id}: ${err instanceof Error ? err.message : String(err)}`);
     }
