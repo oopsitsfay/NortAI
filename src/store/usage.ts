@@ -35,6 +35,8 @@ export interface UsageSnapshot {
   days: { date: string; calls: number; outside_calls: number }[];
   council: { runs: number; trade_checks: number; verdicts: Record<string, number> };
   anchors: { sent: number; last: { tx: string; explorer_url: string; run_id: string; at: string } | null };
+  /** MCP client apps that connected (the name each app sends when it connects), busiest first. */
+  mcp_clients: { name: string; connections: number; callers: number }[];
   recent: UsageEvent[];
 }
 
@@ -51,6 +53,8 @@ const K = {
   anchors: "usage:anchors", // hash: sent
   lastAnchor: "usage:anchor:last",
   feed: "usage:feed",
+  clients: "usage:mcp_clients", // hash: client name -> connections
+  clientCallers: (name: string) => `usage:mcp_clients:callers:${name}`,
 };
 
 /** The source of the request being answered, so a run sealed during it can be labelled. */
@@ -61,6 +65,49 @@ const DAY_TTL_SEC = 40 * 86_400;
 
 /** Sources that count as someone other than the site itself or its scheduler. */
 export const OUTSIDE_SOURCES: UsageSource[] = ["agent", "mcp", "browser"];
+
+/** Well-known MCP client names, as apps send them, mapped to the name people know. */
+const CLIENT_NAMES: Record<string, string> = {
+  "claude-ai": "Claude",
+  "claude.ai": "Claude",
+  claude: "Claude",
+  "claude-code": "Claude Code",
+  "claude code": "Claude Code",
+  "claude-desktop": "Claude Desktop",
+  cursor: "Cursor",
+  "cursor-vscode": "Cursor",
+  windsurf: "Windsurf",
+  vscode: "VS Code",
+  "visual studio code": "VS Code",
+  "github-copilot": "GitHub Copilot",
+  cline: "Cline",
+  "roo-code": "Roo Code",
+  continue: "Continue",
+  zed: "Zed",
+  goose: "Goose",
+  chatgpt: "ChatGPT",
+  "openai-mcp": "ChatGPT",
+  "mcp-inspector": "MCP Inspector",
+  "mcp-remote": "mcp-remote",
+};
+const MAX_CLIENT_NAMES = 60;
+
+/**
+ * Turns the name an MCP client sends when it connects into a short public label. Only the app's name is
+ * kept (never its version or anything else it sends), cleaned to letters, digits and a few marks.
+ */
+export function clientLabel(raw: unknown): string {
+  if (typeof raw !== "string") return "unknown";
+  const key = raw.trim().toLowerCase();
+  if (CLIENT_NAMES[key]) return CLIENT_NAMES[key];
+  const clean = raw
+    .trim()
+    .replace(/[^A-Za-z0-9 ._-]/g, "")
+    .replace(/\s+/g, " ")
+    .slice(0, 32)
+    .trim();
+  return clean || "unknown";
+}
 
 /** Sorts a request into a source from its headers. Never stores them. */
 export function classifySource(h: { path: string; secFetchSite?: string | null; secFetchMode?: string | null; userAgent?: string | null; mcp?: boolean }): UsageSource {
@@ -113,6 +160,21 @@ export class UsageTracker {
     }
     await Promise.all(ops).catch((err) => console.warn(`[nortai] usage: ${err instanceof Error ? err.message : String(err)}`));
     await this.markSince(nowMs);
+  }
+
+  /** Counts one MCP connection (an initialize request) under the app's name, and its caller. */
+  async recordClient(rawName: unknown, ip: string | null): Promise<void> {
+    try {
+      let name = clientLabel(rawName);
+      const known = await this.kv.hgetall(K.clients);
+      // Names are free text from callers: past a cap, new ones are counted together so the list stays short.
+      if (!(name in known) && Object.keys(known).length >= MAX_CLIENT_NAMES) name = "other";
+      const ops: Promise<unknown>[] = [this.kv.hincr(K.clients, name)];
+      if (ip) ops.push(this.kv.addUnique(K.clientCallers(name), this.callerId(ip)));
+      await Promise.all(ops);
+    } catch (err) {
+      console.warn(`[nortai] usage: ${err instanceof Error ? err.message : String(err)}`);
+    }
   }
 
   private sinceMarked = false;
@@ -176,6 +238,13 @@ export class UsageTracker {
       this.kv.get<UsageSnapshot["anchors"]["last"]>(K.lastAnchor),
       this.kv.list(K.feed, FEED_MAX),
     ]);
+    const clientCounts = await this.kv.hgetall(K.clients);
+    const mcpClients = await Promise.all(
+      Object.entries(clientCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 20)
+        .map(async ([name, connections]) => ({ name, connections, callers: await this.kv.countUnique(K.clientCallers(name)) })),
+    );
     const nDays = opts.days ?? 14;
     const dayList: UsageSnapshot["days"] = [];
     for (let i = nDays - 1; i >= 0; i--) {
@@ -192,6 +261,7 @@ export class UsageTracker {
       days: dayList,
       council: { runs: council.runs ?? 0, trade_checks: council.trade_checks ?? 0, verdicts },
       anchors: { sent: anchors.sent ?? 0, last: lastAnchor },
+      mcp_clients: mcpClients,
       recent: feed.flatMap((raw) => {
         try {
           return [JSON.parse(raw) as UsageEvent];

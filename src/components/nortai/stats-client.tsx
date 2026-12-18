@@ -217,6 +217,29 @@ export function StatsClient() {
       </div>
 
       <GlassPanel>
+        <h3 className="type-heading text-foreground">Which agents use nort</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          The app name each MCP client sends when it connects to nortai.vercel.app/mcp. Only the name is kept.
+        </p>
+        {data.mcp_clients?.length ? (
+          <ul className="mt-5 flex flex-wrap gap-3">
+            {data.mcp_clients.map((c) => (
+              <li key={c.name} className="min-w-[150px] flex-1 rounded-2xl border border-border bg-card/60 px-4 py-3 sm:flex-none">
+                <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                  <Plug className="h-4 w-4 text-emerald-accent" /> {c.name}
+                </div>
+                <div className="mt-1 text-xs tabular-nums text-muted-foreground">
+                  {nf.format(c.callers)} {c.callers === 1 ? "caller" : "callers"} · {nf.format(c.connections)} {c.connections === 1 ? "connection" : "connections"}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-4 text-sm text-muted-foreground">No MCP connections yet.</p>
+        )}
+      </GlassPanel>
+
+      <GlassPanel>
         <h3 className="type-heading text-foreground">Latest runs</h3>
         <p className="mt-1 text-sm text-muted-foreground">Council runs and trade checks as they are sealed, newest first.</p>
         {data.recent.length ? (
