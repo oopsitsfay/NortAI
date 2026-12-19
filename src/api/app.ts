@@ -13,6 +13,8 @@ import { registerCouncilRoutes } from "./council-routes";
 import { registerAgentRoutes } from "./agent-routes";
 import { registerChatRoutes } from "./chat-routes";
 import { registerRadarRoutes } from "./radar-routes";
+import { registerTelegramRoutes, TELEGRAM_WEBHOOK_PATH } from "./telegram-routes";
+import type { TelegramBot } from "../bot/telegram";
 import type { KvStore } from "../store/kv";
 import { classifySource, usageContext, type UsageTracker } from "../store/usage";
 import { matchedRoutes } from "hono/route";
@@ -347,10 +349,12 @@ export interface CreateAppOptions {
   kv?: KvStore;
   /** Public usage counters, served on /v1/stats. */
   usage?: UsageTracker;
+  /** The Telegram bot, when TELEGRAM_BOT_TOKEN is set. */
+  telegram?: TelegramBot | null;
 }
 
 /** Paths left out of the usage counts: the stats themselves and health probes. */
-const UNCOUNTED_PATHS = new Set(["/v1/stats", "/v1/health"]);
+const UNCOUNTED_PATHS = new Set(["/v1/stats", "/v1/health", TELEGRAM_WEBHOOK_PATH]);
 
 export function createApp(service: EvidenceService, opts: CreateAppOptions = {}): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
@@ -385,7 +389,9 @@ export function createApp(service: EvidenceService, opts: CreateAppOptions = {})
 
     // Rate-limit key: authenticated wallet or forwarded IP (skip health & tiers discovery).
     const path = c.req.path;
-    if (path !== "/v1/health" && path !== "/v1/tiers") {
+    // The Telegram webhook is checked by its own secret and all of it comes from Telegram's few addresses, so
+    // an IP limit would cap every chat together; each chat has its own cooldown in the bot instead.
+    if (path !== "/v1/health" && path !== "/v1/tiers" && path !== TELEGRAM_WEBHOOK_PATH) {
       const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? c.req.header("x-real-ip") ?? "local";
       // The website's own pages make many small calls (radar, charts, live trades, search as you type), so
       // browser requests from this site get their own, larger allowance. Sec-Fetch-Site is set by the browser.
@@ -730,6 +736,7 @@ export function createApp(service: EvidenceService, opts: CreateAppOptions = {})
   registerRadarRoutes(app, opts.council, opts.kv);
   registerChatRoutes(app, opts.council, opts.kv);
   registerAgentRoutes(app, opts.council, { kv: opts.kv });
+  registerTelegramRoutes(app, opts.telegram, { usage: opts.usage });
 
   app.get("/openapi.json", (c) => c.json(buildOpenApiSpec()));
   app.get("/llms.txt", (c) => c.text(buildLlmsTxt(service)));

@@ -14,6 +14,7 @@ const SOURCE_LABEL: Record<string, string> = {
   browser: "Browsers on other sites",
   site: "This website",
   cron: "Scheduled scans",
+  telegram: "Telegram bot",
 };
 
 const VERDICT_TONE: Record<string, string> = {
@@ -150,7 +151,7 @@ export function StatsClient() {
     );
   }
 
-  const outsideCalls = (data.calls.by_source.agent ?? 0) + (data.calls.by_source.mcp ?? 0) + (data.calls.by_source.browser ?? 0);
+  const outsideCalls = (data.calls.by_source.agent ?? 0) + (data.calls.by_source.mcp ?? 0) + (data.calls.by_source.browser ?? 0) + (data.calls.by_source.telegram ?? 0);
   const sources = Object.entries(data.calls.by_source).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([k, n]) => [SOURCE_LABEL[k] ?? k, n] as [string, number]);
   const endpoints = Object.entries(data.calls.by_endpoint).sort((a, b) => b[1] - a[1]).slice(0, 10);
   const verdicts = Object.entries(data.council.verdicts).sort((a, b) => b[1] - a[1]);
@@ -164,7 +165,7 @@ export function StatsClient() {
           title="Who is using nort"
           description={
             <>
-              Every call to the API and the hosted MCP server is counted here, live. Callers are counted by a salted hash of their IP: no IP,
+              Every call to the API and the hosted MCP server is counted here, live. Callers are counted by a salted hash of their IP (or Telegram chat): no IP,
               hash or user agent is stored in readable form or shown.{" "}
               {data.since ? `Counting since ${new Date(data.since).toUTCString().replace(" GMT", " UTC")}.` : "Counting starts with the first call."}
             </>

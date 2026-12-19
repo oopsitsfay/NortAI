@@ -9,9 +9,9 @@ import type { CouncilRun } from "../council/types";
 import type { KvStore } from "./kv";
 
 /** Where a call came from. */
-export type UsageSource = "agent" | "mcp" | "site" | "browser" | "cron";
+export type UsageSource = "agent" | "mcp" | "site" | "browser" | "cron" | "telegram";
 
-export const USAGE_SOURCES: UsageSource[] = ["agent", "mcp", "site", "browser", "cron"];
+export const USAGE_SOURCES: UsageSource[] = ["agent", "mcp", "site", "browser", "cron", "telegram"];
 
 export interface UsageEvent {
   kind: "check_trade" | "council";
@@ -64,7 +64,7 @@ const FEED_MAX = 40;
 const DAY_TTL_SEC = 40 * 86_400;
 
 /** Sources that count as someone other than the site itself or its scheduler. */
-export const OUTSIDE_SOURCES: UsageSource[] = ["agent", "mcp", "browser"];
+export const OUTSIDE_SOURCES: UsageSource[] = ["agent", "mcp", "browser", "telegram"];
 
 /** Well-known MCP client names, as apps send them, mapped to the name people know. */
 const CLIENT_NAMES: Record<string, string> = {
