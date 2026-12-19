@@ -1,6 +1,7 @@
 // The four council agents. Each is a pure, deterministic function of the logged inputs and the run's
 // checked_at time, so anyone holding a council record can re-run them and get the same findings.
 // No agent gives financial advice: they report what the data shows and how sure they can be.
+import { assetClass, PRIVATE_COMPANIES } from "./asset-class";
 import {
   VENUE_LABEL,
   type AgentFinding,
@@ -130,10 +131,19 @@ export function pegAgent(input: CouncilAssetInput, _nowMs: number, t: CouncilThr
   const out: AgentFinding[] = [];
   const ref = input.reference;
   const marketOpen = ref ? ["regular", "pre_market", "after_hours"].includes(ref.session) : false;
+  const isPrivate = assetClass(input.symbol) === "private";
   for (const venue of input.venues) {
     const q = input[venue];
     if (!q) {
       out.push(notListed("peg", input.symbol, venue));
+      continue;
+    }
+    if (isPrivate) {
+      // A private company has no public share price, so there is nothing to measure the token against.
+      out.push(finding("peg", input.symbol, venue, "caution", "price set only by trading", [
+        `${PRIVATE_COMPANIES[input.symbol]} is a private company, so there is no public share price to compare the token with.`,
+        "The token's price comes only from people trading it, and can move far from what the company is worth.",
+      ], { asset_class: "private", token_price_usd: usd(q.price_usd) }, [q.source_id]));
       continue;
     }
     if (!ref || ref.share_price_usd === null) {
@@ -226,6 +236,12 @@ export function liquidityAgent(input: CouncilAssetInput, _nowMs: number, t: Coun
 // Is the real stock market open, is trading halted, and is a split or dividend pending? Reuses nortAI's
 // signed signals through the plain verdict line, so it never says more than those signals show.
 export function marketAgent(input: CouncilAssetInput): AgentFinding[] {
+  if (assetClass(input.symbol) === "private") {
+    return [finding("market", input.symbol, "both", "caution", "private company, no public stock", [
+      `${PRIVATE_COMPANIES[input.symbol]} isn't listed on a stock exchange, so there are no market hours, halts or public filings to check.`,
+      "Treat this token as a bet on the company's private value, with no public market to keep its price in line.",
+    ], { asset_class: "private" }, [])];
+  }
   const ref = input.reference;
   if (!ref) {
     return [finding("market", input.symbol, "both", "no_data", "market not checked", [

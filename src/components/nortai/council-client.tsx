@@ -1,5 +1,6 @@
 "use client";
 
+import { assetClass } from "@/council/asset-class";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -46,7 +47,6 @@ import { BriefSection, MoversSection, PoolsSection } from "./market-radar";
 import { AnyToken, ComingNext, FinalCta, ForAgents, Hero, HowItWorks, LiveNumbers, SecHead, TokenTape } from "./home/sections";
 import type { MarketRadar } from "@/markets/radar";
 
-const DEFAULT_SYMBOLS = ["NVDA", "TSLA", "AAPL", "GOOGL", "AMZN"] as const;
 /** The council takes up to 10 tickers per run. */
 const MAX_PICKED = 10;
 const VENUE_LABEL: Record<Venue, string> = { solana: "Solana", robinhood_chain: "Robinhood Chain" };
@@ -430,6 +430,11 @@ function VerdictSlide({ decision, findings, active }: { decision: SuperDecision;
           <div className="flex items-center gap-2.5">
             <span className="font-mono text-[26px] font-semibold tracking-tight text-foreground">{decision.symbol}</span>
             <TonePill tone={decision.tone} />
+            {assetClass(decision.symbol) !== "stock" && (
+              <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                {assetClass(decision.symbol) === "fund" ? "ETF / fund" : "private company"}
+              </span>
+            )}
           </div>
           <p className="mt-2 max-w-[640px] text-[15.5px] leading-snug text-foreground">{decision.line}</p>
         </div>
@@ -671,7 +676,8 @@ function ruleSummary(run: CouncilRun): string {
    ========================================================================== */
 
 export function CouncilClient() {
-  const [symbols, setSymbols] = useState<string[]>([...DEFAULT_SYMBOLS]);
+  // null: the server's default, the ten busiest stock tokens right now. Set once someone adds or removes one.
+  const [picked, setPicked] = useState<string[] | null>(null);
   const [radar, setRadar] = useState<MarketRadar | null>(null);
   const [radarLoading, setRadarLoading] = useState(true);
   const [run, setRun] = useState<CouncilRun | null>(null);
@@ -695,7 +701,7 @@ export function CouncilClient() {
       setLit(0);
       try {
         const venues: Venue[] = ["solana"];
-        const next = await nortaiApi.getCouncil({ symbols, venues, fresh });
+        const next = await nortaiApi.getCouncil({ symbols: picked ?? undefined, venues, fresh });
         setRun(next);
       } catch (err) {
         if (err instanceof NortaiApiError && err.code === "council_unavailable") {
@@ -708,7 +714,7 @@ export function CouncilClient() {
       }
       nortaiApi.getCouncilStatus().then(setStatus, () => undefined);
     },
-    [symbols],
+    [picked],
   );
 
   useEffect(() => {
@@ -768,8 +774,9 @@ export function CouncilClient() {
     }
   }, [verification, run, lit, shownChecks, reduced]);
 
-  const removeSymbol = (s: string) => setSymbols((cur) => (cur.length > 1 ? cur.filter((x) => x !== s) : cur));
-  const addSymbol = (s: string) => setSymbols((cur) => (cur.includes(s) || cur.length >= MAX_PICKED ? cur : [...cur, s]));
+  const symbols = picked ?? run?.symbols ?? [];
+  const removeSymbol = (s: string) => setPicked(() => (symbols.length > 1 ? symbols.filter((x) => x !== s) : symbols));
+  const addSymbol = (s: string) => setPicked(() => (symbols.includes(s) || symbols.length >= MAX_PICKED ? symbols : [...symbols, s]));
 
   const keyMissing = status !== null && !status.coingecko.key_set;
   const findingsBySymbol = useMemo(() => {

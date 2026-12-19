@@ -39,6 +39,8 @@ import {
   VENUES,
 } from "./types";
 
+import { assetClass, type AssetClass } from "./asset-class";
+
 export const DEFAULT_COUNCIL_SYMBOLS = ["NVDA", "TSLA", "AAPL", "GOOGL", "AMZN"];
 /** Solana first. Robinhood Chain is checked only when asked for. */
 export const DEFAULT_COUNCIL_VENUES: Venue[] = ["solana"];
@@ -56,6 +58,18 @@ export function normaliseCouncilVenues(raw: string[] | undefined): { ok: true; v
   return { ok: true, venues: VENUES.filter((v) => out.includes(v)) };
 }
 export const MAX_COUNCIL_SYMBOLS = 10;
+/** How many of the busiest stock tokens a default run checks, and how long that pick is kept. */
+export const DEFAULT_PICK_COUNT = 10;
+export const DEFAULT_PICK_TTL_MS = 15 * 60_000;
+
+/** The busiest tokens with real trading, by 24h volume. */
+export function pickBusiest(tokens: StockTokenListing[], count = DEFAULT_PICK_COUNT): string[] {
+  return [...tokens]
+    .filter((t) => (t.volume_24h_usd ?? 0) > 0)
+    .sort((a, b) => (b.volume_24h_usd ?? 0) - (a.volume_24h_usd ?? 0))
+    .slice(0, count)
+    .map((t) => t.ticker);
+}
 const TICKER_RE = /^[A-Z][A-Z0-9.]{0,9}$/;
 
 export function normaliseCouncilSymbols(raw: string[] | undefined): { ok: true; symbols: string[] } | { ok: false; message: string } {
@@ -77,6 +91,8 @@ export interface StockTokenListing {
   price_usd: number | null;
   volume_24h_usd: number | null;
   change_24h_pct: number | null;
+  /** stock, fund (ETFs, index and commodity funds) or private (a private company with no public stock). */
+  asset_class: AssetClass;
 }
 
 /** Turns CoinGecko's xStocks category into the tickers the council takes, busiest first. Wrapped copies are left out. */
@@ -98,6 +114,7 @@ export function stockTokenListings(markets: CgMarket[]): StockTokenListing[] {
       price_usd: m.current_price ?? null,
       volume_24h_usd: m.total_volume ?? null,
       change_24h_pct: m.price_change_percentage_24h ?? null,
+      asset_class: assetClass(ticker),
     });
   }
   return out.sort((a, b) => (b.volume_24h_usd ?? 0) - (a.volume_24h_usd ?? 0));
@@ -401,6 +418,23 @@ export class StockTokenCouncil {
     return sealed;
   }
 
+  private defaultPick: { symbols: string[]; atMs: number } | null = null;
+
+  /**
+   * The tickers a council run checks when the caller names none: the busiest stock tokens on Solana by 24h
+   * volume, picked fresh every few minutes, so the home page, the bot and the alerts follow real trading.
+   * The pick is held for DEFAULT_PICK_TTL_MS so repeated calls share one cached run. Falls back to a fixed
+   * list when CoinGecko can't be reached.
+   */
+  async defaultSymbols(nowMs = Date.now()): Promise<string[]> {
+    if (this.defaultPick && nowMs - this.defaultPick.atMs < DEFAULT_PICK_TTL_MS) return this.defaultPick.symbols;
+    const tokens = await this.listTokens().catch(() => [] as StockTokenListing[]);
+    const busiest = pickBusiest(tokens);
+    const symbols = busiest.length >= 3 ? busiest : [...DEFAULT_COUNCIL_SYMBOLS];
+    this.defaultPick = { symbols, atMs: nowMs };
+    return symbols;
+  }
+
   /** Every stock token live on Solana that the council can check, busiest first. */
   async listTokens(): Promise<StockTokenListing[]> {
     const res = await this.coingecko.getCategoryMarkets(CATEGORY_XSTOCKS);
@@ -469,7 +503,8 @@ export class StockTokenCouncil {
       wantSol ? this.coingecko.getCategoryMarkets(CATEGORY_XSTOCKS) : Promise.resolve(null),
       wantRh ? this.coingecko.getCategoryMarkets(CATEGORY_ROBINHOOD_CHAIN_STOCKS) : Promise.resolve(null),
       // nortAI's signed proof supplies the real-stock reference (price, multiplier, session, corporate actions).
-      this.evidence.getAssetStates(symbols).catch(() => null),
+      // Private companies have no real stock to prove, so they are left out of this call.
+      this.evidence.getAssetStates(symbols.filter((s) => assetClass(s) !== "private")).catch(() => null),
     ]);
     const sources: CouncilSourceRef[] = [];
     if (xstocks) sources.push(sourceFrom("cg_markets_xstocks", "CoinGecko markets: xStocks (Solana)", xstocks));

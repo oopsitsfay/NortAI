@@ -57,7 +57,7 @@ export function createNortaiRuntime(env: Record<string, string | undefined> = pr
     env.USAGE_SALT?.trim() ||
     (signerPersistent ? createHash("sha256").update(`nortai-usage:${signerPrivateKey}`).digest("hex") : randomBytes(16).toString("hex"));
   const usage = new UsageTracker(kv, salt);
-  const telegram = createTelegramBotFromEnv({ kv, chat: createChatService(council, kv), council });
+  const telegram = createTelegramBotFromEnv({ kv, chat: createChatService(council, kv), council, stats: () => usage.snapshot() });
   council.onSealed = async (run) => {
     await usage.recordRun(run);
     if (telegram) await telegram.announceRun(run).catch(() => undefined);

@@ -1,7 +1,10 @@
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { registerTelegramRoutes } from "../src/api/telegram-routes";
-import { diffVerdicts, escapeHtml, formatAlert, TelegramBot, xName } from "../src/bot/telegram";
+import { diffVerdicts, escapeHtml, formatAlert, formatCouncil, formatMarkets, TelegramBot, xName } from "../src/bot/telegram";
+import { marketAgent, pegAgent } from "../src/council/agents";
+import { assetClass } from "../src/council/asset-class";
+import { pickBusiest, type StockTokenListing } from "../src/council/council";
 import type { ChatResponse } from "../src/chat/service";
 import type { CouncilRun, SuperDecision } from "../src/council/types";
 import { MemoryKv } from "../src/store/kv";
@@ -72,11 +75,11 @@ describe("telegram formatting", () => {
 
   it("an alert names the change and links the anchor", () => {
     const run = runOf("cr_9", [decision("TSLA", "caution", "Solana needs care: <halt>")]);
-    const text = formatAlert([{ symbol: "TSLA", from: "clear", decision: run.decisions[0]! }], run, "https://nortai.vercel.app");
-    expect(text).toContain("<b>TSLAx</b> · caution");
+    const text = formatAlert([{ symbol: "TSLA", from: "clear", decision: run.decisions[0]! }], run);
+    expect(text).toContain("<b>TSLAx</b> · now <b>caution</b>");
     expect(text).toContain("(was checks out)");
     expect(text).toContain("&lt;halt&gt;");
-    expect(text).toContain("https://explorer.solana.com/tx/abc");
+    expect(text).toContain("⛓ anchored on Solana");
   });
 });
 
@@ -148,8 +151,8 @@ describe("TelegramBot.handleUpdate", () => {
     expect(questions).toEqual(["is bonk safe?", "is wif safe?"]);
     expect(tg.sent.map((s) => s.text).some((t) => t.includes("One question at a time"))).toBe(true);
     const answer = tg.sent.find((s) => s.text.includes("Looks fine."))!;
-    expect(answer.text).toContain("<b>safety agent</b>: No mint authority &lt;ok&gt;");
-    expect(answer.text).toContain("<b>nort</b>: Looks fine.");
+    expect(answer.text).toContain("🛡 <b>Safety</b>\nNo mint authority &lt;ok&gt;");
+    expect(answer.text).toContain("🟢 <b>nort</b>\nLooks fine.");
   });
 
   it("registers the command menu once and ignores updates without text", async () => {
@@ -183,5 +186,105 @@ describe("POST /v1/telegram/webhook", () => {
     const app = new Hono();
     registerTelegramRoutes(app, null, { secret: "x" });
     expect((await app.request("/v1/telegram/webhook", { method: "POST", body: "{}" })).status).toBe(503);
+  });
+});
+
+describe("redesigned screens", () => {
+  const listing = (ticker: string, extra: Partial<StockTokenListing> = {}): StockTokenListing => ({
+    ticker,
+    token: `${ticker}x`,
+    name: ticker,
+    coin_id: ticker.toLowerCase(),
+    price_usd: 100,
+    volume_24h_usd: 1_000_000,
+    change_24h_pct: 1.5,
+    asset_class: assetClass(ticker),
+    ...extra,
+  });
+
+  it("groups the council into stocks, funds and private companies, with prices", () => {
+    const run = runOf("cr_g", [decision("NVDA", "caution", "Solana needs care: corporate action in progress."), decision("SPY", "clear"), decision("ANT", "caution")]);
+    const text = formatCouncil(run, [listing("NVDA"), listing("SPY"), listing("ANT")], Date.parse("2026-12-19T00:02:00Z"));
+    const stocks = text.indexOf("<b>Stocks</b>");
+    const funds = text.indexOf("<b>ETFs &amp; funds</b>") >= 0 ? text.indexOf("<b>ETFs &amp; funds</b>") : text.indexOf("<b>ETFs & funds</b>");
+    const priv = text.indexOf("<b>Private companies</b>");
+    expect(stocks).toBeGreaterThan(-1);
+    expect(funds).toBeGreaterThan(stocks);
+    expect(priv).toBeGreaterThan(funds);
+    expect(text).toContain("$100.00  ▲1.5%");
+    expect(text).toContain("checked 2 min ago");
+  });
+
+  it("opens a token from a button, with trade-check buttons", async () => {
+    const tg = fakeTelegram();
+    const run = runOf("cr_1", [decision("NVDA", "caution", "Solana needs care: corporate action in progress.")]);
+    const bot = new TelegramBot({
+      token: "t",
+      kv: new MemoryKv(),
+      fetchImpl: tg.fetchImpl,
+      council: { latest: async () => run, listTokens: async () => [listing("NVDA", { name: "NVIDIA" })] },
+    });
+    const update = { callback_query: { id: "q1", data: "t:NVDA", message: { message_id: 5, chat: { id: 42 } } } };
+    expect(await bot.handleUpdate(update)).toBe("42");
+    expect(tg.calls.some((u) => u.endsWith("/answerCallbackQuery"))).toBe(true);
+    const sent = tg.sent.at(-1) as unknown as { text: string; reply_markup: { inline_keyboard: { text: string; callback_data?: string }[][] } };
+    expect(sent.text).toContain("<b>NVDAx</b> · NVIDIA · <i>stock</i>");
+    expect(sent.reply_markup.inline_keyboard[0]!.map((b) => b.callback_data)).toEqual(["tc:NVDA:buy:100", "tc:NVDA:buy:1000", "tc:NVDA:buy:10000"]);
+  });
+
+  it("holds a cooldown between trade checks per chat", async () => {
+    const tg = fakeTelegram();
+    let checks = 0;
+    const run = runOf("cr_1", [decision("NVDA", "clear")]);
+    const bot = new TelegramBot({
+      token: "t",
+      kv: new MemoryKv(),
+      fetchImpl: tg.fetchImpl,
+      council: {
+        latest: async () => run,
+        checkTrade: async (intent) => {
+          checks++;
+          return { ...run, trade_check: { intent, action: "allow", line: "Allow: fine.", reasons: [], estimate: { quoted_price_usd: null, token_amount: null, pool_reserve_usd: 4e6, price_impact_pct: 0.12, price_impact_source: "jupiter", route: [], share_of_24h_volume_pct: 0.3 } } } as never;
+        },
+      },
+    });
+    const press = (data: string) => bot.handleUpdate({ callback_query: { id: "q", data, message: { chat: { id: 9 } } } });
+    await press("tc:NVDA:buy:1000");
+    await press("tc:NVDA:buy:1000");
+    await press("tc:NVDA:buy:777");
+    expect(checks).toBe(1);
+    expect(tg.sent.some((s) => s.text.includes("✅ Allow") && s.text.includes("price impact 0.12% (Jupiter quote)"))).toBe(true);
+    expect(tg.sent.some((s) => s.text.includes("One trade check every 30 seconds"))).toBe(true);
+  });
+
+  it("shows markets and stats", () => {
+    const m = formatMarkets([listing("AAPL", { change_24h_pct: 3 }), listing("COIN", { change_24h_pct: -4 }), listing("DUST", { volume_24h_usd: 5 })]);
+    expect(m).toContain("<b>Up most</b>");
+    expect(m.indexOf("AAPLx")).toBeLessThan(m.indexOf("<b>Down most</b>"));
+    expect(m.split("<b>Up most</b>")[1]).not.toContain("DUSTx");
+  });
+});
+
+describe("asset classes and the default pick", () => {
+  it("classifies private companies and funds by ticker", () => {
+    expect(assetClass("ANT")).toBe("private");
+    expect(assetClass("SPCX")).toBe("private");
+    expect(assetClass("SPY")).toBe("fund");
+    expect(assetClass("COPX")).toBe("fund");
+    expect(assetClass("NVDA")).toBe("stock");
+  });
+
+  it("picks the busiest tokens with real volume", () => {
+    const l = (ticker: string, v: number | null) => ({ ticker, volume_24h_usd: v }) as StockTokenListing;
+    expect(pickBusiest([l("A", 5), l("B", 50), l("C", 0), l("D", null), l("E", 20)], 2)).toEqual(["B", "E"]);
+  });
+
+  it("the market and peg agents give a private company its own caution", () => {
+    const input = { symbol: "ANT", venues: ["solana"], solana: { price_usd: 900, source_id: "s" }, reference: undefined } as never;
+    const market = marketAgent(input);
+    expect(market[0]!.tone).toBe("caution");
+    expect(market[0]!.headline).toBe("private company, no public stock");
+    const peg = pegAgent(input, Date.now(), {} as never);
+    expect(peg[0]!.headline).toBe("price set only by trading");
   });
 });
