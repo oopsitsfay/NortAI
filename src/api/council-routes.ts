@@ -38,7 +38,7 @@ export function registerCouncilRoutes<E extends Env>(app: Hono<E>, council: Stoc
   app.get("/v1/council", async (c) => {
     if (!council) return c.json(off(), 503);
     const raw = c.req.query("symbols");
-    const parsed = normaliseCouncilSymbols(raw ? raw.split(",") : undefined);
+    const parsed = normaliseCouncilSymbols(raw ? raw.split(",") : await council.defaultSymbols());
     if (!parsed.ok) return c.json({ error: { code: "invalid_symbols", message: parsed.message } }, 400);
     const rawVenues = c.req.query("venues");
     const venues = normaliseCouncilVenues(rawVenues ? rawVenues.split(",") : undefined);

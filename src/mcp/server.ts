@@ -287,13 +287,13 @@ function registerCouncilTools(server: McpServer, council: StockTokenCouncil) {
       description:
         "Runs the stock token council: a price agent, peg agent, liquidity agent and market agent check each stock token on Solana (xStocks, the default) and optionally Robinhood Chain using CoinGecko data and nortAI's signed proof of the real stock, then a super agent gives one plain verdict per ticker. Returns the signed, hash-linked record with every input, finding and decision. Not financial advice.",
       inputSchema: {
-        symbols: z.array(z.string()).optional().describe("Stock tickers, e.g. [\"NVDA\", \"TSLA\"] (default NVDA, TSLA, AAPL, GOOGL, AMZN; max 10)."),
+        symbols: z.array(z.string()).optional().describe("Stock tickers, e.g. [\"NVDA\", \"TSLA\"] (default: the 10 busiest stock tokens on Solana right now; max 10)."),
         venues: z.array(z.string()).optional().describe("Chains to check: \"solana\" (default) and/or \"robinhood_chain\"."),
         include_summary: z.boolean().optional().default(true).describe("Ask the configured AI model for a written summary of the decisions."),
       },
     },
     async ({ symbols, venues, include_summary }) => {
-      const parsed = normaliseCouncilSymbols(symbols);
+      const parsed = normaliseCouncilSymbols(symbols && symbols.length > 0 ? symbols : await council.defaultSymbols());
       if (!parsed.ok) return fail(parsed.message);
       const v = normaliseCouncilVenues(venues);
       if (!v.ok) return fail(v.message);

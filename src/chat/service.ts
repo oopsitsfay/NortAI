@@ -5,7 +5,6 @@
 import { z } from "zod";
 import type { ChatModel } from "../adapters/ai-summary";
 import type { StockTokenCouncil } from "../council/council";
-import { DEFAULT_COUNCIL_SYMBOLS } from "../council/council";
 import type { HotPool, MarketRadar, MarketRadarService, Mover } from "../markets/radar";
 import {
   guessNetwork,
@@ -608,7 +607,7 @@ export class ChatService {
 
     // Stock tokens: the council's latest verdicts.
     if (!this.council) return { replies: [{ agent: "super", text: "The stock token council isn't set up on this server." }] };
-    const run = await this.council.run(DEFAULT_COUNCIL_SYMBOLS, { includeSummary: false });
+    const run = await this.council.run(await this.council.defaultSymbols(), { includeSummary: false });
     return {
       replies: [
         {
