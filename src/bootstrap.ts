@@ -5,6 +5,8 @@ import { generatePrivateKey } from "viem/accounts";
 import { AiSummaryInterpreter } from "./adapters/ai-summary";
 import { CoinGeckoClient } from "./adapters/coingecko";
 import { createApp } from "./api/app";
+import { createChatService } from "./api/chat-routes";
+import { createTelegramBotFromEnv, type TelegramBot } from "./bot/telegram";
 import { createDefaultCouncil, type StockTokenCouncil } from "./council/council";
 import { EvidenceService } from "./service";
 import { createHash, randomBytes } from "node:crypto";
@@ -22,6 +24,7 @@ export interface NortaiRuntime {
   /** False when the signing key was made up at start, so signatures change on every restart. */
   signerPersistent: boolean;
   usage: UsageTracker;
+  telegram: TelegramBot | null;
   app: ReturnType<typeof createApp>;
 }
 
@@ -54,7 +57,11 @@ export function createNortaiRuntime(env: Record<string, string | undefined> = pr
     env.USAGE_SALT?.trim() ||
     (signerPersistent ? createHash("sha256").update(`nortai-usage:${signerPrivateKey}`).digest("hex") : randomBytes(16).toString("hex"));
   const usage = new UsageTracker(kv, salt);
-  council.onSealed = (run) => usage.recordRun(run);
-  const app = createApp(service, { council, signerPersistent, kv, usage });
-  return { service, council, kv, interpreter, coingecko, signerPersistent, usage, app };
+  const telegram = createTelegramBotFromEnv({ kv, chat: createChatService(council, kv), council });
+  council.onSealed = async (run) => {
+    await usage.recordRun(run);
+    if (telegram) await telegram.announceRun(run).catch(() => undefined);
+  };
+  const app = createApp(service, { council, signerPersistent, kv, usage, telegram });
+  return { service, council, kv, interpreter, coingecko, signerPersistent, usage, telegram, app };
 }
