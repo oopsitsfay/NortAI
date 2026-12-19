@@ -306,6 +306,34 @@ describe("council run and record", () => {
     expect((await council.run(["NVDA"])).run_id).toBe(second.run_id);
   });
 
+  it("shares one run between requests that arrive at the same moment", async () => {
+    let sealed = 0;
+    const council = new StockTokenCouncil({ coingecko: makeCoinGeckoClient(), evidence: makeMockService(), signerPrivateKey: SIGNER_KEY });
+    council.onSealed = () => void sealed++;
+    const [a, b] = await Promise.all([council.run(["NVDA"]), council.run(["NVDA"])]);
+    expect(a.run_id).toBe(b.run_id);
+    expect(sealed).toBe(1);
+  });
+
+  it("shares one run across server instances that share a store", async () => {
+    const { MemoryKv } = await import("../src/store/kv.js");
+    const kv = new MemoryKv();
+    let sealed = 0;
+    const make = () => {
+      const c = new StockTokenCouncil({ coingecko: makeCoinGeckoClient(), evidence: makeMockService(), signerPrivateKey: SIGNER_KEY, kv });
+      c.onSealed = () => void sealed++;
+      return c;
+    };
+    const one = make();
+    const two = make();
+    const [a, b] = await Promise.all([one.run(["NVDA"]), two.run(["NVDA"])]);
+    expect(a.run_id).toBe(b.run_id);
+    expect(sealed).toBe(1);
+    // A later request on either instance reuses it too, and a fresh run still makes a new one.
+    expect((await two.run(["NVDA"])).run_id).toBe(a.run_id);
+    expect((await one.run(["NVDA"], { fresh: true })).run_id).not.toBe(a.run_id);
+  });
+
   it("still runs when CoinGecko has no key, and says why", async () => {
     const { CoinGeckoClient } = await import("../src/adapters/coingecko.js");
     const council = new StockTokenCouncil({ coingecko: new CoinGeckoClient({ apiKey: "" }), evidence: makeMockService(), signerPrivateKey: SIGNER_KEY });
