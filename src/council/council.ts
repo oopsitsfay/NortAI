@@ -221,6 +221,13 @@ const KV_NEXT = (prevHead: string | null) => `nortai:council:next:${prevHead ?? 
 const MAX_LINK_STEPS = 50;
 /** Saved runs are kept for 30 days. */
 const KV_RUN_TTL_SEC = 30 * 24 * 3600;
+/** The latest run for a cache key, shared by every server instance so they answer from one run. */
+const KV_RECENT = (key: string) => `nortai:council:recent:${key}`;
+/** Held by the one instance building a run for a cache key, so others wait for it instead of running too. */
+const KV_BUILDING = (key: string) => `nortai:council:building:${key}`;
+const BUILDING_TTL_SEC = 45;
+const BUILDING_WAIT_MS = 20_000;
+const BUILDING_POLL_MS = 250;
 
 export interface CouncilRunOptions {
   nowMs?: number;
@@ -333,13 +340,62 @@ export class StockTokenCouncil {
     const venues = opts.venues && opts.venues.length > 0 ? VENUES.filter((v) => opts.venues!.includes(v)) : [...DEFAULT_COUNCIL_VENUES];
     const key = `${symbols.join(",")}|${venues.join(",")}|${includeSummary && this.summaryEnabled}`;
     const nowMs = opts.nowMs ?? Date.now();
-    const hit = this.cacheKeys.get(key);
-    if (!opts.fresh && !opts.trade && opts.nowMs === undefined && hit && nowMs - hit.atMs < this.cacheTtlMs) return hit.run;
+    const cacheable = !opts.fresh && !opts.trade && opts.nowMs === undefined;
+    if (!cacheable) return this.build(symbols, venues, key, includeSummary, nowMs, opts.trade);
 
+    const hit = this.cacheKeys.get(key);
+    if (hit && nowMs - hit.atMs < this.cacheTtlMs) return hit.run;
+    // Two requests for the same tokens at the same moment share one run: one signed record, one anchor.
+    const pending = this.inflight.get(key);
+    if (pending) return pending;
+    const p = this.sharedOrBuild(symbols, venues, key, includeSummary, nowMs).finally(() => this.inflight.delete(key));
+    this.inflight.set(key, p);
+    return p;
+  }
+
+  private readonly inflight = new Map<string, Promise<CouncilRun>>();
+
+  /**
+   * Answers from a run another server instance just made, or waits for one it is making, before building a
+   * new run. Without this, instances that miss their own memory cache at the same moment each seal and
+   * anchor their own copy of the same check. If the store can't be reached, it just builds the run.
+   */
+  private async sharedOrBuild(symbols: string[], venues: Venue[], key: string, includeSummary: boolean, nowMs: number): Promise<CouncilRun> {
+    const shared = await this.recentShared(key, nowMs);
+    if (shared) return shared;
+    const claimed = await this.kv.setIfAbsent(KV_BUILDING(key), { at: nowMs }, { ttlSec: BUILDING_TTL_SEC }).catch(() => true);
+    if (!claimed) {
+      const deadline = Date.now() + BUILDING_WAIT_MS;
+      while (Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, BUILDING_POLL_MS));
+        const done = await this.recentShared(key, Date.now());
+        if (done) return done;
+      }
+    }
+    return this.build(symbols, venues, key, includeSummary, Date.now(), undefined);
+  }
+
+  /** The run another instance saved for this cache key, if it is still fresh. */
+  private async recentShared(key: string, nowMs: number): Promise<CouncilRun | null> {
+    const recent = await this.kv.get<{ run_id: string; at_ms: number }>(KV_RECENT(key)).catch(() => null);
+    if (!recent || nowMs - recent.at_ms >= this.cacheTtlMs) return null;
+    const run = await this.get(recent.run_id);
+    if (!run) return null;
+    this.cacheKeys.set(key, { run, atMs: recent.at_ms });
+    return run;
+  }
+
+  private async build(
+    symbols: string[],
+    venues: Venue[],
+    key: string,
+    includeSummary: boolean,
+    nowMs: number,
+    trade: TradeIntent | undefined,
+  ): Promise<CouncilRun> {
     const gathered = await this.gather(symbols, venues);
     const findings = gathered.inputs.flatMap((i) => runAgents(i, nowMs, this.thresholds));
     const decisions = symbols.map((s) => decide(s, findings, venues));
-    const trade = opts.trade;
     const tradeInput = trade ? gathered.inputs.find((i) => i.symbol === trade.symbol) : undefined;
     const mint = tradeInput?.solana?.onchain?.address;
     const tradeQuote: TradeQuote | null =
@@ -411,6 +467,11 @@ export class StockTokenCouncil {
       if (this.runs.length > this.maxRuns) this.runs.splice(0, this.runs.length - this.maxRuns);
       if (!trade) this.cacheKeys.set(key, { run, atMs: nowMs });
       await this.save(run);
+      if (!trade) {
+        await this.kv
+          .set(KV_RECENT(key), { run_id: run.run_id, at_ms: nowMs }, { ttlSec: Math.ceil(this.cacheTtlMs / 1000) + 5 })
+          .catch(() => undefined);
+      }
       if (this.onSealed) await Promise.resolve(this.onSealed(run)).catch(() => undefined);
       return run;
     });
